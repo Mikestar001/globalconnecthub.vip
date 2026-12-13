@@ -6,7 +6,7 @@
   <title>Global Connect — Connecting People, Connecting the World.</title>
   <meta name="description" content="Global Connect Community Hub is an independent social and marketplace platform and is not affiliated with any telecommunications provider." />
   <meta name="theme-color" content="#1d4ed8" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Global Connect" />
 
@@ -19,9 +19,9 @@
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <!-- Dynamic Embedded PWA App Icon & Web Manifest (No separate manifest.json needed!) -->
+  <!-- Dynamic Embedded PWA App Icon -->
   <script>
-    (function setupPwaManifest() {
+    (function setupPwaIcon() {
       const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
         <defs>
           <radialGradient id="g" cx="45%" cy="38%" r="60%">
@@ -63,45 +63,22 @@
       favIcon.rel = 'icon';
       favIcon.href = iconDataUrl;
       document.head.appendChild(favIcon);
-
-      const manifest = {
-        name: 'Global Connect Community Hub',
-        short_name: 'Global Connect',
-        description: 'Connecting People, Connecting the World.',
-        start_url: './',
-        display: 'standalone',
-        background_color: '#f1f5f9',
-        theme_color: '#1d4ed8',
-        icons: [
-          { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-          { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-        ]
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-      const manifestLink = document.createElement('link');
-      manifestLink.rel = 'manifest';
-      manifestLink.href = URL.createObjectURL(manifestBlob);
-      document.head.appendChild(manifestLink);
     })();
   </script>
 </head>
 <body class="bg-slate-100 text-slate-900 antialiased selection:bg-indigo-600 selection:text-white">
   <div id="root"></div>
 
-  <script type="https://sekntwdiskkjpgfusfzk.supabase.co/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSHlF7u2s1iZcw">
-    const { useState, useEffect, useRef } = React;
+  <script type="text/babel">
+    const { useState, useEffect } = React;
 
     // =========================================================================
-    // 1. SUPABASE CLOUD CONFIGURATION (REPLACE WITH YOUR NEW PROJECT KEYS)
+    // 1. SUPABASE CLOUD CONFIGURATION
     // =========================================================================
     const SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSH1F7u2s1iZcw';
-    const isSupabaseConfigured =
-      SUPABASE_URL.startsWith('https://') &&
-      !SUPABASE_URL.includes('YOUR_PROJECT_ID') &&
-      SUPABASE_ANON_KEY.length > 20;
 
-    const supabase = isSupabaseConfigured
+    const supabase = window.supabase
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
 
@@ -144,6 +121,22 @@
       </svg>`
     )}`;
 
+    const DEFAULT_ADMIN_SEED = {
+      id: 'u_admin_1',
+      name: 'Global Connect',
+      username: 'globalconnect_admin',
+      password: 'GlobalConnect2026!',
+      role: 'admin',
+      is_verified: true,
+      title: 'Official Community Admin',
+      avatar: LOGO_DATA_URI,
+      phone: '+63 917 880 1122',
+      email: 'admin@globalconnecthub.vip',
+      is_online: true,
+      friends: [],
+      following: []
+    };
+
     const makeInitialsAvatar = (name = 'GC') => {
       const initials = name.trim().slice(0, 2).toUpperCase() || 'GC';
       return `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -154,18 +147,21 @@
       )}`;
     };
 
-    // Helper: Upload image/video file to Supabase Storage (or fallback to DataURL)
     async function uploadMediaToCloud(file, folder = 'uploads') {
       if (!file) return '';
       if (supabase) {
-        const ext = file.name.split('.').pop() || 'png';
-        const filePath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
-        const { error } = await supabase.storage
-          .from('global-connect-media')
-          .upload(filePath, file, { upsert: true });
-        if (!error) {
-          const { data } = supabase.storage.from('global-connect-media').getPublicUrl(filePath);
-          if (data?.publicUrl) return data.publicUrl;
+        try {
+          const ext = file.name.split('.').pop() || 'png';
+          const filePath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+          const { error } = await supabase.storage
+            .from('global-connect-media')
+            .upload(filePath, file, { upsert: true });
+          if (!error) {
+            const { data } = supabase.storage.from('global-connect-media').getPublicUrl(filePath);
+            if (data?.publicUrl) return data.publicUrl;
+          }
+        } catch (err) {
+          console.warn('Storage fallback:', err);
         }
       }
       return new Promise((resolve) => {
@@ -176,32 +172,26 @@
     }
 
     function App() {
-      const [users, setUsers] = useState([]);
+      const [users, setUsers] = useState([DEFAULT_ADMIN_SEED]);
       const [currentUserId, setCurrentUserId] = useState(() => localStorage.getItem('gc_session_uid') || '');
-      const [loading, setLoading] = useState(true);
       const [lang, setLang] = useState('en');
       const [darkMode, setDarkMode] = useState(false);
       const [activeTab, setActiveTab] = useState('feed');
       const [toast, setToast] = useState('');
 
-      // Auth states
       const [authMode, setAuthMode] = useState('login');
       const [loginUser, setLoginUser] = useState('');
       const [loginPass, setLoginPass] = useState('');
       const [authErr, setAuthErr] = useState('');
       const [signup, setSignup] = useState({
-        name: '', username: '', password: '', title: '', phone: '', email: '', birthday: '',
+        name: '', username: '', password: '', title: '', phone: '', email: '',
         showPhonePublic: true, showEmailPublic: false, bio: '', avatar: ''
       });
 
-      // Data states
       const [posts, setPosts] = useState([]);
       const [products, setProducts] = useState([]);
-      const [stories, setStories] = useState([]);
-      const [events, setEvents] = useState([]);
       const [albumPhotos, setAlbumPhotos] = useState([]);
       const [directMessages, setDirectMessages] = useState([]);
-      const [groupChats, setGroupChats] = useState([]);
       const [monetization, setMonetization] = useState({
         is_monetization_active: false,
         vip_price: 199,
@@ -209,7 +199,6 @@
         post_pin_price: 100
       });
 
-      // Composers & Chat
       const [postText, setPostText] = useState('');
       const [postMedia, setPostMedia] = useState({ type: null, url: '' });
       const [commentDrafts, setCommentDrafts] = useState({});
@@ -224,52 +213,37 @@
         setTimeout(() => setToast(''), 3200);
       };
 
-      // Check URL ?invite=username parameter
       const urlParams = new URLSearchParams(window.location.search);
       const inviteCode = urlParams.get('invite');
 
-      // Load all tables from Supabase & subscribe to Realtime
       const loadAllData = async () => {
-        if (!supabase) {
-          // Fallback local seed if Supabase keys are not yet pasted
-          setUsers([{
-            id: 'u_admin_1', name: 'Global Connect', username: 'globalconnect_admin', password: 'GlobalConnect2026!',
-            role: 'admin', is_verified: true, title: 'Official Community Admin', avatar: LOGO_DATA_URI,
-            phone: '+63 917 880 1122', email: 'admin@globalconnecthub.vip', is_online: true, friends: [], following: []
-          }]);
-          setLoading(false);
-          return;
+        if (!supabase) return;
+        try {
+          const [uRes, pRes, prRes, alRes, dmRes, mRes] = await Promise.all([
+            supabase.from('gc_users').select('*').order('created_at', { ascending: false }),
+            supabase.from('gc_posts').select('*').order('created_at', { ascending: false }),
+            supabase.from('gc_products').select('*').order('created_at', { ascending: false }),
+            supabase.from('gc_album_photos').select('*').order('created_at', { ascending: false }),
+            supabase.from('gc_direct_messages').select('*').order('created_at', { ascending: true }),
+            supabase.from('gc_monetization_settings').select('*').eq('id', 1).maybeSingle()
+          ]);
+
+          if (uRes.data && uRes.data.length > 0) setUsers(uRes.data);
+          if (pRes.data) setPosts(pRes.data);
+          if (prRes.data) setProducts(prRes.data);
+          if (alRes.data) setAlbumPhotos(alRes.data);
+          if (dmRes.data) setDirectMessages(dmRes.data);
+          if (mRes.data) setMonetization(mRes.data);
+        } catch (err) {
+          console.error('Supabase sync error:', err);
         }
-
-        const [uRes, pRes, prRes, stRes, evRes, alRes, dmRes, gcRes, mRes] = await Promise.all([
-          supabase.from('gc_users').select('*').order('created_at', { ascending: false }),
-          supabase.from('gc_posts').select('*').order('created_at', { ascending: false }),
-          supabase.from('gc_products').select('*').order('created_at', { ascending: false }),
-          supabase.from('gc_stories').select('*').order('created_at', { ascending: false }),
-          supabase.from('gc_events').select('*').order('created_at', { ascending: false }),
-          supabase.from('gc_album_photos').select('*').order('created_at', { ascending: false }),
-          supabase.from('gc_direct_messages').select('*').order('created_at', { ascending: true }),
-          supabase.from('gc_group_chats').select('*').order('created_at', { ascending: false }),
-          supabase.from('gc_monetization_settings').select('*').eq('id', 1).single()
-        ]);
-
-        if (uRes.data) setUsers(uRes.data);
-        if (pRes.data) setPosts(pRes.data);
-        if (prRes.data) setProducts(prRes.data);
-        if (stRes.data) setStories(stRes.data);
-        if (evRes.data) setEvents(evRes.data);
-        if (alRes.data) setAlbumPhotos(alRes.data);
-        if (dmRes.data) setDirectMessages(dmRes.data);
-        if (gcRes.data) setGroupChats(gcRes.data);
-        if (mRes.data) setMonetization(mRes.data);
-        setLoading(false);
       };
 
       useEffect(() => {
         if (inviteCode && !currentUserId) setAuthMode('signup');
         loadAllData();
-
         if (!supabase) return;
+
         const channel = supabase
           .channel('global-connect-live')
           .on('postgres_changes', { event: '*', schema: 'public' }, () => {
@@ -285,7 +259,6 @@
       const currentUser = users.find((u) => u.id === currentUserId) || null;
       const isAdmin = currentUser?.role === 'admin';
 
-      // --- LOGIN & SIGNUP ---
       const handleLogin = async (e) => {
         e.preventDefault();
         setAuthErr('');
@@ -330,7 +303,6 @@
           avatar: signup.avatar || makeInitialsAvatar(signup.name.trim()),
           phone: signup.phone.trim(),
           email: signup.email.trim(),
-          birthday: signup.birthday,
           show_birthday_public: true,
           show_phone_public: signup.showPhonePublic,
           show_email_public: signup.showEmailPublic,
@@ -358,7 +330,6 @@
         setCurrentUserId('');
       };
 
-      // --- CREATE POST & SAVE TO ALBUM ---
       const handleCreatePost = async (e) => {
         e.preventDefault();
         if (!currentUser || (!postText.trim() && !postMedia.url)) return;
@@ -418,7 +389,6 @@
         }
       };
 
-      // --- MARKETPLACE ---
       const handleCreateProduct = async (e) => {
         e.preventDefault();
         if (!currentUser || !prodForm.title.trim()) return;
@@ -443,7 +413,6 @@
         showToast('Product published to Marketplace!');
       };
 
-      // --- DIRECT MESSAGE ---
       const handleSendDm = async (e) => {
         e.preventDefault();
         if (!currentUser || !activeChatId || !chatMsg.trim()) return;
@@ -461,20 +430,6 @@
         }
       };
 
-      if (loading) {
-        return (
-          <div className="min-h-screen flex items-center justify-center bg-slate-100">
-            <div className="text-center space-y-3">
-              <img src={LOGO_DATA_URI} alt="Global Connect" className="h-16 mx-auto rounded-2xl shadow" />
-              <p className="text-xs font-bold text-slate-600">Connecting to Global Connect Cloud...</p>
-            </div>
-          </div>
-        );
-      }
-
-      // =======================================================================
-      // LOGIN / SIGNUP VIEW
-      // =======================================================================
       if (!currentUser) {
         return (
           <div className="min-h-screen bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100 flex flex-col items-center justify-center p-4">
@@ -483,11 +438,6 @@
                 <img src={LOGO_DATA_URI} alt="GlobalConnect" className="h-16 mx-auto rounded-2xl bg-white p-1.5 shadow mb-3" />
                 <h1 className="text-xl font-extrabold">Global Connect</h1>
                 <p className="text-xs text-blue-100">Connecting People, Connecting the World.</p>
-                {!isSupabaseConfigured && (
-                  <p className="mt-2 text-[10px] bg-amber-400/20 border border-amber-300/40 text-amber-100 px-2.5 py-1 rounded-full inline-block">
-                    Local Preview Mode — Paste Supabase URL & Key in index.html to go live
-                  </p>
-                )}
               </div>
 
               <div className="grid grid-cols-2 border-b border-slate-200 text-xs font-extrabold">
@@ -573,9 +523,6 @@
         );
       }
 
-      // =======================================================================
-      // MAIN LOGGED-IN DASHBOARD
-      // =======================================================================
       const shareInviteUrl = `${window.location.origin}${window.location.pathname}?invite=${currentUser.username}`;
 
       return (
@@ -586,7 +533,6 @@
             </div>
           )}
 
-          {/* Header */}
           <header className={`sticky top-0 z-30 border-b ${darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
             <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
@@ -636,7 +582,6 @@
               </div>
             </div>
 
-            {/* Navigation Tabs */}
             <div className="max-w-4xl mx-auto px-4 flex items-center gap-4 border-t border-slate-100 overflow-x-auto text-xs font-extrabold">
               {[
                 { id: 'feed', label: lang === 'tl' ? '🏠 Feed' : '🏠 Group Feed' },
@@ -660,7 +605,6 @@
           </header>
 
           <main className="max-w-4xl mx-auto px-4 pt-4 space-y-4">
-            {/* FEED TAB */}
             {activeTab === 'feed' && (
               <>
                 <form onSubmit={handleCreatePost} className="bg-white text-slate-900 rounded-2xl p-4 border border-slate-200 space-y-3">
@@ -774,7 +718,6 @@
               </>
             )}
 
-            {/* MARKETPLACE TAB */}
             {activeTab === 'marketplace' && (
               <div className="space-y-4">
                 <div className="bg-white text-slate-900 rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
@@ -844,7 +787,6 @@
               </div>
             )}
 
-            {/* MEMBERS DIRECTORY TAB */}
             {activeTab === 'members' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {users.map((u) => (
@@ -870,7 +812,6 @@
               </div>
             )}
 
-            {/* MESSAGES TAB */}
             {activeTab === 'messages' && (
               <div className="bg-white text-slate-900 rounded-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-12 min-h-[420px]">
                 <div className="md:col-span-4 border-r border-slate-200 divide-y">
@@ -927,7 +868,6 @@
               </div>
             )}
 
-            {/* PHOTO ALBUM TAB */}
             {activeTab === 'album' && (
               <div className="bg-white text-slate-900 rounded-2xl p-4 border border-slate-200 space-y-4">
                 <div className="flex items-center justify-between">
@@ -969,7 +909,6 @@
               </div>
             )}
 
-            {/* VIP & MONETIZATION STANDBY TAB */}
             {activeTab === 'vip' && (
               <div className="bg-white text-slate-900 rounded-2xl p-5 border border-slate-200 space-y-4">
                 <div className="flex items-center justify-between">
@@ -1013,7 +952,6 @@
             )}
           </main>
 
-          {/* PWA App Icon Modal */}
           {showPwaGuide && (
             <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
               <div className="bg-white text-slate-900 max-w-sm w-full rounded-3xl p-5 space-y-3">
