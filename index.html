@@ -188,7 +188,9 @@
         chatText: '',
         chatMediaUrl: '',
         chatMediaType: '',
-        uploading: false
+        uploading: false,
+        adminSearch: '',
+        adminShowPasswords: {}
       };
 
       function applyThemeClass() {
@@ -654,6 +656,13 @@
           });
       }
 
+      function isUserTypingInInput() {
+        var el = document.activeElement;
+        if (!el) return false;
+        var tag = (el.tagName || '').toUpperCase();
+        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      }
+
       function loadAllData(silent) {
         return Promise.all([
           sbFetch('gc_users?select=*&order=created_at.asc').catch(function () { return []; }),
@@ -668,6 +677,19 @@
           state.photos = results[3] || [];
           var msgs = results[4] || [];
 
+          if (state.currentUser && state.users.length > 0) {
+            for (var su = 0; su < state.users.length; su++) {
+              if (state.users[su].id === state.currentUser.id) {
+                state.currentUser = state.users[su];
+                try {
+                  localStorage.setItem('gc_user_session', JSON.stringify(state.currentUser));
+                } catch (e) {}
+                break;
+              }
+            }
+          }
+
+          var hasUrgentCallChange = false;
           if (msgs.length > 0) {
             var newest = msgs[msgs.length - 1];
             var nowMs = Date.now();
@@ -678,6 +700,7 @@
               var cAgeMs = candidate.created_at ? (nowMs - new Date(candidate.created_at).getTime()) : 0;
               if (cTxt.indexOf('||GC_CALL||') === 0 && !state.handledCallIds[candidate.id] && cAgeMs < 35000) {
                 state.handledCallIds[candidate.id] = true;
+                hasUrgentCallChange = true;
                 var callKind = cTxt.indexOf('video') !== -1 ? 'video' : 'voice';
                 var callerObj = getUserById(candidate.sender_id);
                 state.callState = {
@@ -690,6 +713,7 @@
                 showToast((callKind === 'video' ? '📹 Incoming Video Call from ' : '📞 Incoming Voice Call from ') + callerObj.name);
               } else if (cTxt.indexOf('||GC_CALL_END||') === 0 && !state.handledCallIds[candidate.id] && cAgeMs < 35000) {
                 state.handledCallIds[candidate.id] = true;
+                hasUrgentCallChange = true;
                 if (state.callState) {
                   stopCallRingtone();
                   cleanupWebRTC();
@@ -698,6 +722,7 @@
                 }
               } else if (cTxt.indexOf('||GC_CALL_ANSWER||') === 0 && !state.handledCallIds[candidate.id] && cAgeMs < 35000) {
                 state.handledCallIds[candidate.id] = true;
+                hasUrgentCallChange = true;
                 if (state.callState && state.callState.status === 'ringing') {
                   stopCallRingtone();
                   state.callState.status = 'active';
@@ -745,8 +770,9 @@
             }
           }
 
-          if (!silent) render();
-          else render();
+          if (!silent || hasUrgentCallChange || !isUserTypingInInput()) {
+            render();
+          }
         });
       }
 
@@ -761,7 +787,7 @@
         if (state.currentUser) {
           loadAllData(true);
         }
-      }, 1500);
+      }, 2000);
 
       function getUserById(id) {
         for (var i = 0; i < state.users.length; i++) {
@@ -846,17 +872,18 @@
               '<div style="min-width:0;">' +
                 '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
                   '<div class="gc-brand-title" style="font-size:17px;font-weight:800;background:linear-gradient(90deg,#ffffff,#67e8f9,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.15;">Global Connect</div>' +
-                  '<span style="font-size:10px;color:#10b981;font-weight:700;background:rgba(16,185,129,0.12);padding:2px 8px;border-radius:999px;">● ' + onlineCount + ' Online • ' + esc(u.name) + '</span>' +
+                  '<span id="btn-header-profile" title="Open Profile & Settings" style="font-size:10px;color:#10b981;font-weight:700;background:rgba(16,185,129,0.12);padding:2px 8px;border-radius:999px;cursor:pointer;">● ' + onlineCount + ' Online • ' + esc(u.name) + (u.role === 'admin' ? ' 👑' : '') + '</span>' +
                 '</div>' +
                 '<div style="font-size:11px;color:' + (isDay ? '#0284c7' : '#67e8f9') + ';font-weight:600;margin-top:2px;">Connecting People, Connecting the World.</div>' +
               '</div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-              '<button id="btn-theme-toggle" title="' + (isDay ? 'Switch to Night Mode (Dark Glassmorphic)' : 'Switch to Day Mode (Light Dashboard)') + '" style="height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(34,211,238,0.35);background:' + (isDay ? '#e0f2fe' : 'rgba(34,211,238,0.12)') + ';color:' + (isDay ? '#0369a1' : '#67e8f9') + ';font-size:11px;font-weight:700;cursor:pointer;">' + (isDay ? '🌙 Night' : '☀️ Day') + '</button>' +
-              '<button id="btn-lang" style="height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:11px;font-weight:700;cursor:pointer;">' + (state.lang === 'en' ? 'EN' : 'TL') + '</button>' +
+              '<button id="btn-settings-open" title="Profile & Admin Settings" style="height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(168,85,247,0.45);background:' + (state.tab === 'settings' ? 'linear-gradient(90deg,#06b6d4,#9333ea)' : 'rgba(168,85,247,0.16)') + ';color:' + (state.tab === 'settings' ? '#fff' : (isDay ? '#6b21a8' : '#e9d5ff')) + ';font-size:11px;font-weight:700;cursor:pointer;">⚙️ ' + (u.role === 'admin' ? 'Settings / Admin' : 'Settings') + '</button>' +
+              '<button id="btn-theme-toggle" title="' + (isDay ? 'Switch to Night Mode' : 'Switch to Day Mode') + '" style="height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(34,211,238,0.35);background:' + (isDay ? '#e0f2fe' : 'rgba(34,211,238,0.12)') + ';color:' + (isDay ? '#0369a1' : '#67e8f9') + ';font-size:11px;font-weight:700;cursor:pointer;">' + (isDay ? '🌙' : '☀️') + '</button>' +
+              '<button id="btn-lang" style="height:32px;padding:0 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:11px;font-weight:700;cursor:pointer;">' + (state.lang === 'en' ? 'EN' : 'TL') + '</button>' +
               '<button id="btn-invite" title="Copy Invite Link" style="height:32px;width:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:13px;cursor:pointer;">🔗</button>' +
               '<button id="btn-sound" title="Toggle Sound" style="height:32px;width:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:' + (state.soundEnabled ? 'rgba(34,211,238,0.2)' : 'rgba(255,255,255,0.07)') + ';color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:13px;cursor:pointer;">' + (state.soundEnabled ? '🔔' : '🔕') + '</button>' +
-              '<button id="btn-logout" style="height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.16);color:' + (isDay ? '#be123c' : '#fda4af') + ';font-size:11px;font-weight:700;cursor:pointer;">Exit</button>' +
+              '<button id="btn-logout" style="height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.16);color:' + (isDay ? '#be123c' : '#fda4af') + ';font-size:11px;font-weight:700;cursor:pointer;">Exit</button>' +
             '</div>' +
           '</header>';
 
@@ -1091,8 +1118,9 @@
                 '<div style="display:flex;align-items:center;gap:10px;">' +
                   avatarHtml(mem, 42) +
                   '<div>' +
-                    '<div style="font-size:13.5px;font-weight:700;">' + esc(mem.name) + '</div>' +
+                    '<div style="font-size:13.5px;font-weight:700;">' + esc(mem.name) + (mem.is_verified ? ' <span style="color:#38bdf8;">✓</span>' : '') + '</div>' +
                     '<div class="gc-muted-text" style="font-size:11px;color:#94a3b8;">' + esc(mem.title || 'Global Connect Member') + '</div>' +
+                    (mem.bio ? '<div class="gc-muted-text" style="font-size:11px;color:#cbd5e1;margin-top:2px;">' + esc(mem.bio) + '</div>' : '') +
                   '</div>' +
                 '</div>' +
                 '<div style="display:flex;gap:6px;">' +
@@ -1125,15 +1153,128 @@
           }
         }
 
+        // TAB 5: PROFILE SETTINGS & ADMIN MEMBER MANAGEMENT
+        if (state.tab === 'settings') {
+          html += '<div class="gc-feed-layout">';
+
+          // LEFT COLUMN: MY PROFILE & PASSWORD SETTINGS (BOTH MEMBERS & ADMINS)
+          html +=
+            '<div class="gc-card-surface" style="background:rgba(26,20,56,0.75);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:18px;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">' +
+                '<h2 style="font-size:17px;font-weight:800;">⚙️ My Profile & Account Settings</h2>' +
+                '<span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:' + (u.role === 'admin' ? 'rgba(245,158,11,0.2)' : 'rgba(34,211,238,0.16)') + ';color:' + (u.role === 'admin' ? '#fbbf24' : '#22d3ee') + ';">' + (u.role === 'admin' ? '👑 ADMIN' : '👤 MEMBER') + '</span>' +
+              '</div>' +
+
+              '<div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:12px;border-radius:16px;background:rgba(255,255,255,0.04);" class="gc-sub-surface">' +
+                avatarHtml(u, 64) +
+                '<div style="flex:1;">' +
+                  '<div style="font-size:15px;font-weight:800;">' + esc(u.name) + (u.is_verified ? ' <span style="color:#38bdf8;">✓</span>' : '') + '</div>' +
+                  '<div class="gc-muted-text" style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;">@' + esc(u.username) + '</div>' +
+                  '<label style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:linear-gradient(90deg,#06b6d4,#6366f1);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">' +
+                    (state.uploading ? '⏳ Uploading...' : '📷 Change Profile Picture') +
+                    '<input id="profile-avatar-file" type="file" accept="image/*" style="display:none;" />' +
+                  '</label>' +
+                '</div>' +
+              '</div>' +
+
+              '<form id="profile-settings-form" style="display:flex;flex-direction:column;gap:11px;">' +
+                '<div>' +
+                  '<label class="gc-muted-text" style="display:block;font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:4px;">Full Name</label>' +
+                  '<input id="set-name" type="text" value="' + esc(u.name) + '" required style="width:100%;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="gc-muted-text" style="display:block;font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:4px;">Profile Title / Tagline</label>' +
+                  '<input id="set-title" type="text" value="' + esc(u.title || '') + '" placeholder="e.g. Global Connect Member / Entrepreneur" style="width:100%;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="gc-muted-text" style="display:block;font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:4px;">Bio / About Me</label>' +
+                  '<textarea id="set-bio" rows="3" placeholder="Tell the community about yourself..." style="width:100%;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;resize:vertical;">' + esc(u.bio || '') + '</textarea>' +
+                '</div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+                  '<div>' +
+                    '<label class="gc-muted-text" style="display:block;font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:4px;">Phone Number</label>' +
+                    '<input id="set-phone" type="text" value="' + esc(u.phone || '') + '" placeholder="+63 9XX XXX XXXX" style="width:100%;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;" />' +
+                  '</div>' +
+                  '<div>' +
+                    '<label class="gc-muted-text" style="display:block;font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:4px;">Email Address</label>' +
+                    '<input id="set-email" type="email" value="' + esc(u.email || '') + '" placeholder="you@email.com" style="width:100%;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;" />' +
+                  '</div>' +
+                '</div>' +
+                '<div>' +
+                  '<label class="gc-muted-text" style="display:block;font-size:11px;font-weight:700;color:#fbbf24;margin-bottom:4px;">🔑 Password (Edit to change your password)</label>' +
+                  '<input id="set-password" type="text" value="' + esc(u.password || '') + '" required style="width:100%;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(251,191,36,0.35);color:#fff;font-size:13px;outline:none;" />' +
+                '</div>' +
+                '<button type="submit" style="margin-top:4px;padding:12px;border-radius:14px;border:none;background:linear-gradient(90deg,#00E5FF,#6366f1);color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;box-shadow:0 8px 20px rgba(0,229,255,0.25);">💾 Save Profile & Password Changes</button>' +
+              '</form>' +
+            '</div>';
+
+          // RIGHT COLUMN: ADMIN FULL MEMBER DETAILS & PASSWORD/ROLE MANAGER (ONLY FOR ADMINS)
+          if (u.role === 'admin') {
+            var q = (state.adminSearch || '').toLowerCase().trim();
+            html +=
+              '<div class="gc-card-surface" style="background:rgba(26,20,56,0.75);border:1px solid rgba(251,191,36,0.35);border-radius:20px;padding:18px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+                  '<div>' +
+                    '<h2 style="font-size:16px;font-weight:800;color:#fbbf24;">👑 Admin Member Directory & Security</h2>' +
+                    '<p class="gc-muted-text" style="font-size:11px;color:#94a3b8;">View full member details, passwords, verify badges, or reset member passwords (' + state.users.length + ' total)</p>' +
+                  '</div>' +
+                '</div>' +
+                '<input id="admin-member-search" type="text" value="' + esc(state.adminSearch) + '" placeholder="🔍 Search member name, username, email, or phone..." style="width:100%;padding:9px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:12.5px;outline:none;margin-bottom:12px;" />' +
+                '<div style="display:flex;flex-direction:column;gap:10px;max-height:540px;overflow-y:auto;">';
+
+            for (var am = 0; am < state.users.length; am++) {
+              var mItem = state.users[am];
+              if (q) {
+                var hay = ((mItem.name || '') + ' ' + (mItem.username || '') + ' ' + (mItem.email || '') + ' ' + (mItem.phone || '')).toLowerCase();
+                if (hay.indexOf(q) === -1) continue;
+              }
+              var showPw = !!state.adminShowPasswords[mItem.id];
+              html +=
+                '<div class="gc-sub-surface" style="padding:12px;border-radius:14px;background:rgba(12,9,36,0.65);border:1px solid rgba(255,255,255,0.1);">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;">' +
+                    '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                      avatarHtml(mItem, 40) +
+                      '<div style="min-width:0;">' +
+                        '<div style="font-size:13.5px;font-weight:800;">' + esc(mItem.name) + (mItem.is_verified ? ' <span style="color:#38bdf8;">✓</span>' : '') + ' <span style="font-size:10px;padding:2px 7px;border-radius:999px;background:' + (mItem.role === 'admin' ? 'rgba(251,191,36,0.2)' : 'rgba(148,163,184,0.15)') + ';color:' + (mItem.role === 'admin' ? '#fbbf24' : '#cbd5e1') + ';">' + esc(mItem.role) + '</span></div>' +
+                        '<div class="gc-muted-text" style="font-size:11px;color:#38bdf8;">Username: <strong>' + esc(mItem.username) + '</strong> • ID: ' + esc(mItem.id) + '</div>' +
+                      '</div>' +
+                    '</div>' +
+                  '</div>' +
+
+                  '<div class="gc-muted-text" style="font-size:11.5px;color:#cbd5e1;line-height:1.5;margin-bottom:8px;">' +
+                    '<div>📞 Phone: <strong>' + esc(mItem.phone || 'Not set') + '</strong> • ✉️ Email: <strong>' + esc(mItem.email || 'Not set') + '</strong></div>' +
+                    '<div>📝 Bio: ' + esc(mItem.bio || 'No bio yet') + '</div>' +
+                    '<div style="margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                      '<span>🔑 Password: <code style="background:rgba(251,191,36,0.16);color:#fde047;padding:2px 8px;border-radius:6px;font-weight:700;">' + (showPw ? esc(mItem.password || '') : '••••••••') + '</code></span>' +
+                      '<button data-admin-toggle-pw="' + esc(mItem.id) + '" style="padding:3px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#e2e8f0;font-size:10.5px;font-weight:700;cursor:pointer;">' + (showPw ? '🙈 Hide' : '👁️ View') + '</button>' +
+                      '<button data-admin-reset-pw="' + esc(mItem.id) + '" style="padding:3px 9px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.18);color:#fde047;font-size:10.5px;font-weight:700;cursor:pointer;">✏️ Change Password</button>' +
+                    '</div>' +
+                  '</div>' +
+
+                  '<div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.07);">' +
+                    '<button data-admin-verify="' + esc(mItem.id) + '" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.4);background:rgba(56,189,248,0.15);color:#38bdf8;font-size:11px;font-weight:700;cursor:pointer;">' + (mItem.is_verified ? '✕ Remove ✓' : '✓ Verify Member') + '</button>' +
+                    (mItem.id !== u.id ? '<button data-admin-role="' + esc(mItem.id) + '" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(168,85,247,0.4);background:rgba(168,85,247,0.15);color:#e9d5ff;font-size:11px;font-weight:700;cursor:pointer;">' + (mItem.role === 'admin' ? '⬇️ Make Member' : '👑 Make Admin') + '</button>' : '') +
+                    (mItem.id !== u.id ? '<button data-admin-del-user="' + esc(mItem.id) + '" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.15);color:#fda4af;font-size:11px;font-weight:700;cursor:pointer;">🗑️ Delete Account</button>' : '') +
+                  '</div>' +
+                '</div>';
+            }
+
+            html += '</div></div>';
+          }
+
+          html += '</div>';
+        }
+
         html += '</main>';
 
         html +=
-          '<nav style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:620px;height:64px;background:rgba(19,14,48,0.92);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.12);border-radius:22px;display:flex;align-items:center;justify-content:space-around;padding:0 10px;box-shadow:0 14px 36px rgba(0,0,0,0.65);z-index:45;">' +
-            '<button data-nav="feed" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'feed' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">🧭</span><span>Discover</span></button>' +
-            '<button data-nav="chat" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'chat' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">📹</span><span>Chat/Call</span></button>' +
-            '<button id="btn-center-orb" title="Quick Global Connect" style="width:52px;height:52px;margin-top:-22px;border-radius:50%;border:none;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px rgba(0,229,255,0.45);cursor:pointer;">🌍</button>' +
-            '<button data-nav="market" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'market' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">🛍️</span><span>Market</span></button>' +
-            '<button data-nav="people" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'people' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">👥</span><span>People</span></button>' +
+          '<nav style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:640px;height:64px;background:rgba(19,14,48,0.92);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.12);border-radius:22px;display:flex;align-items:center;justify-content:space-around;padding:0 8px;box-shadow:0 14px 36px rgba(0,0,0,0.65);z-index:45;">' +
+            '<button data-nav="feed" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'feed' ? '#22d3ee' : '#94a3b8') + ';font-size:10.5px;font-weight:700;cursor:pointer;"><span style="font-size:17px;">🧭</span><span>Discover</span></button>' +
+            '<button data-nav="chat" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'chat' ? '#22d3ee' : '#94a3b8') + ';font-size:10.5px;font-weight:700;cursor:pointer;"><span style="font-size:17px;">📹</span><span>Chat/Call</span></button>' +
+            '<button id="btn-center-orb" title="Quick Global Connect" style="width:50px;height:50px;margin-top:-22px;border-radius:50%;border:none;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);color:#fff;font-size:23px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px rgba(0,229,255,0.45);cursor:pointer;">🌍</button>' +
+            '<button data-nav="market" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'market' ? '#22d3ee' : '#94a3b8') + ';font-size:10.5px;font-weight:700;cursor:pointer;"><span style="font-size:17px;">🛍️</span><span>Market</span></button>' +
+            '<button data-nav="people" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'people' ? '#22d3ee' : '#94a3b8') + ';font-size:10.5px;font-weight:700;cursor:pointer;"><span style="font-size:17px;">👥</span><span>People</span></button>' +
+            '<button data-nav="settings" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'settings' ? '#22d3ee' : '#94a3b8') + ';font-size:10.5px;font-weight:700;cursor:pointer;"><span style="font-size:17px;">⚙️</span><span>Settings</span></button>' +
           '</nav>';
 
         if (state.callState) {
@@ -1209,7 +1350,6 @@
         startCallRingtone();
         render();
 
-        // Request Mic/Camera permission immediately on user click so it is ready when answered
         acquireLocalMedia(callType === 'video').then(function (stream) {
           state.localStream = stream;
           attachMediaStreamsToDom();
@@ -1300,6 +1440,21 @@
           };
         }
 
+        var btnSettingsOpen = document.getElementById('btn-settings-open');
+        if (btnSettingsOpen) {
+          btnSettingsOpen.onclick = function () {
+            state.tab = 'settings';
+            render();
+          };
+        }
+        var btnHeaderProfile = document.getElementById('btn-header-profile');
+        if (btnHeaderProfile) {
+          btnHeaderProfile.onclick = function () {
+            state.tab = 'settings';
+            render();
+          };
+        }
+
         var btnThemeToggle = document.getElementById('btn-theme-toggle');
         if (btnThemeToggle) {
           btnThemeToggle.onclick = function () {
@@ -1374,6 +1529,142 @@
         var btnJoinCallCta = document.getElementById('btn-join-call-cta');
         if (btnJoinCallCta) {
           btnJoinCallCta.onclick = function () { state.tab = 'chat'; render(); };
+        }
+
+        // PROFILE & ADMIN SETTINGS EVENTS
+        var profileAvatarFile = document.getElementById('profile-avatar-file');
+        if (profileAvatarFile) {
+          profileAvatarFile.onchange = function () {
+            var file = this.files && this.files[0];
+            if (!file) return;
+            uploadFileToSupabase(file).then(function (url) {
+              if (!url) return;
+              sbFetch('gc_users?id=eq.' + encodeURIComponent(state.currentUser.id), {
+                method: 'PATCH',
+                body: JSON.stringify({ avatar: url })
+              }).then(function () {
+                state.currentUser.avatar = url;
+                localStorage.setItem('gc_user_session', JSON.stringify(state.currentUser));
+                showToast('✅ Profile picture updated!');
+                loadAllData();
+              }).catch(function (err) {
+                showToast('Avatar update error: ' + err.message, true);
+              });
+            });
+          };
+        }
+
+        var profileSettingsForm = document.getElementById('profile-settings-form');
+        if (profileSettingsForm) {
+          profileSettingsForm.onsubmit = function (e) {
+            e.preventDefault();
+            var updatedFields = {
+              name: document.getElementById('set-name').value.trim() || state.currentUser.name,
+              title: document.getElementById('set-title').value.trim(),
+              bio: document.getElementById('set-bio').value.trim(),
+              phone: document.getElementById('set-phone').value.trim(),
+              email: document.getElementById('set-email').value.trim(),
+              password: document.getElementById('set-password').value.trim() || state.currentUser.password
+            };
+            sbFetch('gc_users?id=eq.' + encodeURIComponent(state.currentUser.id), {
+              method: 'PATCH',
+              body: JSON.stringify(updatedFields)
+            }).then(function () {
+              Object.assign(state.currentUser, updatedFields);
+              localStorage.setItem('gc_user_session', JSON.stringify(state.currentUser));
+              showToast('✅ Profile & password saved!');
+              loadAllData();
+            }).catch(function (err) {
+              showToast('Save error: ' + err.message, true);
+            });
+          };
+        }
+
+        var adminMemberSearch = document.getElementById('admin-member-search');
+        if (adminMemberSearch) {
+          adminMemberSearch.oninput = function () {
+            state.adminSearch = this.value;
+            render();
+            var reInput = document.getElementById('admin-member-search');
+            if (reInput) {
+              reInput.focus();
+              reInput.setSelectionRange(reInput.value.length, reInput.value.length);
+            }
+          };
+        }
+
+        var togglePwBtns = document.querySelectorAll('[data-admin-toggle-pw]');
+        for (var tpw = 0; tpw < togglePwBtns.length; tpw++) {
+          togglePwBtns[tpw].onclick = function () {
+            var uid = this.getAttribute('data-admin-toggle-pw');
+            state.adminShowPasswords[uid] = !state.adminShowPasswords[uid];
+            render();
+          };
+        }
+
+        var resetPwBtns = document.querySelectorAll('[data-admin-reset-pw]');
+        for (var rpw = 0; rpw < resetPwBtns.length; rpw++) {
+          resetPwBtns[rpw].onclick = function () {
+            var uid = this.getAttribute('data-admin-reset-pw');
+            var targetUser = getUserById(uid);
+            var newPass = window.prompt('Enter new password for ' + targetUser.name + ' (@' + targetUser.username + '):', targetUser.password || '');
+            if (!newPass || !newPass.trim()) return;
+            sbFetch('gc_users?id=eq.' + encodeURIComponent(uid), {
+              method: 'PATCH',
+              body: JSON.stringify({ password: newPass.trim() })
+            }).then(function () {
+              showToast('🔑 Password updated for ' + targetUser.name + '!');
+              loadAllData();
+            }).catch(function (err) {
+              showToast('Password reset error: ' + err.message, true);
+            });
+          };
+        }
+
+        var verifyBtns = document.querySelectorAll('[data-admin-verify]');
+        for (var vb = 0; vb < verifyBtns.length; vb++) {
+          verifyBtns[vb].onclick = function () {
+            var uid = this.getAttribute('data-admin-verify');
+            var targetUser = getUserById(uid);
+            var nextVer = !targetUser.is_verified;
+            sbFetch('gc_users?id=eq.' + encodeURIComponent(uid), {
+              method: 'PATCH',
+              body: JSON.stringify({ is_verified: nextVer })
+            }).then(function () {
+              showToast(nextVer ? '✓ Verified ' + targetUser.name : 'Removed verified badge');
+              loadAllData();
+            });
+          };
+        }
+
+        var roleBtns = document.querySelectorAll('[data-admin-role]');
+        for (var rb = 0; rb < roleBtns.length; rb++) {
+          roleBtns[rb].onclick = function () {
+            var uid = this.getAttribute('data-admin-role');
+            var targetUser = getUserById(uid);
+            var nextRole = targetUser.role === 'admin' ? 'member' : 'admin';
+            sbFetch('gc_users?id=eq.' + encodeURIComponent(uid), {
+              method: 'PATCH',
+              body: JSON.stringify({ role: nextRole })
+            }).then(function () {
+              showToast('Updated role of ' + targetUser.name + ' to ' + nextRole.toUpperCase());
+              loadAllData();
+            });
+          };
+        }
+
+        var delUserBtns = document.querySelectorAll('[data-admin-del-user]');
+        for (var du = 0; du < delUserBtns.length; du++) {
+          delUserBtns[du].onclick = function () {
+            var uid = this.getAttribute('data-admin-del-user');
+            var targetUser = getUserById(uid);
+            if (!window.confirm('Delete account of ' + targetUser.name + ' (@' + targetUser.username + ')?')) return;
+            sbFetch('gc_users?id=eq.' + encodeURIComponent(uid), { method: 'DELETE' })
+              .then(function () {
+                showToast('🗑️ Deleted account: ' + targetUser.name);
+                loadAllData();
+              });
+          };
         }
 
         var postInput = document.getElementById('post-input');
@@ -1625,7 +1916,6 @@
           state.toast = null;
           render();
 
-          // Acquire Mic/Camera directly inside the Accept tap gesture on mobile
           acquireLocalMedia(isVid).then(function (stream) {
             state.localStream = stream;
             attachMediaStreamsToDom();
