@@ -72,7 +72,6 @@
       }
     }
 
-    /* Day Mode Overrides for Glass Cards, Inputs & Header */
     body.day-mode header {
       background: rgba(255, 255, 255, 0.94) !important;
       border-bottom-color: rgba(15, 23, 42, 0.1) !important;
@@ -109,7 +108,6 @@
       color: #475569 !important;
     }
 
-    /* Desktop 2-Column Feed Grid */
     .gc-feed-layout {
       display: grid;
       grid-template-columns: 1fr;
@@ -122,7 +120,6 @@
       }
     }
 
-    /* Responsive Market & Album Grids */
     .gc-market-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -177,7 +174,7 @@
         lastMsgId: null,
         handledCallIds: {},
         toast: null,
-        callState: null, // { type: 'voice'|'video', peer: userObj, status: 'ringing'|'incoming'|'active' }
+        callState: null,
         ringTimer: null,
         postText: '',
         postMediaUrl: '',
@@ -213,10 +210,9 @@
         setTimeout(function () {
           state.toast = null;
           render();
-        }, 3500);
+        }, 4000);
       }
 
-      // Pleasant 2-note chime for chat messages
       function playChime() {
         if (!state.soundEnabled) return;
         try {
@@ -357,7 +353,7 @@
             reader.readAsDataURL(file);
           } else {
             if (file.size > 4 * 1024 * 1024) {
-              showToast('Video too large for fallback (max 4MB). Create "globalconnect-media" bucket in Supabase for large videos.', true);
+              showToast('Video too large (max 4MB without Supabase Storage bucket).', true);
               return resolve('');
             }
             var vReader = new FileReader();
@@ -395,7 +391,6 @@
             return SUPABASE_URL + '/storage/v1/object/public/' + STORAGE_BUCKET + '/' + cleanName;
           })
           .catch(function () {
-            // Fallback to mobile-compressed data URL if storage bucket/policy isn't configured yet
             return fileToCompressedDataUrl(file).then(function (fallbackUrl) {
               state.uploading = false;
               if (!fallbackUrl) {
@@ -422,35 +417,44 @@
 
           if (msgs.length > 0) {
             var newest = msgs[msgs.length - 1];
-            if (state.lastMsgId && newest.id !== state.lastMsgId && state.currentUser && newest.receiver_id === state.currentUser.id) {
-              var nTxt = newest.text || '';
-              if (nTxt.indexOf('||GC_CALL||') === 0 && !state.handledCallIds[newest.id]) {
-                state.handledCallIds[newest.id] = true;
-                var callKind = nTxt.indexOf('video') !== -1 ? 'video' : 'voice';
-                var callerObj = getUserById(newest.sender_id);
+            var nowMs = Date.now();
+            for (var scanIdx = Math.max(0, msgs.length - 6); scanIdx < msgs.length; scanIdx++) {
+              var candidate = msgs[scanIdx];
+              if (!state.currentUser || candidate.receiver_id !== state.currentUser.id) continue;
+              var cTxt = candidate.text || '';
+              var cAgeMs = candidate.created_at ? (nowMs - new Date(candidate.created_at).getTime()) : 0;
+              if (cTxt.indexOf('||GC_CALL||') === 0 && !state.handledCallIds[candidate.id] && cAgeMs < 35000) {
+                state.handledCallIds[candidate.id] = true;
+                var callKind = cTxt.indexOf('video') !== -1 ? 'video' : 'voice';
+                var callerObj = getUserById(candidate.sender_id);
                 state.callState = {
                   type: callKind,
                   peer: callerObj,
                   status: 'incoming',
-                  callMsgId: newest.id
+                  callMsgId: candidate.id
                 };
                 startCallRingtone();
                 showToast((callKind === 'video' ? '📹 Incoming Video Call from ' : '📞 Incoming Voice Call from ') + callerObj.name);
-              } else if (nTxt.indexOf('||GC_CALL_END||') === 0 && !state.handledCallIds[newest.id]) {
-                state.handledCallIds[newest.id] = true;
+              } else if (cTxt.indexOf('||GC_CALL_END||') === 0 && !state.handledCallIds[candidate.id] && cAgeMs < 35000) {
+                state.handledCallIds[candidate.id] = true;
                 if (state.callState) {
                   stopCallRingtone();
                   state.callState = null;
                   showToast('📴 Call ended');
                 }
-              } else if (nTxt.indexOf('||GC_CALL_ANSWER||') === 0 && !state.handledCallIds[newest.id]) {
-                state.handledCallIds[newest.id] = true;
+              } else if (cTxt.indexOf('||GC_CALL_ANSWER||') === 0 && !state.handledCallIds[candidate.id] && cAgeMs < 35000) {
+                state.handledCallIds[candidate.id] = true;
                 if (state.callState && state.callState.status === 'ringing') {
                   stopCallRingtone();
                   state.callState.status = 'active';
                   showToast('✅ Connected with ' + state.callState.peer.name);
                 }
-              } else if (nTxt.indexOf('||GC_CALL') !== 0) {
+              }
+            }
+
+            if (state.lastMsgId && newest.id !== state.lastMsgId && state.currentUser && newest.receiver_id === state.currentUser.id) {
+              var nTxt = newest.text || '';
+              if (nTxt.indexOf('||GC_CALL') !== 0) {
                 playChime();
                 showToast('💬 New message received!');
               }
@@ -473,7 +477,6 @@
         });
       }
 
-      // Restore session if available
       try {
         var savedUser = localStorage.getItem('gc_user_session');
         if (savedUser) {
@@ -481,7 +484,6 @@
         }
       } catch (e) {}
 
-      // Background auto-sync every 2.5 seconds for fast call & chat delivery
       setInterval(function () {
         if (state.currentUser) {
           loadAllData(true);
@@ -562,7 +564,6 @@
 
         var html = '<div class="gc-frame">';
 
-        // TOP HEADER WITH TAGLINE + NIGHT/DAY MODE TOGGLE
         html +=
           '<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(12,9,36,0.95);position:sticky;top:0;z-index:40;">' +
             '<div style="display:flex;align-items:center;gap:11px;min-width:0;">' +
@@ -586,14 +587,10 @@
             '</div>' +
           '</header>';
 
-        // MAIN CONTENT AREA
         html += '<main style="flex:1;padding:16px 18px 104px;overflow-y:auto;">';
 
-        // TAB 1: DISCOVER FEED
         if (state.tab === 'feed') {
           html += '<div class="gc-feed-layout">';
-
-          // LEFT COLUMN: COMPOSER + POSTS
           html += '<div>';
           html +=
             '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:14px;margin-bottom:14px;">' +
@@ -643,7 +640,6 @@
           }
           html += '</div>';
 
-          // RIGHT SIDEBAR COLUMN ON DESKTOP
           html += '<div>';
           html +=
             '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:14px;margin-bottom:14px;">' +
@@ -678,11 +674,9 @@
               '<button id="btn-join-call-cta" style="width:100%;padding:11px;border-radius:12px;border:none;background:linear-gradient(90deg,#06b6d4,#4f46e5);color:#fff;font-weight:700;font-size:13px;cursor:pointer;">📹 Open Chat & Call Room</button>' +
             '</div>';
           html += '</div>';
-
           html += '</div>';
         }
 
-        // TAB 2: CHAT & LIVE VOICE/VIDEO CALL ROOM
         if (state.tab === 'chat') {
           var peer = getUserById(state.activeChatUserId);
           html += '<div style="margin-bottom:10px;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;">';
@@ -713,7 +707,6 @@
                 '</div>' +
               '</div>';
 
-          // MESSAGES LIST (filters out internal call signaling messages)
           html += '<div id="chat-scroll-box" class="gc-sub-surface" style="height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:rgba(8,6,22,0.55);border-radius:14px;margin-bottom:12px;">';
           var thread = [];
           for (var t = 0; t < state.messages.length; t++) {
@@ -782,7 +775,6 @@
           '</div>';
         }
 
-        // TAB 3: MARKETPLACE
         if (state.tab === 'market') {
           html +=
             '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">' +
@@ -814,7 +806,6 @@
           }
         }
 
-        // TAB 4: PEOPLE DIRECTORY & PHOTO ALBUM
         if (state.tab === 'people') {
           html += '<h2 style="font-size:17px;font-weight:800;margin-bottom:12px;">👥 Members & Global Connections</h2>';
           html += '<div class="gc-feed-layout" style="margin-bottom:22px;">';
@@ -862,7 +853,6 @@
 
         html += '</main>';
 
-        // FLOATING OMNI-DOCK BOTTOM BAR
         html +=
           '<nav style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:620px;height:64px;background:rgba(19,14,48,0.92);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.12);border-radius:22px;display:flex;align-items:center;justify-content:space-around;padding:0 10px;box-shadow:0 14px 36px rgba(0,0,0,0.65);z-index:45;">' +
             '<button data-nav="feed" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'feed' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">🧭</span><span>Discover</span></button>' +
@@ -872,7 +862,6 @@
             '<button data-nav="people" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'people' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">👥</span><span>People</span></button>' +
           '</nav>';
 
-        // ACTIVE / INCOMING CALL OVERLAY MODAL
         if (state.callState) {
           var cPeer = state.callState.peer;
           var isVid = state.callState.type === 'video';
@@ -883,15 +872,15 @@
             : (isRinging ? '🔔 Ringing ' + esc(cPeer.name) + '...' : 'Connected • Encrypted Global Room');
 
           html +=
-            '<div style="position:fixed;inset:0;background:rgba(6,4,18,0.92);backdrop-filter:blur(16px);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;">' +
-              '<div style="width:100%;max-width:420px;background:rgba(24,18,52,0.95);border:1px solid rgba(34,211,238,0.4);border-radius:28px;padding:28px;text-align:center;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.8);">' +
+            '<div style="position:fixed;inset:0;background:rgba(6,4,18,0.95);backdrop-filter:blur(18px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">' +
+              '<div style="width:100%;max-width:420px;background:rgba(24,18,52,0.98);border:2px solid rgba(34,211,238,0.55);border-radius:28px;padding:28px;text-align:center;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.9);">' +
                 '<div style="font-size:12px;font-weight:800;color:#22d3ee;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">' + (isVid ? '📹 Live Video Call' : '📞 Live Voice Call') + '</div>' +
                 '<div style="display:flex;justify-content:center;margin-bottom:14px;">' + avatarHtml(cPeer, 84) + '</div>' +
                 '<h3 style="font-size:20px;font-weight:800;margin-bottom:6px;">' + esc(cPeer.name) + '</h3>' +
-                '<p style="font-size:13px;color:' + (isIncoming ? '#fde047' : '#34d399') + ';margin-bottom:24px;">' + statusLabel + '</p>' +
-                '<div style="display:flex;justify-content:center;gap:14px;">' +
-                  (isIncoming ? '<button id="btn-answer-call" style="padding:13px 26px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(16,185,129,0.45);">✅ Answer</button>' : '') +
-                  '<button id="btn-end-call" style="padding:13px 28px;border-radius:999px;border:none;background:#e11d48;color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(225,29,72,0.45);">' + (isIncoming ? '❌ Decline' : 'End Call') + '</button>' +
+                '<p style="font-size:13px;color:' + (isIncoming ? '#fde047' : '#34d399') + ';margin-bottom:24px;font-weight:700;">' + statusLabel + '</p>' +
+                '<div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;">' +
+                  (isIncoming ? '<button id="btn-answer-call" style="padding:14px 28px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(16,185,129,0.55);">✅ Accept Call</button>' : '') +
+                  '<button id="btn-end-call" style="padding:14px 28px;border-radius:999px;border:none;background:#e11d48;color:#fff;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(225,29,72,0.55);">' + (isIncoming ? '❌ Decline' : 'End Call') + '</button>' +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -907,9 +896,11 @@
 
         var toastHtml = '';
         if (state.toast) {
+          var isCallToast = state.callState && state.callState.status === 'incoming';
           toastHtml =
-            '<div style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99;padding:10px 18px;border-radius:999px;background:' + (state.toast.isError ? '#be123c' : '#0f172a') + ';color:#fff;border:1px solid rgba(34,211,238,0.45);font-size:12px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,0.5);">' +
-              esc(state.toast.msg) +
+            '<div style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:10000;padding:10px 18px;border-radius:999px;background:' + (state.toast.isError ? '#be123c' : '#0f172a') + ';color:#fff;border:1px solid rgba(34,211,238,0.55);font-size:12px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,0.65);display:flex;align-items:center;gap:10px;max-width:94vw;">' +
+              '<span>' + esc(state.toast.msg) + '</span>' +
+              (isCallToast ? '<button id="btn-toast-accept-call" style="padding:5px 12px;border-radius:999px;border:none;background:#10b981;color:#fff;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;">✅ Accept</button>' : '') +
             '</div>';
         }
 
@@ -1064,7 +1055,6 @@
           };
         }
 
-        // Bottom Nav
         var navBtns = document.querySelectorAll('[data-nav]');
         for (var n = 0; n < navBtns.length; n++) {
           navBtns[n].onclick = function () {
@@ -1090,7 +1080,6 @@
           btnJoinCallCta.onclick = function () { state.tab = 'chat'; render(); };
         }
 
-        // Post Composer
         var postInput = document.getElementById('post-input');
         if (postInput) {
           postInput.oninput = function () { state.postText = this.value; };
@@ -1173,7 +1162,6 @@
           };
         }
 
-        // Open Chat / Select Peer
         var openChatBtns = document.querySelectorAll('[data-open-chat]');
         for (var oc = 0; oc < openChatBtns.length; oc++) {
           openChatBtns[oc].onclick = function () {
@@ -1191,7 +1179,6 @@
           };
         }
 
-        // Chat Input & Attachments
         var chatInput = document.getElementById('chat-input');
         if (chatInput) {
           chatInput.oninput = function () { state.chatText = this.value; };
@@ -1307,7 +1294,6 @@
           };
         }
 
-        // Voice & Video Calls
         var btnVoiceCall = document.getElementById('btn-voice-call');
         if (btnVoiceCall) {
           btnVoiceCall.onclick = function () {
@@ -1331,23 +1317,29 @@
         }
 
         var btnAnswerCall = document.getElementById('btn-answer-call');
+        var btnToastAcceptCall = document.getElementById('btn-toast-accept-call');
+        function handleAcceptIncomingCall() {
+          if (!state.callState) return;
+          var peerId = state.callState.peer.id;
+          stopCallRingtone();
+          state.callState.status = 'active';
+          state.toast = null;
+          render();
+          sbFetch('gc_direct_messages', {
+            method: 'POST',
+            body: JSON.stringify({
+              id: 'call_ans_' + Date.now(),
+              sender_id: state.currentUser.id,
+              receiver_id: peerId,
+              text: '||GC_CALL_ANSWER||'
+            })
+          }).catch(function () {});
+        }
         if (btnAnswerCall) {
-          btnAnswerCall.onclick = function () {
-            if (!state.callState) return;
-            var peerId = state.callState.peer.id;
-            stopCallRingtone();
-            state.callState.status = 'active';
-            render();
-            sbFetch('gc_direct_messages', {
-              method: 'POST',
-              body: JSON.stringify({
-                id: 'call_ans_' + Date.now(),
-                sender_id: state.currentUser.id,
-                receiver_id: peerId,
-                text: '||GC_CALL_ANSWER||'
-              })
-            }).catch(function () {});
-          };
+          btnAnswerCall.onclick = handleAcceptIncomingCall;
+        }
+        if (btnToastAcceptCall) {
+          btnToastAcceptCall.onclick = handleAcceptIncomingCall;
         }
 
         var btnEndCall = document.getElementById('btn-end-call');
@@ -1371,7 +1363,6 @@
           };
         }
 
-        // Quick Sell in Market
         var btnQuickSell = document.getElementById('btn-quick-sell');
         if (btnQuickSell) {
           btnQuickSell.onclick = function () {
@@ -1397,7 +1388,6 @@
           };
         }
 
-        // Shared Album Upload
         var albumPhotoFile = document.getElementById('album-photo-file');
         if (albumPhotoFile) {
           albumPhotoFile.onchange = function () {
@@ -1424,7 +1414,6 @@
         }
       }
 
-      // Initial render & data fetch
       render();
       if (state.currentUser) {
         loadAllData();
