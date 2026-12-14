@@ -175,8 +175,9 @@
         activeChatUserId: null,
         soundEnabled: true,
         lastMsgId: null,
+        handledCallIds: {},
         toast: null,
-        callState: null,
+        callState: null, // { type: 'voice'|'video', peer: userObj, status: 'ringing'|'incoming'|'active' }
         ringTimer: null,
         postText: '',
         postMediaUrl: '',
@@ -215,94 +216,90 @@
         }, 3500);
       }
 
+      // Pleasant 2-note chime for chat messages
       function playChime() {
         if (!state.soundEnabled) return;
         try {
           var AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          var ctx = new AudioCtx();
-          var now = ctx.currentTime;
-
-          // Pleasant 2-note chat message alert chime (C6 -> E6)
-          var notes = [1046.5, 1318.5];
-          for (var i = 0; i < notes.length; i++) {
-            var osc = ctx.createOscillator();
-            var gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(notes[i], now + i * 0.11);
-            gain.gain.setValueAtTime(0.001, now + i * 0.11);
-            gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.11 + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.24);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now + i * 0.11);
-            osc.stop(now + i * 0.11 + 0.25);
-          }
-        } catch (e) {}
-      }
-
-      function playSingleRingBurst() {
-        if (!state.soundEnabled) return;
-        try {
-          var AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          var ctx = new AudioCtx();
-          var now = ctx.currentTime;
-          var ringFreqs = [440, 480];
-          for (var r = 0; r < ringFreqs.length; r++) {
-            var osc = ctx.createOscillator();
-            var gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(ringFreqs[r], now);
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.exponentialRampToValueAtTime(0.12, now + 0.05);
-            gain.gain.setValueAtTime(0.12, now + 0.75);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now);
-            osc.stop(now + 0.92);
-          }
-        } catch (e) {}
-      }
-
-      function startCallRingtone() {
-        stopCallRingtone();
-        playSingleRingBurst();
-        state.ringTimer = setInterval(function () {
-          if (state.callState) {
-            playSingleRingBurst();
+      function fileToCompressedDataUrl(file) {
+        return new Promise(function (resolve) {
+          if (!file) return resolve('');
+          if (file.type && file.type.indexOf('image/') === 0) {
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+              var img = new Image();
+              img.onload = function () {
+                var maxDim = 960;
+                var w = img.width;
+                var h = img.height;
+                if (w > maxDim || h > maxDim) {
+                  if (w > h) {
+                    h = Math.round(h * (maxDim / w));
+                    w = maxDim;
+                  } else {
+                    w = Math.round(w * (maxDim / h));
+                    h = maxDim;
+                  }
+                }
+                var canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                var ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', 0.78));
+              };
+              img.onerror = function () { resolve(ev.target.result || ''); };
+              img.src = ev.target.result;
+            };
+            reader.onerror = function () { resolve(''); };
+            reader.readAsDataURL(file);
           } else {
-            stopCallRingtone();
+            if (file.size > 4 * 1024 * 1024) {
+              showToast('Video too large for fallback (max 4MB). Create "globalconnect-media" bucket in Supabase for large videos.', true);
+              return resolve('');
+            }
+            var vReader = new FileReader();
+            vReader.onload = function (ev) { resolve(ev.target.result || ''); };
+            vReader.onerror = function () { resolve(''); };
+            vReader.readAsDataURL(file);
           }
-        }, 2200);
+        });
       }
 
-      function stopCallRingtone() {
-        if (state.ringTimer) {
-          clearInterval(state.ringTimer);
-          state.ringTimer = null;
-        }
-      }
-
-      function sbFetch(path, options) {
-        options = options || {};
-        var headers = Object.assign({
-          'apikey': state.supabaseKey,
-          'Authorization': 'Bearer ' + state.supabaseKey,
-          'Content-Type': 'application/json'
-        }, options.headers || {});
-
-        return fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, options, { headers: headers }))
+      function uploadFileToSupabase(file) {
+        if (!file) return Promise.resolve('');
+        state.uploading = true;
+        render();
+        var cleanName = Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        var uploadUrl = SUPABASE_URL + '/storage/v1/object/' + STORAGE_BUCKET + '/' + cleanName;
+        var contentType = file.type || (file.name && file.name.match(/\.mp4|\.mov|\.webm/i) ? 'video/mp4' : 'image/jpeg');
+        return fetch(uploadUrl, {
+          method: 'POST',
+          headers: {
+            'apikey': state.supabaseKey,
+            'Authorization': 'Bearer ' + state.supabaseKey,
+            'Content-Type': contentType,
+            'x-upsert': 'true'
+          },
+          body: file
+        })
           .then(function (res) {
             if (!res.ok) {
-              return res.text().then(function (t) {
-                throw new Error('HTTP ' + res.status + ': ' + t);
+              return res.text().then(function (txt) {
+                throw new Error(txt || ('HTTP ' + res.status));
               });
             }
-            if (res.status === 204) return null;
-            return res.text().then(function (txt) {
-              return txt ? JSON.parse(txt) : null;
+            state.uploading = false;
+            return SUPABASE_URL + '/storage/v1/object/public/' + STORAGE_BUCKET + '/' + cleanName;
+          })
+          .catch(function () {
+            // Fallback to mobile-compressed data URL if storage bucket/policy isn't configured yet
+            return fileToCompressedDataUrl(file).then(function (fallbackUrl) {
+              state.uploading = false;
+              if (!fallbackUrl) {
+                showToast('Media upload failed. Please check Supabase Storage bucket.', true);
+              }
+              return fallbackUrl;
             });
           });
       }
@@ -352,8 +349,37 @@
           if (msgs.length > 0) {
             var newest = msgs[msgs.length - 1];
             if (state.lastMsgId && newest.id !== state.lastMsgId && state.currentUser && newest.receiver_id === state.currentUser.id) {
-              playChime();
-              showToast('💬 New message received!');
+              var nTxt = newest.text || '';
+              if (nTxt.indexOf('||GC_CALL||') === 0 && !state.handledCallIds[newest.id]) {
+                state.handledCallIds[newest.id] = true;
+                var callKind = nTxt.indexOf('video') !== -1 ? 'video' : 'voice';
+                var callerObj = getUserById(newest.sender_id);
+                state.callState = {
+                  type: callKind,
+                  peer: callerObj,
+                  status: 'incoming',
+                  callMsgId: newest.id
+                };
+                startCallRingtone();
+                showToast((callKind === 'video' ? '📹 Incoming Video Call from ' : '📞 Incoming Voice Call from ') + callerObj.name);
+              } else if (nTxt.indexOf('||GC_CALL_END||') === 0 && !state.handledCallIds[newest.id]) {
+                state.handledCallIds[newest.id] = true;
+                if (state.callState) {
+                  stopCallRingtone();
+                  state.callState = null;
+                  showToast('📴 Call ended');
+                }
+              } else if (nTxt.indexOf('||GC_CALL_ANSWER||') === 0 && !state.handledCallIds[newest.id]) {
+                state.handledCallIds[newest.id] = true;
+                if (state.callState && state.callState.status === 'ringing') {
+                  stopCallRingtone();
+                  state.callState.status = 'active';
+                  showToast('✅ Connected with ' + state.callState.peer.name);
+                }
+              } else if (nTxt.indexOf('||GC_CALL') !== 0) {
+                playChime();
+                showToast('💬 New message received!');
+              }
             }
             state.lastMsgId = newest.id;
           }
@@ -368,7 +394,8 @@
             }
           }
 
-          render();
+          if (!silent) render();
+          else render();
         });
       }
 
@@ -380,12 +407,12 @@
         }
       } catch (e) {}
 
-      // Background auto-sync every 5 seconds
+      // Background auto-sync every 2.5 seconds for fast call & chat delivery
       setInterval(function () {
         if (state.currentUser) {
           loadAllData(true);
         }
-      }, 5000);
+      }, 2500);
 
       function getUserById(id) {
         for (var i = 0; i < state.users.length; i++) {
@@ -612,11 +639,12 @@
                 '</div>' +
               '</div>';
 
-          // MESSAGES LIST
+          // MESSAGES LIST (filters out internal call signaling messages)
           html += '<div id="chat-scroll-box" class="gc-sub-surface" style="height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:rgba(8,6,22,0.55);border-radius:14px;margin-bottom:12px;">';
           var thread = [];
           for (var t = 0; t < state.messages.length; t++) {
             var item = state.messages[t];
+            if ((item.text || '').indexOf('||GC_CALL') === 0) continue;
             if ((item.sender_id === u.id && item.receiver_id === peer.id) || (item.sender_id === peer.id && item.receiver_id === u.id)) {
               thread.push(item);
             }
@@ -629,25 +657,21 @@
               var msg = thread[k];
               var isMine = msg.sender_id === u.id;
               var displayTxt = msg.text || '';
-              var embeddedUrl = msg.media_url || '';
-              var embeddedType = msg.media_type || '';
+              var resolvedMediaType = msg.media_type || '';
+              var resolvedMediaUrl = msg.media_url || '';
 
-              // Fallback parser when DB doesn't have media_type/media_url columns yet
-              if (!embeddedUrl && displayTxt.indexOf('||GC_MEDIA||') !== -1) {
+              if (!resolvedMediaUrl && displayTxt.indexOf('||GC_MEDIA||') !== -1) {
                 var parts = displayTxt.split('||GC_MEDIA||');
-                displayTxt = parts[0] || '';
-                var meta = parts[1] || '';
-                var pipeIdx = meta.indexOf('|');
-                if (pipeIdx !== -1) {
-                  embeddedType = meta.slice(0, pipeIdx);
-                  embeddedUrl = meta.slice(pipeIdx + 1);
-                }
+                displayTxt = parts[0];
+                var mParts = (parts[1] || '').split('|');
+                resolvedMediaType = mParts[0] || 'image';
+                resolvedMediaUrl = mParts.slice(1).join('|');
               }
 
               var msgMedia = '';
-              if (embeddedUrl) {
-                var safeMsgUrl = esc(embeddedUrl);
-                msgMedia = embeddedType === 'video'
+              if (resolvedMediaUrl) {
+                var safeMsgUrl = esc(resolvedMediaUrl);
+                msgMedia = resolvedMediaType === 'video'
                   ? '<video src="' + safeMsgUrl + '" controls style="width:100%;max-width:240px;border-radius:10px;margin-top:6px;"></video>'
                   : '<img src="' + safeMsgUrl + '" style="width:100%;max-width:240px;border-radius:10px;margin-top:6px;" />';
               }
@@ -774,18 +798,27 @@
             '<button data-nav="people" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'people' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">👥</span><span>People</span></button>' +
           '</nav>';
 
-        // ACTIVE CALL OVERLAY MODAL
+        // ACTIVE / INCOMING CALL OVERLAY MODAL
         if (state.callState) {
           var cPeer = state.callState.peer;
           var isVid = state.callState.type === 'video';
+          var isIncoming = state.callState.status === 'incoming';
+          var isRinging = state.callState.status === 'ringing';
+          var statusLabel = isIncoming
+            ? (isVid ? '📹 Incoming Video Call...' : '📞 Incoming Voice Call...')
+            : (isRinging ? '🔔 Ringing ' + esc(cPeer.name) + '...' : 'Connected • Encrypted Global Room');
+
           html +=
             '<div style="position:fixed;inset:0;background:rgba(6,4,18,0.92);backdrop-filter:blur(16px);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;">' +
               '<div style="width:100%;max-width:420px;background:rgba(24,18,52,0.95);border:1px solid rgba(34,211,238,0.4);border-radius:28px;padding:28px;text-align:center;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.8);">' +
                 '<div style="font-size:12px;font-weight:800;color:#22d3ee;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">' + (isVid ? '📹 Live Video Call' : '📞 Live Voice Call') + '</div>' +
                 '<div style="display:flex;justify-content:center;margin-bottom:14px;">' + avatarHtml(cPeer, 84) + '</div>' +
                 '<h3 style="font-size:20px;font-weight:800;margin-bottom:6px;">' + esc(cPeer.name) + '</h3>' +
-                '<p style="font-size:13px;color:#34d399;margin-bottom:24px;">Connected • Encrypted Global Room</p>' +
-                '<button id="btn-end-call" style="padding:13px 28px;border-radius:999px;border:none;background:#e11d48;color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(225,29,72,0.45);">End Call</button>' +
+                '<p style="font-size:13px;color:' + (isIncoming ? '#fde047' : '#34d399') + ';margin-bottom:24px;">' + statusLabel + '</p>' +
+                '<div style="display:flex;justify-content:center;gap:14px;">' +
+                  (isIncoming ? '<button id="btn-answer-call" style="padding:13px 26px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(16,185,129,0.45);">✅ Answer</button>' : '') +
+                  '<button id="btn-end-call" style="padding:13px 28px;border-radius:999px;border:none;background:#e11d48;color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(225,29,72,0.45);">' + (isIncoming ? '❌ Decline' : 'End Call') + '</button>' +
+                '</div>' +
               '</div>' +
             '</div>';
         }
@@ -813,6 +846,24 @@
         if (chatBox) {
           chatBox.scrollTop = chatBox.scrollHeight;
         }
+      }
+
+      function initiateCallToPeer(peerId, callType) {
+        if (!peerId || !state.currentUser) return;
+        var peerObj = getUserById(peerId);
+        state.callState = { type: callType, peer: peerObj, status: 'ringing' };
+        startCallRingtone();
+        render();
+
+        sbFetch('gc_direct_messages', {
+          method: 'POST',
+          body: JSON.stringify({
+            id: 'call_' + Date.now(),
+            sender_id: state.currentUser.id,
+            receiver_id: peerId,
+            text: '||GC_CALL||' + callType
+          })
+        }).catch(function () {});
       }
 
       function bindEvents() {
@@ -932,6 +983,7 @@
         var btnLogout = document.getElementById('btn-logout');
         if (btnLogout) {
           btnLogout.onclick = function () {
+            stopCallRingtone();
             localStorage.removeItem('gc_user_session');
             state.currentUser = null;
             render();
@@ -1185,17 +1237,13 @@
         var btnVoiceCall = document.getElementById('btn-voice-call');
         if (btnVoiceCall) {
           btnVoiceCall.onclick = function () {
-            state.callState = { type: 'voice', peer: getUserById(state.activeChatUserId), status: 'ringing' };
-            startCallRingtone();
-            render();
+            initiateCallToPeer(state.activeChatUserId, 'voice');
           };
         }
         var btnVideoCall = document.getElementById('btn-video-call');
         if (btnVideoCall) {
           btnVideoCall.onclick = function () {
-            state.callState = { type: 'video', peer: getUserById(state.activeChatUserId), status: 'ringing' };
-            startCallRingtone();
-            render();
+            initiateCallToPeer(state.activeChatUserId, 'video');
           };
         }
 
@@ -1204,18 +1252,48 @@
           callPeerBtns[cp].onclick = function () {
             var pid = this.getAttribute('data-call-peer');
             var ctype = this.getAttribute('data-call-type') || 'voice';
-            state.callState = { type: ctype, peer: getUserById(pid), status: 'ringing' };
-            startCallRingtone();
+            initiateCallToPeer(pid, ctype);
+          };
+        }
+
+        var btnAnswerCall = document.getElementById('btn-answer-call');
+        if (btnAnswerCall) {
+          btnAnswerCall.onclick = function () {
+            if (!state.callState) return;
+            var peerId = state.callState.peer.id;
+            stopCallRingtone();
+            state.callState.status = 'active';
             render();
+            sbFetch('gc_direct_messages', {
+              method: 'POST',
+              body: JSON.stringify({
+                id: 'call_ans_' + Date.now(),
+                sender_id: state.currentUser.id,
+                receiver_id: peerId,
+                text: '||GC_CALL_ANSWER||'
+              })
+            }).catch(function () {});
           };
         }
 
         var btnEndCall = document.getElementById('btn-end-call');
         if (btnEndCall) {
           btnEndCall.onclick = function () {
+            var peerId = state.callState && state.callState.peer ? state.callState.peer.id : null;
             stopCallRingtone();
             state.callState = null;
             render();
+            if (peerId && state.currentUser) {
+              sbFetch('gc_direct_messages', {
+                method: 'POST',
+                body: JSON.stringify({
+                  id: 'call_end_' + Date.now(),
+                  sender_id: state.currentUser.id,
+                  receiver_id: peerId,
+                  text: '||GC_CALL_END||'
+                })
+              }).catch(function () {});
+            }
           };
         }
 
