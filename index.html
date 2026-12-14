@@ -176,7 +176,8 @@
         soundEnabled: true,
         lastMsgId: null,
         toast: null,
-        callState: null, // { type: 'voice'|'video', peer: userObj, status: 'ringing'|'active' }
+        callState: null,
+        ringTimer: null,
         postText: '',
         postMediaUrl: '',
         postMediaType: '',
@@ -220,18 +221,68 @@
           var AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
           var ctx = new AudioCtx();
-          var osc = ctx.createOscillator();
-          var gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(660, ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
-          gain.gain.setValueAtTime(0.14, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.26);
+          var now = ctx.currentTime;
+
+          // Pleasant 2-note chat message alert chime (C6 -> E6)
+          var notes = [1046.5, 1318.5];
+          for (var i = 0; i < notes.length; i++) {
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(notes[i], now + i * 0.11);
+            gain.gain.setValueAtTime(0.001, now + i * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.11 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.24);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.11);
+            osc.stop(now + i * 0.11 + 0.25);
+          }
         } catch (e) {}
+      }
+
+      function playSingleRingBurst() {
+        if (!state.soundEnabled) return;
+        try {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          var ctx = new AudioCtx();
+          var now = ctx.currentTime;
+          var ringFreqs = [440, 480];
+          for (var r = 0; r < ringFreqs.length; r++) {
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(ringFreqs[r], now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.12, now + 0.05);
+            gain.gain.setValueAtTime(0.12, now + 0.75);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.92);
+          }
+        } catch (e) {}
+      }
+
+      function startCallRingtone() {
+        stopCallRingtone();
+        playSingleRingBurst();
+        state.ringTimer = setInterval(function () {
+          if (state.callState) {
+            playSingleRingBurst();
+          } else {
+            stopCallRingtone();
+          }
+        }, 2200);
+      }
+
+      function stopCallRingtone() {
+        if (state.ringTimer) {
+          clearInterval(state.ringTimer);
+          state.ringTimer = null;
+        }
       }
 
       function sbFetch(path, options) {
@@ -317,8 +368,7 @@
             }
           }
 
-          if (!silent) render();
-          else render();
+          render();
         });
       }
 
@@ -578,17 +628,33 @@
             for (var k = 0; k < thread.length; k++) {
               var msg = thread[k];
               var isMine = msg.sender_id === u.id;
+              var displayTxt = msg.text || '';
+              var embeddedUrl = msg.media_url || '';
+              var embeddedType = msg.media_type || '';
+
+              // Fallback parser when DB doesn't have media_type/media_url columns yet
+              if (!embeddedUrl && displayTxt.indexOf('||GC_MEDIA||') !== -1) {
+                var parts = displayTxt.split('||GC_MEDIA||');
+                displayTxt = parts[0] || '';
+                var meta = parts[1] || '';
+                var pipeIdx = meta.indexOf('|');
+                if (pipeIdx !== -1) {
+                  embeddedType = meta.slice(0, pipeIdx);
+                  embeddedUrl = meta.slice(pipeIdx + 1);
+                }
+              }
+
               var msgMedia = '';
-              if (msg.media_url) {
-                var safeMsgUrl = esc(msg.media_url);
-                msgMedia = msg.media_type === 'video'
+              if (embeddedUrl) {
+                var safeMsgUrl = esc(embeddedUrl);
+                msgMedia = embeddedType === 'video'
                   ? '<video src="' + safeMsgUrl + '" controls style="width:100%;max-width:240px;border-radius:10px;margin-top:6px;"></video>'
                   : '<img src="' + safeMsgUrl + '" style="width:100%;max-width:240px;border-radius:10px;margin-top:6px;" />';
               }
               html +=
                 '<div style="display:flex;flex-direction:column;align-items:' + (isMine ? 'flex-end' : 'flex-start') + ';">' +
                   '<div style="max-width:80%;padding:10px 13px;border-radius:16px;background:' + (isMine ? 'linear-gradient(135deg,#0891b2,#4f46e5)' : 'rgba(255,255,255,0.09)') + ';color:#fff;font-size:13px;line-height:1.45;">' +
-                    (msg.text ? '<div>' + esc(msg.text) + '</div>' : '') +
+                    (displayTxt ? '<div>' + esc(displayTxt) + '</div>' : '') +
                     msgMedia +
                     '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:5px;font-size:10px;opacity:0.75;">' +
                       '<span>' + formatTime(msg.created_at) + '</span>' +
@@ -1055,25 +1121,50 @@
           btnSendChat.onclick = function () {
             if (!state.activeChatUserId) return;
             if (!state.chatText.trim() && !state.chatMediaUrl) return;
+            var msgId = 'm_' + Date.now();
+            var rawText = state.chatText.trim() || (state.chatMediaType === 'video' ? '🎥 Video' : '📷 Photo');
+            var mediaType = state.chatMediaType || null;
+            var mediaUrl = state.chatMediaUrl || null;
+
             var newMsg = {
-              id: 'm_' + Date.now(),
+              id: msgId,
               sender_id: state.currentUser.id,
               receiver_id: state.activeChatUserId,
-              text: state.chatText.trim() || (state.chatMediaType === 'video' ? '🎥 Video' : '📷 Photo'),
-              media_type: state.chatMediaType || null,
-              media_url: state.chatMediaUrl || null
+              text: rawText,
+              media_type: mediaType,
+              media_url: mediaUrl
             };
-            sbFetch('gc_direct_messages', {
-              method: 'POST',
-              body: JSON.stringify(newMsg)
-            }).then(function () {
+
+            function onSendSuccess() {
               state.chatText = '';
               state.chatMediaUrl = '';
               state.chatMediaType = '';
               playChime();
               loadAllData();
-            }).catch(function (err) {
-              showToast('Message error: ' + err.message, true);
+            }
+
+            sbFetch('gc_direct_messages', {
+              method: 'POST',
+              body: JSON.stringify(newMsg)
+            }).then(onSendSuccess).catch(function (err) {
+              var errMsg = (err && err.message) ? err.message : '';
+              if (errMsg.indexOf('PGRST204') !== -1 || errMsg.indexOf('column') !== -1 || errMsg.indexOf('HTTP 400') !== -1) {
+                var fallbackText = mediaUrl ? (rawText + '||GC_MEDIA||' + (mediaType || 'image') + '|' + mediaUrl) : rawText;
+                var fallbackMsg = {
+                  id: msgId,
+                  sender_id: state.currentUser.id,
+                  receiver_id: state.activeChatUserId,
+                  text: fallbackText
+                };
+                sbFetch('gc_direct_messages', {
+                  method: 'POST',
+                  body: JSON.stringify(fallbackMsg)
+                }).then(onSendSuccess).catch(function (err2) {
+                  showToast('Message error: ' + err2.message, true);
+                });
+              } else {
+                showToast('Message error: ' + errMsg, true);
+              }
             });
           };
         }
@@ -1094,16 +1185,16 @@
         var btnVoiceCall = document.getElementById('btn-voice-call');
         if (btnVoiceCall) {
           btnVoiceCall.onclick = function () {
-            playChime();
-            state.callState = { type: 'voice', peer: getUserById(state.activeChatUserId), status: 'active' };
+            state.callState = { type: 'voice', peer: getUserById(state.activeChatUserId), status: 'ringing' };
+            startCallRingtone();
             render();
           };
         }
         var btnVideoCall = document.getElementById('btn-video-call');
         if (btnVideoCall) {
           btnVideoCall.onclick = function () {
-            playChime();
-            state.callState = { type: 'video', peer: getUserById(state.activeChatUserId), status: 'active' };
+            state.callState = { type: 'video', peer: getUserById(state.activeChatUserId), status: 'ringing' };
+            startCallRingtone();
             render();
           };
         }
@@ -1113,8 +1204,8 @@
           callPeerBtns[cp].onclick = function () {
             var pid = this.getAttribute('data-call-peer');
             var ctype = this.getAttribute('data-call-type') || 'voice';
-            playChime();
-            state.callState = { type: ctype, peer: getUserById(pid), status: 'active' };
+            state.callState = { type: ctype, peer: getUserById(pid), status: 'ringing' };
+            startCallRingtone();
             render();
           };
         }
@@ -1122,6 +1213,7 @@
         var btnEndCall = document.getElementById('btn-end-call');
         if (btnEndCall) {
           btnEndCall.onclick = function () {
+            stopCallRingtone();
             state.callState = null;
             render();
           };
