@@ -176,6 +176,12 @@
         toast: null,
         callState: null,
         ringTimer: null,
+        localStream: null,
+        remoteStream: null,
+        peerConn: null,
+        pendingIceCandidates: [],
+        isMuted: false,
+        isCamOff: false,
         postText: '',
         postMediaUrl: '',
         postMediaType: '',
@@ -294,6 +300,175 @@
         if (state.ringTimer) {
           clearInterval(state.ringTimer);
           state.ringTimer = null;
+        }
+      }
+
+      function cleanupWebRTC() {
+        try {
+          if (state.peerConn) {
+            state.peerConn.ontrack = null;
+            state.peerConn.onicecandidate = null;
+            state.peerConn.close();
+            state.peerConn = null;
+          }
+        } catch (e) {}
+        try {
+          if (state.localStream) {
+            state.localStream.getTracks().forEach(function (track) { track.stop(); });
+            state.localStream = null;
+          }
+        } catch (e) {}
+        state.remoteStream = null;
+        state.pendingIceCandidates = [];
+        state.isMuted = false;
+        state.isCamOff = false;
+      }
+
+      function sendCallSignal(peerId, signalType, payloadObj) {
+        if (!peerId || !state.currentUser) return Promise.resolve();
+        var textPayload = '||GC_RTC||' + signalType + '||' + JSON.stringify(payloadObj || {});
+        return sbFetch('gc_direct_messages', {
+          method: 'POST',
+          body: JSON.stringify({
+            id: 'rtc_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+            sender_id: state.currentUser.id,
+            receiver_id: peerId,
+            text: textPayload
+          })
+        }).catch(function () {});
+      }
+
+      function attachMediaStreamsToDom() {
+        var localVid = document.getElementById('gc-local-video');
+        var remoteVid = document.getElementById('gc-remote-video');
+        if (localVid && state.localStream) {
+          if (localVid.srcObject !== state.localStream) {
+            localVid.srcObject = state.localStream;
+          }
+          localVid.muted = true;
+          localVid.play().catch(function () {});
+        }
+        if (remoteVid && state.remoteStream) {
+          if (remoteVid.srcObject !== state.remoteStream) {
+            remoteVid.srcObject = state.remoteStream;
+          }
+          remoteVid.muted = false;
+          remoteVid.volume = 1.0;
+          remoteVid.play().catch(function () {});
+        }
+      }
+
+      function setupPeerConnection(peerId, isVideo) {
+        cleanupWebRTC();
+        var constraints = {
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: isVideo ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } : false
+        };
+
+        var mediaPromise = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+          ? navigator.mediaDevices.getUserMedia(constraints).catch(function (err) {
+              if (isVideo) {
+                return navigator.mediaDevices.getUserMedia({ audio: true, video: false }).catch(function () {
+                  showToast('⚠️ Allow Microphone/Camera permission in browser to hear & talk.', true);
+                  return null;
+                });
+              }
+              showToast('⚠️ Allow Microphone permission in browser to hear & talk.', true);
+              return null;
+            })
+          : Promise.resolve(null);
+
+        return mediaPromise.then(function (stream) {
+          state.localStream = stream;
+          var pc = new RTCPeerConnection({
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' },
+              { urls: 'stun:stun2.l.google.com:19302' }
+            ]
+          });
+          state.peerConn = pc;
+
+          if (stream) {
+            stream.getTracks().forEach(function (track) {
+              pc.addTrack(track, stream);
+            });
+          }
+
+          pc.ontrack = function (event) {
+            if (event.streams && event.streams[0]) {
+              state.remoteStream = event.streams[0];
+            } else {
+              if (!state.remoteStream) state.remoteStream = new MediaStream();
+              state.remoteStream.addTrack(event.track);
+            }
+            attachMediaStreamsToDom();
+          };
+
+          pc.onicecandidate = function (event) {
+            if (event.candidate) {
+              sendCallSignal(peerId, 'ICE', event.candidate.toJSON ? event.candidate.toJSON() : event.candidate);
+            }
+          };
+
+          attachMediaStreamsToDom();
+          return pc;
+        });
+      }
+
+      function startWebRTCOffer(peerId, isVideo) {
+        setupPeerConnection(peerId, isVideo).then(function (pc) {
+          if (!pc) return;
+          pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: !!isVideo })
+            .then(function (offer) {
+              return pc.setLocalDescription(offer).then(function () {
+                return sendCallSignal(peerId, 'OFFER', offer);
+              });
+            })
+            .catch(function (err) {
+              showToast('Call audio/video setup error: ' + err.message, true);
+            });
+        });
+      }
+
+      function handleIncomingWebRTCOffer(peerId, isVideo, offerSdp) {
+        setupPeerConnection(peerId, isVideo).then(function (pc) {
+          if (!pc) return;
+          pc.setRemoteDescription(new RTCSessionDescription(offerSdp))
+            .then(function () {
+              while (state.pendingIceCandidates.length > 0) {
+                var cand = state.pendingIceCandidates.shift();
+                pc.addIceCandidate(new RTCIceCandidate(cand)).catch(function () {});
+              }
+              return pc.createAnswer();
+            })
+            .then(function (answer) {
+              return pc.setLocalDescription(answer).then(function () {
+                return sendCallSignal(peerId, 'ANSWER', answer);
+              });
+            })
+            .catch(function () {});
+        });
+      }
+
+      function handleIncomingWebRTCAnswer(answerSdp) {
+        if (!state.peerConn) return;
+        state.peerConn.setRemoteDescription(new RTCSessionDescription(answerSdp))
+          .then(function () {
+            while (state.pendingIceCandidates.length > 0) {
+              var cand = state.pendingIceCandidates.shift();
+              state.peerConn.addIceCandidate(new RTCIceCandidate(cand)).catch(function () {});
+            }
+          })
+          .catch(function () {});
+      }
+
+      function handleIncomingWebRTCIce(candidateObj) {
+        if (!candidateObj) return;
+        if (state.peerConn && state.peerConn.remoteDescription) {
+          state.peerConn.addIceCandidate(new RTCIceCandidate(candidateObj)).catch(function () {});
+        } else {
+          state.pendingIceCandidates.push(candidateObj);
         }
       }
 
@@ -418,7 +593,7 @@
           if (msgs.length > 0) {
             var newest = msgs[msgs.length - 1];
             var nowMs = Date.now();
-            for (var scanIdx = Math.max(0, msgs.length - 6); scanIdx < msgs.length; scanIdx++) {
+            for (var scanIdx = Math.max(0, msgs.length - 25); scanIdx < msgs.length; scanIdx++) {
               var candidate = msgs[scanIdx];
               if (!state.currentUser || candidate.receiver_id !== state.currentUser.id) continue;
               var cTxt = candidate.text || '';
@@ -439,6 +614,7 @@
                 state.handledCallIds[candidate.id] = true;
                 if (state.callState) {
                   stopCallRingtone();
+                  cleanupWebRTC();
                   state.callState = null;
                   showToast('📴 Call ended');
                 }
@@ -448,13 +624,27 @@
                   stopCallRingtone();
                   state.callState.status = 'active';
                   showToast('✅ Connected with ' + state.callState.peer.name);
+                  startWebRTCOffer(state.callState.peer.id, state.callState.type === 'video');
+                }
+              } else if (cTxt.indexOf('||GC_RTC||') === 0 && !state.handledCallIds[candidate.id] && cAgeMs < 45000) {
+                state.handledCallIds[candidate.id] = true;
+                var rtcParts = cTxt.split('||');
+                var rtcKind = rtcParts[2];
+                var rtcData = {};
+                try { rtcData = JSON.parse(rtcParts.slice(3).join('||')); } catch (e) {}
+                if (rtcKind === 'OFFER' && state.callState) {
+                  handleIncomingWebRTCOffer(candidate.sender_id, state.callState.type === 'video', rtcData);
+                } else if (rtcKind === 'ANSWER') {
+                  handleIncomingWebRTCAnswer(rtcData);
+                } else if (rtcKind === 'ICE') {
+                  handleIncomingWebRTCIce(rtcData);
                 }
               }
             }
 
             if (state.lastMsgId && newest.id !== state.lastMsgId && state.currentUser && newest.receiver_id === state.currentUser.id) {
               var nTxt = newest.text || '';
-              if (nTxt.indexOf('||GC_CALL') !== 0) {
+              if (nTxt.indexOf('||GC_CALL') !== 0 && nTxt.indexOf('||GC_RTC||') !== 0) {
                 playChime();
                 showToast('💬 New message received!');
               }
@@ -488,7 +678,7 @@
         if (state.currentUser) {
           loadAllData(true);
         }
-      }, 2500);
+      }, 1500);
 
       function getUserById(id) {
         for (var i = 0; i < state.users.length; i++) {
@@ -711,7 +901,8 @@
           var thread = [];
           for (var t = 0; t < state.messages.length; t++) {
             var item = state.messages[t];
-            if ((item.text || '').indexOf('||GC_CALL') === 0) continue;
+            var iTxt = item.text || '';
+            if (iTxt.indexOf('||GC_CALL') === 0 || iTxt.indexOf('||GC_RTC||') === 0) continue;
             if ((item.sender_id === u.id && item.receiver_id === peer.id) || (item.sender_id === peer.id && item.receiver_id === u.id)) {
               thread.push(item);
             }
@@ -867,19 +1058,30 @@
           var isVid = state.callState.type === 'video';
           var isIncoming = state.callState.status === 'incoming';
           var isRinging = state.callState.status === 'ringing';
+          var isActive = state.callState.status === 'active';
           var statusLabel = isIncoming
             ? (isVid ? '📹 Incoming Video Call...' : '📞 Incoming Voice Call...')
-            : (isRinging ? '🔔 Ringing ' + esc(cPeer.name) + '...' : 'Connected • Encrypted Global Room');
+            : (isRinging ? '🔔 Ringing ' + esc(cPeer.name) + '...' : '🟢 Live Audio & Video Connected');
 
           html +=
             '<div style="position:fixed;inset:0;background:rgba(6,4,18,0.95);backdrop-filter:blur(18px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">' +
-              '<div style="width:100%;max-width:420px;background:rgba(24,18,52,0.98);border:2px solid rgba(34,211,238,0.55);border-radius:28px;padding:28px;text-align:center;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.9);">' +
-                '<div style="font-size:12px;font-weight:800;color:#22d3ee;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">' + (isVid ? '📹 Live Video Call' : '📞 Live Voice Call') + '</div>' +
-                '<div style="display:flex;justify-content:center;margin-bottom:14px;">' + avatarHtml(cPeer, 84) + '</div>' +
+              '<div style="width:100%;max-width:460px;background:rgba(24,18,52,0.98);border:2px solid rgba(34,211,238,0.55);border-radius:28px;padding:24px;text-align:center;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.9);">' +
+                '<div style="font-size:12px;font-weight:800;color:#22d3ee;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:12px;">' + (isVid ? '📹 Live Video Call' : '📞 Live Voice Call') + '</div>' +
+                (isVid && isActive
+                  ? '<div style="position:relative;width:100%;height:260px;background:#050311;border-radius:20px;overflow:hidden;margin-bottom:14px;border:1px solid rgba(34,211,238,0.35);">' +
+                      '<video id="gc-remote-video" autoplay playsinline style="width:100%;height:100%;object-fit:cover;"></video>' +
+                      '<video id="gc-local-video" autoplay playsinline muted style="position:absolute;bottom:10px;right:10px;width:96px;height:128px;object-fit:cover;border-radius:12px;border:2px solid #22d3ee;background:#0f172a;"></video>' +
+                    '</div>'
+                  : '<div style="display:flex;justify-content:center;margin-bottom:14px;">' + avatarHtml(cPeer, 84) + '</div>' +
+                    '<video id="gc-remote-video" autoplay playsinline style="width:1px;height:1px;opacity:0;position:absolute;pointer-events:none;"></video>' +
+                    '<video id="gc-local-video" autoplay playsinline muted style="width:1px;height:1px;opacity:0;position:absolute;pointer-events:none;"></video>'
+                ) +
                 '<h3 style="font-size:20px;font-weight:800;margin-bottom:6px;">' + esc(cPeer.name) + '</h3>' +
-                '<p style="font-size:13px;color:' + (isIncoming ? '#fde047' : '#34d399') + ';margin-bottom:24px;font-weight:700;">' + statusLabel + '</p>' +
-                '<div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;">' +
+                '<p style="font-size:13px;color:' + (isIncoming ? '#fde047' : '#34d399') + ';margin-bottom:20px;font-weight:700;">' + statusLabel + '</p>' +
+                '<div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">' +
                   (isIncoming ? '<button id="btn-answer-call" style="padding:14px 28px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(16,185,129,0.55);">✅ Accept Call</button>' : '') +
+                  (isActive ? '<button id="btn-toggle-mute" style="padding:12px 18px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:' + (state.isMuted ? '#f59e0b' : 'rgba(255,255,255,0.12)') + ';color:#fff;font-weight:700;font-size:13px;cursor:pointer;">' + (state.isMuted ? '🔇 Unmute' : '🎙️ Mute') + '</button>' : '') +
+                  (isActive && isVid ? '<button id="btn-toggle-cam" style="padding:12px 18px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:' + (state.isCamOff ? '#f59e0b' : 'rgba(255,255,255,0.12)') + ';color:#fff;font-weight:700;font-size:13px;cursor:pointer;">' + (state.isCamOff ? '📷 Cam On' : '🚫 Cam Off') + '</button>' : '') +
                   '<button id="btn-end-call" style="padding:14px 28px;border-radius:999px;border:none;background:#e11d48;color:#fff;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(225,29,72,0.55);">' + (isIncoming ? '❌ Decline' : 'End Call') + '</button>' +
                 '</div>' +
               '</div>' +
@@ -906,6 +1108,7 @@
 
         root.innerHTML = toastHtml + (state.currentUser ? renderApp() : renderLogin());
         bindEvents();
+        attachMediaStreamsToDom();
 
         var chatBox = document.getElementById('chat-scroll-box');
         if (chatBox) {
@@ -1049,6 +1252,7 @@
         if (btnLogout) {
           btnLogout.onclick = function () {
             stopCallRingtone();
+            cleanupWebRTC();
             localStorage.removeItem('gc_user_session');
             state.currentUser = null;
             render();
@@ -1347,6 +1551,7 @@
           btnEndCall.onclick = function () {
             var peerId = state.callState && state.callState.peer ? state.callState.peer.id : null;
             stopCallRingtone();
+            cleanupWebRTC();
             state.callState = null;
             render();
             if (peerId && state.currentUser) {
@@ -1360,6 +1565,28 @@
                 })
               }).catch(function () {});
             }
+          };
+        }
+
+        var btnToggleMute = document.getElementById('btn-toggle-mute');
+        if (btnToggleMute) {
+          btnToggleMute.onclick = function () {
+            state.isMuted = !state.isMuted;
+            if (state.localStream) {
+              state.localStream.getAudioTracks().forEach(function (t) { t.enabled = !state.isMuted; });
+            }
+            render();
+          };
+        }
+
+        var btnToggleCam = document.getElementById('btn-toggle-cam');
+        if (btnToggleCam) {
+          btnToggleCam.onclick = function () {
+            state.isCamOff = !state.isCamOff;
+            if (state.localStream) {
+              state.localStream.getVideoTracks().forEach(function (t) { t.enabled = !state.isCamOff; });
+            }
+            render();
           };
         }
 
