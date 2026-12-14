@@ -1,1393 +1,264 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Global Connect - Connecting People, Connecting the World</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300E5FF'/%3E%3Cstop offset='50%25' stop-color='%239D4EDD'/%3E%3Cstop offset='100%25' stop-color='%23FF4A7A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='60' fill='%230C0924' stroke='url(%23g1)' stroke-width='6'/%3E%3Ccircle cx='60' cy='60' r='32' fill='none' stroke='%2300E5FF' stroke-width='4.5'/%3E%3Cellipse cx='60' cy='60' rx='15' ry='32' fill='none' stroke='%2300E5FF' stroke-width='3.5'/%3E%3Cline x1='28' y1='60' x2='92' y2='60' stroke='%2300E5FF' stroke-width='3.5'/%3E%3C/svg%3E" />
-  <link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300E5FF'/%3E%3Cstop offset='50%25' stop-color='%239D4EDD'/%3E%3Cstop offset='100%25' stop-color='%23FF4A7A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='60' fill='%230C0924' stroke='url(%23g1)' stroke-width='6'/%3E%3Ccircle cx='60' cy='60' r='32' fill='none' stroke='%2300E5FF' stroke-width='4.5'/%3E%3Cellipse cx='60' cy='60' rx='15' ry='32' fill='none' stroke='%2300E5FF' stroke-width='3.5'/%3E%3Cline x1='28' y1='60' x2='92' y2='60' stroke='%2300E5FF' stroke-width='3.5'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300E5FF'/%3E%3Cstop offset='50%25' stop-color='%239D4EDD'/%3E%3Cstop offset='100%25' stop-color='%23FF4A7A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='60' fill='%230C0924' stroke='url(%23g1)' stroke-width='6'/%3E%3Ccircle cx='60' cy='60' r='32' fill='none' stroke='%2300E5FF' stroke-width='4.5'/%3E%3Cellipse cx='60' cy='60' rx='15' ry='32' fill='none' stroke='%2300E5FF' stroke-width='3.5'/%3E%3Cline x1='28' y1='60' x2='92' y2='60' stroke='%2300E5FF' stroke-width='3.5'/%3E%3C/svg%3E" />
-  <meta name="theme-color" content="#0C0924" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Global Connect" />
-
-  <!-- Supabase Realtime SDK (UI still works 100% via native fetch if CDN is slow) -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
-    *, *::before, *::after {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body, #root {
-      width: 100%;
-      max-width: 100vw;
-      min-height: 100vh;
-      margin: 0;
-      padding: 0;
-      overflow-x: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: #060412;
-      color: #f1f5f9;
-    }
-
+<!-- ... existing code ... -->
     .gc-shell {
       min-height: 100vh;
       width: 100%;
-      background: #060412;
       display: flex;
       justify-content: center;
-      align-items: flex-start;
+      padding: 0;
+      transition: background 0.3s ease;
+    }
+
+    body.day-mode {
+      background: #e8eef7;
+      color: #0f172a;
     }
 
     .gc-frame {
       position: relative;
       width: 100%;
-      max-width: 440px;
+      max-width: 1180px;
       min-height: 100vh;
       background: #0C0924;
       color: #f1f5f9;
       display: flex;
       flex-direction: column;
       overflow-x: hidden;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+      transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
     }
 
-    @media (min-width: 640px) {
+    body.day-mode .gc-frame {
+      background: #f4f7fc;
+      color: #0f172a;
+    }
+
+    @media (min-width: 768px) {
       .gc-shell {
-        padding: 16px 0;
+        padding: 18px 24px;
       }
       .gc-frame {
-        min-height: 840px;
-        border-radius: 40px;
-        border: 8px solid #1e1b4b;
+        min-height: calc(100vh - 36px);
+        border-radius: 26px;
+        border: 1px solid rgba(34, 211, 238, 0.22);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      }
+      body.day-mode .gc-frame {
+        border: 1px solid rgba(14, 116, 144, 0.22);
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
       }
     }
 
-    .glass {
-      background: rgba(24, 19, 54, 0.88);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 18px;
+    /* Day Mode Overrides for Glass Cards, Inputs & Header */
+    body.day-mode header {
+      background: rgba(255, 255, 255, 0.92) !important;
+      border-bottom-color: rgba(15, 23, 42, 0.1) !important;
+    }
+    body.day-mode .gc-card-surface {
+      background: rgba(255, 255, 255, 0.92) !important;
+      border-color: rgba(15, 23, 42, 0.1) !important;
+      color: #0f172a !important;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+    body.day-mode .gc-sub-surface {
+      background: #eef2f9 !important;
+      border-color: rgba(15, 23, 42, 0.1) !important;
+      color: #1e293b !important;
+    }
+    body.day-mode input,
+    body.day-mode textarea,
+    body.day-mode select {
+      background: #ffffff !important;
+      border-color: rgba(15, 23, 42, 0.16) !important;
+      color: #0f172a !important;
+    }
+    body.day-mode nav {
+      background: rgba(255, 255, 255, 0.95) !important;
+      border-color: rgba(15, 23, 42, 0.12) !important;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.15) !important;
+    }
+    body.day-mode .gc-brand-title {
+      background: linear-gradient(90deg, #0f172a, #0284c7, #db2777) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+    }
+    body.day-mode .gc-muted-text {
+      color: #475569 !important;
     }
 
-    .gc-input {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-      font-size: 13px;
-      outline: none;
+    /* Desktop 2-Column Feed Grid */
+    .gc-feed-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
     }
-
-    .gc-input:focus {
-      border-color: #22d3ee;
-    }
-
-    .gc-btn-primary {
-      width: 100%;
-      padding: 12px 16px;
-      border-radius: 14px;
-      border: none;
-      background: linear-gradient(90deg, #06b6d4, #4f46e5);
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    .gc-btn-primary:active {
-      transform: scale(0.98);
-    }
-
-    .custom-scroll::-webkit-scrollbar {
-      display: none;
-    }
-    .custom-scroll {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    .pulse-ring {
-      animation: pulseRing 2s infinite;
-    }
-    @keyframes pulseRing {
-      0% { transform: scale(0.95); opacity: 0.75; }
-      50% { transform: scale(1.06); opacity: 1; }
-      100% { transform: scale(0.95); opacity: 0.75; }
-    }
-  </style>
-</head>
-<body>
-  <div id="root"></div>
-
-  <script>
-    (function () {
-      // =========================================================================
-      // 1. SUPABASE CONFIGURATION
-      // =========================================================================
-      var SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
-      var SUPABASE_KEY = 'sb_publishable_UMX6yKcEhwmocSSpWc80mg_bk67cx8h';
-      var STORAGE_BUCKET = 'global-connect-media';
-
-      var supabase =
-        window.supabase && SUPABASE_KEY
-          ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-              realtime: { params: { eventsPerSecond: 10 } },
-            })
-          : null;
-
-      function sbFetch(path, options) {
-        var opts = options || {};
-        var headers = Object.assign(
-          {
-            apikey: SUPABASE_KEY,
-            Authorization: 'Bearer ' + SUPABASE_KEY,
-            'Content-Type': 'application/json',
-            Prefer: 'return=representation',
-          },
-          opts.headers || {}
-        );
-        return fetch(SUPABASE_URL + '/rest/v1/' + path, {
-          method: opts.method || 'GET',
-          headers: headers,
-          body: opts.body ? JSON.stringify(opts.body) : undefined,
-        }).then(function (res) {
-          if (!res.ok) {
-            return res.text().then(function (t) {
-              throw new Error('HTTP ' + res.status + ': ' + t);
-            });
-          }
-          if (res.status === 204) return [];
-          return res.json();
-        });
+    @media (min-width: 900px) {
+      .gc-feed-layout {
+        grid-template-columns: 1.65fr 1fr;
+        align-items: start;
       }
-
-      // =========================================================================
-      // 2. INLINE SVG ASSETS & SOUND EFFECTS
-      // =========================================================================
-      var LOGO_URI =
-        'data:image/svg+xml;utf8,' +
-        encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
-            '<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0%" stop-color="#00E5FF"/>' +
-            '<stop offset="50%" stop-color="#9D4EDD"/>' +
-            '<stop offset="100%" stop-color="#FF4A7A"/>' +
-            '</linearGradient></defs>' +
-            '<rect width="120" height="120" rx="60" fill="#0C0924" stroke="url(#g1)" stroke-width="6"/>' +
-            '<circle cx="60" cy="60" r="32" fill="none" stroke="#00E5FF" stroke-width="4.5"/>' +
-            '<ellipse cx="60" cy="60" rx="15" ry="32" fill="none" stroke="#00E5FF" stroke-width="3.5"/>' +
-            '<line x1="28" y1="60" x2="92" y2="60" stroke="#00E5FF" stroke-width="3.5"/>' +
-            '</svg>'
-        );
-
-      function makeAvatar(name) {
-        var clean = (name || 'GC').trim();
-        var parts = clean.split(/\s+/);
-        var initials =
-          parts.length >= 2
-            ? (parts[0][0] + parts[1][0]).toUpperCase()
-            : clean.slice(0, 2).toUpperCase() || 'GC';
-        return (
-          'data:image/svg+xml;utf8,' +
-          encodeURIComponent(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
-              '<defs><linearGradient id="av" x1="0" y1="0" x2="1" y2="1">' +
-              '<stop offset="0%" stop-color="#06B6D4"/><stop offset="100%" stop-color="#7C3AED"/>' +
-              '</linearGradient></defs>' +
-              '<rect width="120" height="120" rx="60" fill="url(#av)"/>' +
-              '<text x="60" y="73" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="800" font-size="42">' +
-              initials +
-              '</text></svg>'
-          )
-        );
-      }
-
-      function safeImg(url, fallback) {
-        var fb = fallback || LOGO_URI;
-        if (!url || typeof url !== 'string') return fb;
-        if (url.indexOf('{') !== -1 || url.indexOf('%7B') !== -1) return fb;
-        return url;
-      }
-
-      function esc(str) {
-        return String(str == null ? '' : str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      var audioCtx = null;
-      function playSound(type) {
-        if (!state.soundEnabled) return;
-        try {
-          var AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) return;
-          if (!audioCtx) audioCtx = new AC();
-          if (audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
-          var now = audioCtx.currentTime;
-          var freqs = type === 'ring' ? [659.25, 783.99, 987.77, 1174.66] : [587.33, 880];
-          freqs.forEach(function (f, i) {
-            var osc = audioCtx.createOscillator();
-            var g = audioCtx.createGain();
-            osc.type = type === 'ring' ? 'triangle' : 'sine';
-            osc.frequency.setValueAtTime(f, now + i * 0.1);
-            g.gain.setValueAtTime(0.2, now + i * 0.1);
-            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.18);
-            osc.connect(g);
-            g.connect(audioCtx.destination);
-            osc.start(now + i * 0.1);
-            osc.stop(now + i * 0.1 + 0.19);
-          });
-        } catch (_e) {}
-      }
-
-      // =========================================================================
-      // 3. STATE & DATABASE SYNC
-      // =========================================================================
+    }
+<!-- ... existing code ... -->
       var state = {
+        supabaseKey: DEFAULT_SUPABASE_KEY,
+        theme: localStorage.getItem('gc_theme_mode') || 'dark',
         lang: 'en',
-        soundEnabled: true,
-        activeTab: 'home',
-        toast: '',
-        authMode: 'login',
-        authError: '',
-        loading: false,
-        currentUserId: localStorage.getItem('gc_user_id') || '',
-        users: [],
-        posts: [],
-        products: [],
-        albumPhotos: [],
-        directMessages: [],
-        activeChatId: '',
-        chatAttachment: null,
-        postMedia: null,
-        marketImage: '',
-        albumImage: '',
-        showMarketForm: false,
-        searchQuery: '',
-        callState: null,
-        isMuted: false,
-        isCamOff: false,
-        callSeconds: 0,
-      };
-
-      var knownMsgIds = new Set();
-      var initialLoadDone = false;
-      var localStream = null;
-      var peerConn = null;
-      var callTimer = null;
-      var hubChannel = null;
-      var hubReady = false;
-
-      function showToast(msg, chime) {
-        state.toast = msg;
-        if (chime) playSound('notif');
-        render();
-        setTimeout(function () {
-          if (state.toast === msg) {
-            state.toast = '';
-            render();
-          }
-        }, 3200);
-      }
-
-      function readAsDataUrl(file) {
-        return new Promise(function (resolve) {
-          var r = new FileReader();
-          r.onload = function () { resolve(r.result); };
-          r.onerror = function () { resolve(null); };
-          r.readAsDataURL(file);
-        });
-      }
-
-      function uploadFile(file, folder) {
-        if (!file) return Promise.resolve(null);
-        if (supabase) {
-          var ext = (file.name.split('.').pop() || 'bin').toLowerCase();
-          var path = (folder || 'chat') + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '.' + ext;
-          return supabase.storage
-            .from(STORAGE_BUCKET)
-            .upload(path, file, { cacheControl: '3600', upsert: false })
-            .then(function (res) {
-              if (!res.error) {
-                var pub = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-                if (pub && pub.data && pub.data.publicUrl) return pub.data.publicUrl;
-              }
-              return readAsDataUrl(file);
-            })
-            .catch(function () {
-              return readAsDataUrl(file);
-            });
-        }
-        return readAsDataUrl(file);
-      }
-
-      function syncAll(silent) {
-        if (!silent) {
-          state.loading = true;
-          render();
-        }
-        Promise.all([
-          sbFetch('gc_users?select=*&order=created_at.asc'),
-          sbFetch('gc_posts?select=*&order=created_at.desc'),
-          sbFetch('gc_products?select=*&order=created_at.desc'),
-          sbFetch('gc_album_photos?select=*&order=created_at.desc'),
-          sbFetch('gc_direct_messages?select=*&order=created_at.asc'),
-        ])
-          .then(function (res) {
-            state.users = res[0] || [];
-            state.posts = res[1] || [];
-            state.products = res[2] || [];
-            state.albumPhotos = res[3] || [];
-            var msgs = res[4] || [];
-            msgs.forEach(function (m) { knownMsgIds.add(m.id); });
-            initialLoadDone = true;
-            state.directMessages = msgs;
-            if (!state.activeChatId) {
-              var other = state.users.find(function (u) { return u.id !== state.currentUserId; });
-              if (other) state.activeChatId = other.id;
-            }
-          })
-          .catch(function (err) {
-            console.warn('Sync:', err.message);
-          })
-          .finally(function () {
-            state.loading = false;
-            render();
-          });
-      }
-
-      function syncMessagesOnly() {
-        sbFetch('gc_direct_messages?select=*&order=created_at.asc')
-          .then(function (msgs) {
-            if (!Array.isArray(msgs)) return;
-            var uid = state.currentUserId;
-            if (initialLoadDone && uid) {
-              var incoming = msgs.filter(function (m) {
-                return !knownMsgIds.has(m.id) && m.receiver_id === uid && m.sender_id !== uid;
-              });
-              if (incoming.length > 0) {
-                playSound('chat');
-                if (state.activeTab !== 'rooms') showToast('💬 New message received!', false);
-              }
-            }
-            var changed =
-              msgs.length !== state.directMessages.length ||
-              (msgs[msgs.length - 1] && msgs[msgs.length - 1].id) !==
-                (state.directMessages[state.directMessages.length - 1] &&
-                  state.directMessages[state.directMessages.length - 1].id);
-            msgs.forEach(function (m) { knownMsgIds.add(m.id); });
-            initialLoadDone = true;
-            if (changed) {
-              state.directMessages = msgs;
-              render();
-            }
-          })
-          .catch(function () {});
-      }
-
-      // =========================================================================
-      // 4. REAL-TIME BROADCAST & WEBRTC VOICE / VIDEO CALLS
-      // =========================================================================
-      function broadcastEvent(event, payload) {
-        if (!supabase) return;
-        if (hubChannel && hubReady) {
-          hubChannel.send({ type: 'broadcast', event: event, payload: payload });
-          return;
-        }
-        var tmp = supabase.channel('gc-realtime-hub', { config: { broadcast: { self: false, ack: false } } });
-        tmp.subscribe(function (st) {
-          if (st === 'SUBSCRIBED') {
-            tmp.send({ type: 'broadcast', event: event, payload: payload }).finally(function () {
-              setTimeout(function () { supabase.removeChannel(tmp); }, 400);
-            });
-          }
-        });
-      }
-
-      if (supabase) {
-        hubChannel = supabase
-          .channel('gc-realtime-hub', { config: { broadcast: { self: false, ack: false } } })
-          .on('broadcast', { event: 'dm_send' }, function (p) {
-            var m = p && p.payload && p.payload.message;
-            if (!m || !m.id || knownMsgIds.has(m.id)) return;
-            knownMsgIds.add(m.id);
-            state.directMessages.push(m);
-            if (m.receiver_id === state.currentUserId && m.sender_id !== state.currentUserId) {
-              playSound('chat');
-              if (state.activeTab !== 'rooms') showToast('💬 New chat message!', false);
-            }
-            render();
-          })
-          .on('broadcast', { event: 'dm_delete' }, function (p) {
-            var id = p && p.payload && p.payload.id;
-            if (!id) return;
-            knownMsgIds.delete(id);
-            state.directMessages = state.directMessages.filter(function (m) { return m.id !== id; });
-            render();
-          })
-          .on('broadcast', { event: 'call_signal' }, function (p) {
-            if (p && p.payload) onCallSignal(p.payload);
-          })
-          .subscribe(function (st) {
-            hubReady = st === 'SUBSCRIBED';
-          });
-      }
-
-      setInterval(function () {
-        if (state.currentUserId) syncMessagesOnly();
-      }, 1500);
-
-      function stopCallTimer() {
-        if (callTimer) {
-          clearInterval(callTimer);
-          callTimer = null;
-        }
-        state.callSeconds = 0;
-      }
-
-      function startCallTimer() {
-        stopCallTimer();
-        callTimer = setInterval(function () {
-          state.callSeconds += 1;
-          var el = document.getElementById('gc-call-timer');
-          if (el) {
-            var m = String(Math.floor(state.callSeconds / 60)).padStart(2, '0');
-            var s = String(state.callSeconds % 60).padStart(2, '0');
-            el.textContent = 'Connected • ' + m + ':' + s;
-          }
-        }, 1000);
-      }
-
-      function cleanupCall() {
-        stopCallTimer();
-        if (localStream) {
-          localStream.getTracks().forEach(function (t) { t.stop(); });
-          localStream = null;
-        }
-        if (peerConn) {
-          try { peerConn.close(); } catch (_e) {}
-          peerConn = null;
-        }
-        state.callState = null;
-        state.isMuted = false;
-        state.isCamOff = false;
-        render();
-      }
-
-      function attachStreamsToVideo() {
-        var lv = document.getElementById('gc-local-video');
-        if (lv && localStream) lv.srcObject = localStream;
-      }
-
-      function makePeerConnection(peerId, callId) {
-        var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-        pc.onicecandidate = function (e) {
-          if (e.candidate) {
-            broadcastEvent('call_signal', {
-              action: 'ice',
-              from: state.currentUserId,
-              to: peerId,
-              callId: callId,
-              candidate: e.candidate,
-            });
-          }
-        };
-        pc.ontrack = function (e) {
-          var rv = document.getElementById('gc-remote-video');
-          if (rv && e.streams[0]) rv.srcObject = e.streams[0];
-        };
-        peerConn = pc;
-        return pc;
-      }
-
-      function initiateCall(peerId, type) {
-        if (!state.currentUserId || !peerId) return;
-        var callId = 'call_' + Date.now();
-        state.callState = { status: 'calling', type: type, peerId: peerId, callId: callId };
-        render();
-
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          broadcastEvent('call_signal', { action: 'offer', from: state.currentUserId, to: peerId, callId: callId, type: type, offer: null });
-          return;
-        }
-
-        navigator.mediaDevices
-          .getUserMedia({ audio: true, video: type === 'video' })
-          .then(function (stream) {
-            localStream = stream;
-            attachStreamsToVideo();
-            var pc = makePeerConnection(peerId, callId);
-            stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
-            return pc.createOffer().then(function (offer) {
-              return pc.setLocalDescription(offer).then(function () { return offer; });
-            });
-          })
-          .then(function (offer) {
-            broadcastEvent('call_signal', { action: 'offer', from: state.currentUserId, to: peerId, callId: callId, type: type, offer: offer });
-          })
-          .catch(function () {
-            broadcastEvent('call_signal', { action: 'offer', from: state.currentUserId, to: peerId, callId: callId, type: type, offer: null });
-          });
-      }
-
-      function onCallSignal(sig) {
-        if (!sig || sig.to !== state.currentUserId) return;
-        if (sig.action === 'offer') {
-          playSound('ring');
-          state.callState = { status: 'incoming', type: sig.type || 'voice', peerId: sig.from, callId: sig.callId, offer: sig.offer };
-          render();
-        } else if (sig.action === 'answer') {
-          if (state.callState) {
-            state.callState.status = 'connected';
-            startCallTimer();
-            render();
-            attachStreamsToVideo();
-          }
-          if (peerConn && sig.answer) {
-            peerConn.setRemoteDescription(new RTCSessionDescription(sig.answer)).catch(function () {});
-          }
-        } else if (sig.action === 'ice') {
-          if (peerConn && sig.candidate) {
-            peerConn.addIceCandidate(new RTCIceCandidate(sig.candidate)).catch(function () {});
-          }
-        } else if (sig.action === 'end') {
-          showToast('📵 Call ended', false);
-          cleanupCall();
+        tab: 'feed',
+<!-- ... existing code ... -->
+      function applyThemeClass() {
+        if (state.theme === 'day') {
+          document.body.classList.add('day-mode');
+        } else {
+          document.body.classList.remove('day-mode');
         }
       }
-
-      function answerCall() {
-        if (!state.callState) return;
-        var peerId = state.callState.peerId, callId = state.callState.callId, type = state.callState.type, offer = state.callState.offer;
-        state.callState.status = 'connected';
-        startCallTimer();
-        render();
-
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          broadcastEvent('call_signal', { action: 'answer', from: state.currentUserId, to: peerId, callId: callId, answer: null });
-          return;
-        }
-
-        navigator.mediaDevices
-          .getUserMedia({ audio: true, video: type === 'video' })
-          .then(function (stream) {
-            localStream = stream;
-            attachStreamsToVideo();
-            var pc = makePeerConnection(peerId, callId);
-            stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
-            if (offer) {
-              return pc
-                .setRemoteDescription(new RTCSessionDescription(offer))
-                .then(function () { return pc.createAnswer(); })
-                .then(function (ans) {
-                  return pc.setLocalDescription(ans).then(function () { return ans; });
-                })
-                .then(function (ans) {
-                  broadcastEvent('call_signal', { action: 'answer', from: state.currentUserId, to: peerId, callId: callId, answer: ans });
-                });
-            }
-            broadcastEvent('call_signal', { action: 'answer', from: state.currentUserId, to: peerId, callId: callId, answer: null });
-          })
-          .catch(function () {
-            broadcastEvent('call_signal', { action: 'answer', from: state.currentUserId, to: peerId, callId: callId, answer: null });
-          });
-      }
-
-      function hangUpCall() {
-        if (state.callState && state.callState.peerId) {
-          broadcastEvent('call_signal', { action: 'end', from: state.currentUserId, to: state.callState.peerId, callId: state.callState.callId });
-        }
-        cleanupCall();
-      }
-
-      // =========================================================================
-      // 5. RENDER UI (LOGIN & GLASSMORPHIC DASHBOARD)
-      // =========================================================================
-      function render() {
-        var root = document.getElementById('root');
-        if (!root) return;
-
-        var currentUser = state.users.find(function (u) { return u.id === state.currentUserId; }) || null;
-
-        if (!currentUser) {
-          root.innerHTML =
-            '<div class="gc-shell" style="align-items:center;padding:16px;">' +
-              '<div class="glass" style="width:100%;max-width:420px;padding:24px;border-radius:32px;border:1px solid rgba(34,211,238,0.28);">' +
-                '<div style="text-align:center;margin-bottom:20px;">' +
-                  '<img src="' + LOGO_URI + '" alt="Global Connect" style="width:68px;height:68px;border-radius:50%;margin:0 auto 10px;display:block;box-shadow:0 0 20px rgba(0,229,255,0.4);" />' +
-                  '<h1 style="margin:0;font-size:24px;font-weight:800;background:linear-gradient(90deg,#fff,#67e8f9,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Global Connect</h1>' +
-                  '<p style="margin:4px 0 0;font-size:12px;color:#67e8f9;">Connecting People, Connecting the World</p>' +
+      applyThemeClass();
+<!-- ... existing code ... -->
+      function renderLogin() {
+        var isSignup = state.authMode === 'signup';
+        var isDay = state.theme === 'day';
+        return (
+          '<div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;">' +
+            '<div class="gc-card-surface" style="width:100%;max-width:420px;background:rgba(24,18,52,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:28px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,0.65);position:relative;">' +
+              '<button id="btn-login-theme" title="Switch Night / Day Mode" style="position:absolute;top:18px;right:18px;height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:' + (isDay ? '#0f172a' : '#fde047') + ';font-size:12px;font-weight:700;cursor:pointer;">' +
+                (isDay ? '🌙 Night' : '☀️ Day') +
+              '</button>' +
+              '<div style="text-align:center;margin-bottom:20px;">' +
+                '<div style="width:64px;height:64px;margin:0 auto 12px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);padding:2.5px;box-shadow:0 0 22px rgba(0,229,255,0.35);">' +
+                  '<div style="width:100%;height:100%;background:' + (isDay ? '#ffffff' : '#0C0924') + ';border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;">🌐</div>' +
                 '</div>' +
-
-                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(255,255,255,0.06);padding:4px;border-radius:14px;margin-bottom:16px;">' +
-                  '<button type="button" data-action="auth-login" style="padding:10px;border:none;border-radius:11px;font-weight:800;font-size:12px;cursor:pointer;' +
-                    (state.authMode === 'login' ? 'background:linear-gradient(90deg,#06b6d4,#4f46e5);color:#fff;' : 'background:transparent;color:#94a3b8;') +
-                  '">Log In</button>' +
-                  '<button type="button" data-action="auth-register" style="padding:10px;border:none;border-radius:11px;font-weight:800;font-size:12px;cursor:pointer;' +
-                    (state.authMode === 'register' ? 'background:linear-gradient(90deg,#06b6d4,#4f46e5);color:#fff;' : 'background:transparent;color:#94a3b8;') +
-                  '">Sign Up</button>' +
+                '<h1 class="gc-brand-title" style="font-size:24px;font-weight:800;background:linear-gradient(90deg,#ffffff,#67e8f9,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Global Connect</h1>' +
+                '<p style="font-size:12px;color:' + (isDay ? '#0284c7' : '#67e8f9') + ';margin-top:4px;font-weight:600;">Connecting People, Connecting the World.</p>' +
+              '</div>' +
+<!-- ... existing code ... -->
+        // TOP HEADER WITH TAGLINE + NIGHT/DAY MODE TOGGLE
+        var isDay = state.theme === 'day';
+        var html =
+          '<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(12,9,36,0.95);position:sticky;top:0;z-index:40;">' +
+            '<div style="display:flex;align-items:center;gap:11px;min-width:0;">' +
+              '<div style="width:40px;height:40px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);padding:2px;">' +
+                '<div style="width:100%;height:100%;background:' + (isDay ? '#ffffff' : '#0C0924') + ';border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;">🌐</div>' +
+              '</div>' +
+              '<div style="min-width:0;">' +
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<div class="gc-brand-title" style="font-size:17px;font-weight:800;background:linear-gradient(90deg,#ffffff,#67e8f9,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.15;">Global Connect</div>' +
+                  '<span style="font-size:10px;color:#10b981;font-weight:700;background:rgba(16,185,129,0.12);padding:2px 8px;border-radius:999px;">● ' + onlineCount + ' Online • ' + esc(u.name) + '</span>' +
                 '</div>' +
-
-                (state.authError
-                  ? '<div style="background:rgba(225,29,72,0.2);border:1px solid rgba(244,63,94,0.4);color:#fda4af;padding:10px 12px;border-radius:12px;font-size:12px;margin-bottom:12px;">' +
-                    esc(state.authError) +
-                    '</div>'
-                  : '') +
-
-                (state.authMode === 'login'
-                  ? '<form id="gc-login-form" style="display:flex;flex-direction:column;gap:12px;">' +
-                      '<input class="gc-input" id="gc-login-user" type="text" placeholder="Username" required />' +
-                      '<input class="gc-input" id="gc-login-pass" type="password" placeholder="Password" required />' +
-                      '<button class="gc-btn-primary" type="submit">Enter Global Connect 🌍</button>' +
-                    '</form>'
-                  : '<form id="gc-reg-form" style="display:flex;flex-direction:column;gap:12px;">' +
-                      '<input class="gc-input" id="gc-reg-name" type="text" placeholder="Full Name" required />' +
-                      '<input class="gc-input" id="gc-reg-user" type="text" placeholder="Username" required />' +
-                      '<input class="gc-input" id="gc-reg-pass" type="password" placeholder="Password" required />' +
-                      '<button class="gc-btn-primary" type="submit" style="background:linear-gradient(90deg,#10b981,#06b6d4);color:#022c22;">Create Account ✨</button>' +
-                    '</form>') +
-
-                (state.loading
-                  ? '<p style="text-align:center;font-size:11px;color:#38bdf8;margin-top:12px;">Connecting to Supabase Cloud...</p>'
-                  : '') +
-              '</div>' +
-            '</div>';
-          return;
-        }
-
-        var otherMembers = state.users.filter(function (u) { return u.id !== currentUser.id; });
-        var chatPartner = state.users.find(function (u) { return u.id === state.activeChatId; }) || otherMembers[0] || null;
-        if (chatPartner && !state.activeChatId) state.activeChatId = chatPartner.id;
-
-        var activeMessages = chatPartner
-          ? state.directMessages.filter(function (m) {
-              return (
-                (m.sender_id === currentUser.id && m.receiver_id === chatPartner.id) ||
-                (m.sender_id === chatPartner.id && m.receiver_id === currentUser.id)
-              );
-            })
-          : [];
-
-        var filteredUsers = state.users.filter(function (u) {
-          var q = state.searchQuery.toLowerCase();
-          return u.name.toLowerCase().indexOf(q) !== -1 || u.username.toLowerCase().indexOf(q) !== -1;
-        });
-
-        var onlineCount = Math.max(1, state.users.filter(function (u) { return u.is_online; }).length);
-        var callPeer = state.callState ? state.users.find(function (u) { return u.id === state.callState.peerId; }) : null;
-
-        var html = '<div class="gc-shell"><div class="gc-frame">';
-
-        if (state.toast) {
-          html +=
-            '<div style="position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;background:#0f172a;color:#67e8f9;border:1px solid rgba(34,211,238,0.45);padding:8px 16px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 10px 25px rgba(0,0,0,0.6);">' +
-            esc(state.toast) +
-            '</div>';
-        }
-
-        if (state.callState) {
-          var peerName = (callPeer && callPeer.name) || 'Member';
-          var peerAv = safeImg(callPeer && callPeer.avatar, makeAvatar(peerName));
-          html +=
-            '<div style="position:fixed;inset:0;z-index:70;background:rgba(6,4,18,0.95);display:flex;align-items:center;justify-content:center;padding:16px;">' +
-              '<div class="glass" style="width:100%;max-width:360px;padding:24px;border-radius:28px;border:1px solid rgba(34,211,238,0.35);text-align:center;">' +
-                '<span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(6,182,212,0.2);color:#67e8f9;font-size:11px;font-weight:800;margin-bottom:12px;">' +
-                  (state.callState.type === 'video' ? '📹 Live Video Call' : '📞 Live Voice Call') +
-                '</span>' +
-                (state.callState.type === 'video'
-                  ? '<div style="position:relative;width:100%;aspect-ratio:16/9;background:#020617;border-radius:16px;overflow:hidden;margin-bottom:14px;border:1px solid rgba(34,211,238,0.3);">' +
-                      '<video id="gc-remote-video" autoplay playsinline style="width:100%;height:100%;object-fit:cover;"></video>' +
-                      '<video id="gc-local-video" autoplay muted playsinline style="position:absolute;bottom:8px;right:8px;width:96px;height:64px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee;background:#000;"></video>' +
-                    '</div>'
-                  : '') +
-                '<img class="pulse-ring" src="' + peerAv + '" alt="Peer" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #22d3ee;margin:0 auto 10px;display:block;" />' +
-                '<h3 style="margin:0;font-size:18px;font-weight:800;">' + esc(peerName) + '</h3>' +
-                '<p id="gc-call-timer" style="margin:4px 0 16px;font-size:12px;font-weight:700;color:#34d399;">' +
-                  (state.callState.status === 'calling'
-                    ? 'Ringing...'
-                    : state.callState.status === 'incoming'
-                    ? 'Incoming Call...'
-                    : 'Connected') +
-                '</p>' +
-                (state.callState.status === 'incoming'
-                  ? '<div style="display:flex;justify-content:center;gap:12px;">' +
-                      '<button type="button" data-action="call-end" style="padding:11px 20px;border:none;border-radius:999px;background:#e11d48;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">📵 Decline</button>' +
-                      '<button type="button" data-action="call-answer" style="padding:11px 20px;border:none;border-radius:999px;background:#10b981;color:#022c22;font-weight:800;font-size:12px;cursor:pointer;">📞 Answer</button>' +
-                    '</div>'
-                  : '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">' +
-                      '<button type="button" data-action="call-mute" style="padding:10px 14px;border:none;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-weight:800;font-size:12px;cursor:pointer;">' +
-                        (state.isMuted ? '🔇 Unmute' : '🎙️ Mute') +
-                      '</button>' +
-                      (state.callState.type === 'video'
-                        ? '<button type="button" data-action="call-cam" style="padding:10px 14px;border:none;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-weight:800;font-size:12px;cursor:pointer;">' +
-                            (state.isCamOff ? '🚫 Cam Off' : '📷 Cam On') +
-                          '</button>'
-                        : '') +
-                      '<button type="button" data-action="call-end" style="padding:10px 18px;border:none;border-radius:999px;background:#e11d48;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">📵 End</button>' +
-                    '</div>') +
-              '</div>' +
-            '</div>';
-        }
-
-        // ZERO-OVERLAP MOBILE HEADER
-        html +=
-          '<header style="position:sticky;top:0;z-index:40;padding:10px 14px;background:rgba(12,9,36,0.96);border-bottom:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">' +
-            '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">' +
-              '<img src="' + LOGO_URI + '" alt="Logo" style="width:36px;height:36px;border-radius:50%;flex-shrink:0;" />' +
-              '<div style="min-width:0;flex:1;">' +
-                '<div style="font-size:14px;font-weight:800;color:#67e8f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Global Connect</div>' +
-                '<div style="font-size:10px;font-weight:600;color:#34d399;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">● ' + onlineCount + ' Online • ' + esc(currentUser.name) + '</div>' +
+                '<div style="font-size:11px;color:' + (isDay ? '#0284c7' : '#67e8f9') + ';font-weight:600;margin-top:2px;">Connecting People, Connecting the World.</div>' +
               '</div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-              '<button type="button" data-action="toggle-lang" style="height:32px;padding:0 9px;border-radius:999px;border:none;background:rgba(255,255,255,0.1);color:#67e8f9;font-size:10px;font-weight:800;cursor:pointer;">' +
-                (state.lang === 'en' ? 'EN' : 'TL') +
-              '</button>' +
-              '<button type="button" data-action="copy-invite" title="Copy Invite Link" style="width:32px;height:32px;border-radius:50%;border:none;background:rgba(255,255,255,0.1);color:#67e8f9;font-size:12px;cursor:pointer;">🔗</button>' +
-              '<button type="button" data-action="toggle-sound" title="Toggle Sound" style="width:32px;height:32px;border-radius:50%;border:none;background:rgba(6,182,212,0.2);color:#67e8f9;font-size:12px;cursor:pointer;">' +
-                (state.soundEnabled ? '🔔' : '🔕') +
-              '</button>' +
-              '<button type="button" data-action="logout" style="height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(244,63,94,0.35);background:rgba(244,63,94,0.18);color:#fda4af;font-size:10px;font-weight:800;cursor:pointer;">Exit</button>' +
+              '<button id="btn-theme-toggle" title="' + (isDay ? 'Switch to Night Mode (Dark Glassmorphic)' : 'Switch to Day Mode (Light Dashboard)') + '" style="height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(34,211,238,0.35);background:' + (isDay ? '#e0f2fe' : 'rgba(34,211,238,0.12)') + ';color:' + (isDay ? '#0369a1' : '#67e8f9') + ';font-size:11px;font-weight:700;cursor:pointer;">' + (isDay ? '🌙 Night' : '☀️ Day') + '</button>' +
+              '<button id="btn-lang" style="height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:11px;font-weight:700;cursor:pointer;">' + (state.lang === 'en' ? 'EN' : 'TL') + '</button>' +
+              '<button id="btn-invite" title="Copy Invite Link" style="height:32px;width:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:13px;cursor:pointer;">🔗</button>' +
+              '<button id="btn-sound" title="Toggle Sound" style="height:32px;width:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:' + (state.soundEnabled ? 'rgba(34,211,238,0.2)' : 'rgba(255,255,255,0.07)') + ';color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:13px;cursor:pointer;">' + (state.soundEnabled ? '🔔' : '🔕') + '</button>' +
+              '<button id="btn-logout" style="height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.16);color:' + (isDay ? '#be123c' : '#fda4af') + ';font-size:11px;font-weight:700;cursor:pointer;">Exit</button>' +
             '</div>' +
           '</header>';
+<!-- ... existing code ... -->
+        // TAB 1: DISCOVER FEED (RESPONSIVE 2-COLUMN DESKTOP + 1-COLUMN MOBILE)
+        if (state.tab === 'feed') {
+          html += '<div class="gc-feed-layout">';
 
-        html += '<main class="custom-scroll" style="flex:1;overflow-y:auto;padding:14px 14px 96px;">';
-
-        // TAB 1: DISCOVER FEED
-        if (state.activeTab === 'home') {
+          // LEFT / MAIN COLUMN: COMPOSER + FEED POSTS
+          html += '<div>';
           html +=
-            '<div style="margin-bottom:14px;">' +
-              '<div style="font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">🔴 Live Spaces & Members</div>' +
-              '<div class="custom-scroll" style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;">' +
-                '<button type="button" data-tab="rooms" style="flex-shrink:0;width:88px;height:106px;border-radius:16px;background:rgba(24,19,54,0.85);border:1px dashed rgba(34,211,238,0.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:#67e8f9;">' +
-                  '<span style="width:34px;height:34px;border-radius:50%;background:rgba(6,182,212,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;">+</span>' +
-                  '<span style="font-size:10px;font-weight:800;">Start Call</span>' +
+            '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:14px;margin-bottom:14px;">' +
+              '<div style="display:flex;align-items:center;gap:10px;">' +
+                avatarHtml(u, 38) +
+                '<input id="post-input" type="text" value="' + esc(state.postText) + '" placeholder="Share your world, ' + esc(u.name) + '... 🌍" style="flex:1;padding:10px 14px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px;outline:none;" />' +
+                '<label title="Upload Photo" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;">📷<input id="post-photo-file" type="file" accept="image/*" style="display:none;" /></label>' +
+                '<label title="Upload Video" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;">🎥<input id="post-video-file" type="file" accept="video/*" style="display:none;" /></label>' +
+              '</div>' +
+              (state.postMediaUrl ? '<div style="margin-top:10px;position:relative;">' + (state.postMediaType === 'video' ? '<video src="' + esc(state.postMediaUrl) + '" controls style="width:100%;max-height:220px;border-radius:12px;"></video>' : '<img src="' + esc(state.postMediaUrl) + '" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;" />') + '<button id="btn-clear-post-media" style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.75);color:#fff;border:none;border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer;">✕ Remove</button></div>' : '') +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">' +
+                '<span class="gc-muted-text" style="font-size:11px;color:#38bdf8;">' + (state.uploading ? '⏳ Uploading media...' : 'Ready to share') + '</span>' +
+                '<button id="btn-publish-post" style="padding:8px 18px;border-radius:999px;border:none;background:linear-gradient(90deg,#06b6d4,#6366f1);color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Publish</button>' +
+              '</div>' +
+            '</div>';
+
+          if (state.posts.length === 0) {
+            html += '<div class="gc-card-surface" style="text-align:center;padding:30px;background:rgba(26,20,56,0.5);border-radius:18px;color:#94a3b8;font-size:13px;">No posts yet. Be the first to share! 🌍</div>';
+          } else {
+            for (var pIdx = 0; pIdx < state.posts.length; pIdx++) {
+              var post = state.posts[pIdx];
+              var author = getUserById(post.author_id);
+              var canDel = u.role === 'admin' || post.author_id === u.id;
+              html +=
+                '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.09);border-radius:18px;padding:15px;margin-bottom:14px;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+                    '<div style="display:flex;align-items:center;gap:10px;">' +
+                      avatarHtml(author, 38) +
+                      '<div>' +
+                        '<div style="font-size:13px;font-weight:700;">' + esc(author.name) + (author.is_verified ? ' <span style="color:#38bdf8;">✓</span>' : '') + '</div>' +
+                        '<div class="gc-muted-text" style="font-size:11px;color:#94a3b8;">' + formatTime(post.created_at) + '</div>' +
+                      '</div>' +
+                    '</div>' +
+                    (canDel ? '<button data-del-post="' + esc(post.id) + '" style="background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.3);color:#fda4af;border-radius:8px;padding:4px 9px;font-size:11px;cursor:pointer;">🗑️ Delete</button>' : '') +
+                  '</div>' +
+                  (post.content ? '<p style="font-size:13.5px;line-height:1.55;margin-bottom:10px;white-space:pre-wrap;">' + esc(post.content) + '</p>' : '') +
+                  (post.media_url ? (post.media_type === 'video'
+                    ? '<video src="' + esc(post.media_url) + '" controls style="width:100%;max-height:360px;border-radius:14px;background:#000;"></video>'
+                    : '<img src="' + esc(post.media_url) + '" style="width:100%;max-height:360px;object-fit:cover;border-radius:14px;" />') : '') +
+                '</div>';
+            }
+          }
+          html += '</div>';
+
+          // RIGHT / SIDEBAR COLUMN ON DESKTOP: LIVE SPACES + QUICK CALL ROOM + ALBUM SHORTCUT
+          html += '<div>';
+          html +=
+            '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:14px;margin-bottom:14px;">' +
+              '<div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase;margin-bottom:10px;">🔴 Live Spaces & Members</div>' +
+              '<div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;">' +
+                '<button id="btn-start-room" style="flex-shrink:0;width:86px;height:102px;border-radius:16px;background:rgba(34,211,238,0.1);border:1px dashed rgba(34,211,238,0.45);color:#22d3ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;">' +
+                  '<div style="width:32px;height:32px;border-radius:50%;background:rgba(34,211,238,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;">+</div>' +
+                  '<span style="font-size:11px;font-weight:700;">Start Call</span>' +
                 '</button>';
-          otherMembers.forEach(function (m) {
+
+          for (var i = 0; i < state.users.length; i++) {
+            var member = state.users[i];
+            if (member.id === u.id) continue;
             html +=
-              '<button type="button" data-chat-member="' + esc(m.id) + '" style="flex-shrink:0;width:88px;height:106px;border-radius:16px;background:rgba(24,19,54,0.85);border:1px solid rgba(244,63,94,0.25);padding:8px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;position:relative;cursor:pointer;color:#fff;">' +
-                '<span style="position:absolute;top:6px;right:6px;background:#e11d48;color:#fff;font-size:8px;font-weight:800;padding:1px 5px;border-radius:999px;">LIVE</span>' +
-                '<img src="' + safeImg(m.avatar, makeAvatar(m.name)) + '" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid #22d3ee;" />' +
+              '<div data-open-chat="' + esc(member.id) + '" class="gc-sub-surface" style="flex-shrink:0;width:92px;height:102px;border-radius:16px;background:rgba(26,20,56,0.85);border:1px solid rgba(244,63,94,0.35);padding:8px;display:flex;flex-direction:column;justify-content:space-between;position:relative;cursor:pointer;">' +
+                '<span style="position:absolute;top:6px;right:6px;background:#e11d48;color:#fff;font-size:8px;font-weight:800;padding:2px 6px;border-radius:999px;">LIVE</span>' +
+                avatarHtml(member, 34) +
                 '<div>' +
-                  '<div style="font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72px;">' + esc(m.name) + '</div>' +
-                  '<div style="font-size:8px;color:#67e8f9;">📞 Chat / Call</div>' +
+                  '<div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(member.name) + '</div>' +
+                  '<div style="font-size:9px;color:#38bdf8;">📞 Chat / Call</div>' +
                 '</div>' +
-              '</button>';
-          });
+              '</div>';
+          }
           html += '</div></div>';
 
           html +=
-            '<form id="gc-post-form" class="glass" style="padding:12px;margin-bottom:14px;">' +
-              '<div style="display:flex;align-items:center;gap:8px;">' +
-                '<img src="' + safeImg(currentUser.avatar, makeAvatar(currentUser.name)) + '" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid #22d3ee;flex-shrink:0;" />' +
-                '<input id="gc-post-text" type="text" placeholder="Share your world, ' + esc(currentUser.name) + '... 🌍" style="flex:1;min-width:0;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:12px;outline:none;" />' +
-                '<label style="padding:7px 9px;border-radius:999px;background:rgba(255,255,255,0.08);cursor:pointer;font-size:13px;flex-shrink:0;">📷<input id="gc-post-img" type="file" accept="image/*" style="display:none;" /></label>' +
-                '<label style="padding:7px 9px;border-radius:999px;background:rgba(255,255,255,0.08);cursor:pointer;font-size:13px;flex-shrink:0;">🎥<input id="gc-post-vid" type="file" accept="video/*" style="display:none;" /></label>' +
+            '<div class="gc-card-surface" style="background:linear-gradient(135deg,rgba(18,11,47,0.95),rgba(16,20,56,0.95),rgba(30,13,48,0.95));border:1px solid rgba(34,211,238,0.35);border-radius:18px;padding:15px;margin-bottom:14px;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                '<span style="font-size:13px;font-weight:700;color:#22d3ee;">🌐 Real-Time Chat + Voice & Video Calls</span>' +
               '</div>' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">' +
-                '<span style="font-size:10px;color:#67e8f9;">' + (state.postMedia ? 'Attached ' + state.postMedia.type : 'Ready to share') + '</span>' +
-                '<button type="submit" style="padding:6px 14px;border:none;border-radius:999px;background:linear-gradient(90deg,#06b6d4,#4f46e5);color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Publish</button>' +
-              '</div>' +
-            '</form>';
-
-          html +=
-            '<div class="glass" style="padding:14px;margin-bottom:14px;border:1px solid rgba(34,211,238,0.3);background:linear-gradient(135deg,#120B2F,#101438,#1E0D30);">' +
-              '<div style="font-size:12px;font-weight:800;color:#67e8f9;margin-bottom:8px;">🌐 Real-Time Chat + Voice & Video Calls</div>' +
-              '<button type="button" data-tab="rooms" class="gc-btn-primary">📹 Open Chat & Call Room</button>' +
+              '<p class="gc-muted-text" style="font-size:11.5px;color:#cbd5e1;margin-bottom:12px;">Instant messages with sound alerts, photo & video sharing, plus live voice and video calls.</p>' +
+              '<button id="btn-join-call-cta" style="width:100%;padding:11px;border-radius:12px;border:none;background:linear-gradient(90deg,#06b6d4,#4f46e5);color:#fff;font-weight:700;font-size:13px;cursor:pointer;">📹 Open Chat & Call Room</button>' +
             '</div>';
-
-          state.posts.forEach(function (post) {
-            var author = state.users.find(function (u) { return u.id === post.author_id; });
-            var canDel = post.author_id === currentUser.id || currentUser.role === 'admin';
-            var sparks = Array.isArray(post.reactions && post.reactions.spark) ? post.reactions.spark : [];
-            var comments = Array.isArray(post.comments) ? post.comments : [];
-
-            html +=
-              '<div class="glass" style="padding:14px;margin-bottom:12px;">' +
-                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-                  '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
-                    '<img src="' + safeImg(author && author.avatar, makeAvatar((author && author.name) || 'Member')) + '" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid #06b6d4;flex-shrink:0;" />' +
-                    '<div style="min-width:0;">' +
-                      '<div style="font-size:12px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc((author && author.name) || 'Member') + '</div>' +
-                      '<div style="font-size:10px;color:#94a3b8;">' + new Date(post.created_at).toLocaleString() + '</div>' +
-                    '</div>' +
-                  '</div>' +
-                  (canDel
-                    ? '<button type="button" data-del-post="' + esc(post.id) + '" style="padding:4px 9px;border-radius:8px;border:1px solid rgba(244,63,94,0.35);background:rgba(244,63,94,0.18);color:#fda4af;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;">🗑️ Delete</button>'
-                    : '') +
-                '</div>' +
-                '<p style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#e2e8f0;white-space:pre-wrap;">' + esc(post.content) + '</p>' +
-                (post.media_url && post.media_type === 'image'
-                  ? '<img src="' + esc(post.media_url) + '" alt="" style="width:100%;max-height:300px;object-fit:cover;border-radius:12px;margin-bottom:8px;" />'
-                  : '') +
-                (post.media_url && post.media_type === 'video'
-                  ? '<video src="' + esc(post.media_url) + '" controls style="width:100%;max-height:300px;border-radius:12px;background:#000;margin-bottom:8px;"></video>'
-                  : '') +
-                '<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px;font-size:11px;">' +
-                  '<button type="button" data-spark-post="' + esc(post.id) + '" style="border:none;background:none;color:#fb7185;font-weight:800;cursor:pointer;">🔥 ' + sparks.length + ' Spark</button>' +
-                  '<span style="color:#38bdf8;">💬 ' + comments.length + ' Comments</span>' +
-                '</div>' +
-              '</div>';
-          });
-        }
-
-        // TAB 2: CHAT & CALL ROOM
-        if (state.activeTab === 'rooms') {
-          html +=
-            '<div class="glass" style="padding:12px;margin-bottom:10px;">' +
-              '<div style="font-size:10px;font-weight:800;color:#22d3ee;text-transform:uppercase;margin-bottom:8px;">Select Member to Chat or Call:</div>';
-          if (otherMembers.length === 0) {
-            html += '<p style="margin:0;font-size:12px;color:#94a3b8;">No other members yet. Tap 🔗 in the top header to invite friends!</p>';
-          } else {
-            html += '<div class="custom-scroll" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;">';
-            otherMembers.forEach(function (m) {
-              var sel = chatPartner && chatPartner.id === m.id;
-              html +=
-                '<button type="button" data-select-chat="' + esc(m.id) + '" style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;flex-shrink:0;cursor:pointer;' +
-                  (sel
-                    ? 'background:linear-gradient(90deg,#06b6d4,#4f46e5);color:#fff;border:1px solid #22d3ee;'
-                    : 'background:rgba(255,255,255,0.07);color:#cbd5e1;border:1px solid rgba(255,255,255,0.1);') +
-                '">' +
-                  '<img src="' + safeImg(m.avatar, makeAvatar(m.name)) + '" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover;" />' +
-                  '<span>' + esc(m.name) + '</span>' +
-                '</button>';
-            });
-            html += '</div>';
-          }
           html += '</div>';
 
-          if (chatPartner) {
-            html +=
-              '<div class="glass" style="padding:12px;margin-bottom:10px;border:1px solid rgba(34,211,238,0.3);display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
-                  '<img src="' + safeImg(chatPartner.avatar, makeAvatar(chatPartner.name)) + '" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1.5px solid #22d3ee;flex-shrink:0;" />' +
-                  '<div style="min-width:0;">' +
-                    '<div style="font-size:13px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(chatPartner.name) + '</div>' +
-                    '<div style="font-size:10px;font-weight:700;color:#34d399;">● Active • ⚡ Live Sync</div>' +
-                  '</div>' +
-                '</div>' +
-                '<div style="display:flex;gap:6px;flex-shrink:0;">' +
-                  '<button type="button" data-start-voice="' + esc(chatPartner.id) + '" style="padding:8px 11px;border:none;border-radius:10px;background:#10b981;color:#022c22;font-size:11px;font-weight:800;cursor:pointer;">📞 Call</button>' +
-                  '<button type="button" data-start-video="' + esc(chatPartner.id) + '" style="padding:8px 11px;border:none;border-radius:10px;background:linear-gradient(90deg,#06b6d4,#4f46e5);color:#fff;font-size:11px;font-weight:800;cursor:pointer;">📹 Video</button>' +
-                '</div>' +
-              '</div>';
-          }
-
-          html += '<div id="gc-chat-scroll" class="glass custom-scroll" style="padding:12px;height:330px;overflow-y:auto;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;">';
-          if (activeMessages.length === 0) {
-            html +=
-              '<div style="margin:auto;text-align:center;color:#94a3b8;font-size:12px;">' +
-                '<div style="font-size:26px;margin-bottom:4px;">💬</div>' +
-                '<div style="font-weight:800;color:#e2e8f0;">Chat with ' + esc((chatPartner && chatPartner.name) || 'a member') + '</div>' +
-                '<div style="font-size:11px;margin-top:4px;">Send messages, 📷 photos, 🎥 videos, or tap 📞 / 📹 to call.</div>' +
-              '</div>';
-          } else {
-            activeMessages.forEach(function (msg) {
-              var mine = msg.sender_id === currentUser.id;
-              var canDel = mine || currentUser.role === 'admin';
-              html +=
-                '<div style="display:flex;align-items:flex-end;gap:6px;justify-content:' + (mine ? 'flex-end' : 'flex-start') + ';">' +
-                  (mine && canDel
-                    ? '<button type="button" data-del-msg="' + esc(msg.id) + '" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(244,63,94,0.35);background:rgba(244,63,94,0.18);color:#fda4af;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;">🗑️</button>'
-                    : '') +
-                  '<div style="max-width:78%;padding:9px 12px;border-radius:16px;font-size:12px;' +
-                    (mine
-                      ? 'background:linear-gradient(90deg,#06b6d4,#4f46e5);color:#fff;border-bottom-right-radius:4px;'
-                      : 'background:rgba(255,255,255,0.1);color:#f1f5f9;border:1px solid rgba(255,255,255,0.1);border-bottom-left-radius:4px;') +
-                  '">' +
-                    (msg.media_url && msg.media_type === 'image'
-                      ? '<img src="' + esc(msg.media_url) + '" alt="" style="max-height:180px;border-radius:10px;margin-bottom:6px;display:block;" />'
-                      : '') +
-                    (msg.media_url && msg.media_type === 'video'
-                      ? '<video src="' + esc(msg.media_url) + '" controls style="max-height:180px;width:100%;border-radius:10px;margin-bottom:6px;background:#000;"></video>'
-                      : '') +
-                    '<div style="word-break:break-word;line-height:1.4;">' + esc(msg.text) + '</div>' +
-                    '<div style="font-size:9px;margin-top:4px;opacity:0.8;text-align:' + (mine ? 'right' : 'left') + ';">' +
-                      new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) +
-                    '</div>' +
-                  '</div>' +
-                  (!mine && canDel
-                    ? '<button type="button" data-del-msg="' + esc(msg.id) + '" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(244,63,94,0.35);background:rgba(244,63,94,0.18);color:#fda4af;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;">🗑️</button>'
-                    : '') +
-                '</div>';
-            });
-          }
-          html += '</div>';
-
-          if (state.chatAttachment) {
-            html +=
-              '<div class="glass" style="padding:8px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:11px;border:1px solid rgba(34,211,238,0.35);">' +
-                '<span style="color:#67e8f9;font-weight:700;">' + (state.chatAttachment.type === 'video' ? '🎥 Video: ' : '📷 Photo: ') + esc(state.chatAttachment.name) + '</span>' +
-                '<button type="button" data-action="clear-chat-att" style="border:none;background:none;color:#fb7185;font-weight:800;cursor:pointer;">✕</button>' +
-              '</div>';
-          }
-
-          html +=
-            '<form id="gc-chat-form" style="display:flex;align-items:center;gap:6px;">' +
-              '<label style="height:40px;padding:0 11px;border-radius:12px;background:rgba(255,255,255,0.1);color:#67e8f9;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;flex-shrink:0;">📷<input id="gc-chat-img" type="file" accept="image/*" style="display:none;" /></label>' +
-              '<label style="height:40px;padding:0 11px;border-radius:12px;background:rgba(255,255,255,0.1);color:#fda4af;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;flex-shrink:0;">🎥<input id="gc-chat-vid" type="file" accept="video/*" style="display:none;" /></label>' +
-              '<input id="gc-chat-input" type="text" placeholder="Type a message..." style="flex:1;min-width:0;height:40px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);color:#fff;font-size:12px;outline:none;" />' +
-              '<button type="submit" style="height:40px;padding:0 14px;border:none;border-radius:12px;background:#06b6d4;color:#082f49;font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0;">Send</button>' +
-            '</form>';
+          html += '</div>'; // end .gc-feed-layout
         }
-
-        // TAB 3: MARKETPLACE
-        if (state.activeTab === 'marketplace') {
-          html +=
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
-              '<h2 style="margin:0;font-size:15px;font-weight:800;">🛍️ Global Marketplace</h2>' +
-              '<button type="button" data-action="toggle-market-form" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(34,211,238,0.35);background:rgba(6,182,212,0.2);color:#67e8f9;font-size:11px;font-weight:800;cursor:pointer;">' +
-                (state.showMarketForm ? '✕ Close' : '+ Sell Item') +
-              '</button>' +
-            '</div>';
-
-          if (state.showMarketForm) {
-            html +=
-              '<form id="gc-market-form" class="glass" style="padding:12px;margin-bottom:14px;display:flex;flex-direction:column;gap:8px;">' +
-                '<input class="gc-input" id="gc-prod-title" type="text" placeholder="Item title..." required />' +
-                '<input class="gc-input" id="gc-prod-price" type="number" placeholder="Price (PHP)" required />' +
-                '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-                  '<label style="padding:7px 12px;border-radius:10px;background:rgba(255,255,255,0.1);color:#67e8f9;font-size:11px;font-weight:800;cursor:pointer;">📷 Photo<input id="gc-prod-img" type="file" accept="image/*" style="display:none;" /></label>' +
-                  '<button type="submit" style="padding:8px 16px;border:none;border-radius:10px;background:#06b6d4;color:#082f49;font-size:11px;font-weight:800;cursor:pointer;">Publish</button>' +
-                '</div>' +
-              '</form>';
-          }
-
-          html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">';
-          state.products.forEach(function (item) {
-            var canDel = item.seller_id === currentUser.id || currentUser.role === 'admin';
-            html +=
-              '<div class="glass" style="overflow:hidden;display:flex;flex-direction:column;">' +
-                '<div style="height:110px;background:#0f172a;position:relative;">' +
-                  '<img src="' + safeImg(item.image_url, LOGO_URI) + '" alt="" style="width:100%;height:100%;object-fit:cover;" />' +
-                  (canDel
-                    ? '<button type="button" data-del-prod="' + esc(item.id) + '" style="position:absolute;top:6px;right:6px;border:none;border-radius:6px;background:#e11d48;color:#fff;font-size:9px;padding:3px 6px;font-weight:800;cursor:pointer;">🗑️</button>'
-                    : '') +
-                '</div>' +
-                '<div style="padding:10px;">' +
-                  '<div style="font-size:11px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(item.title) + '</div>' +
-                  '<div style="font-size:12px;font-weight:800;color:#22d3ee;margin:4px 0 8px;">₱' + esc(item.price) + '</div>' +
-                  '<button type="button" data-chat-member="' + esc(item.seller_id) + '" style="width:100%;padding:6px;border:none;border-radius:8px;background:rgba(6,182,212,0.2);color:#67e8f9;font-size:10px;font-weight:800;cursor:pointer;">Message Seller</button>' +
-                '</div>' +
-              '</div>';
-          });
-          html += '</div>';
-        }
-
-        // TAB 4: PEOPLE & SHARED ALBUM
-        if (state.activeTab === 'directory') {
-          html +=
-            '<h2 style="margin:0 0 10px;font-size:15px;font-weight:800;">👥 People & Shared Album</h2>' +
-            '<input class="gc-input" id="gc-search-users" type="text" value="' + esc(state.searchQuery) + '" placeholder="🔍 Search members..." style="margin-bottom:12px;" />' +
-            '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;">';
-          filteredUsers.forEach(function (u) {
-            html +=
-              '<div class="glass" style="padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-                '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
-                  '<img src="' + safeImg(u.avatar, makeAvatar(u.name)) + '" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;" />' +
-                  '<div style="min-width:0;">' +
-                    '<div style="font-size:12px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(u.name) + '</div>' +
-                    '<div style="font-size:10px;color:#94a3b8;">@' + esc(u.username) + '</div>' +
-                  '</div>' +
-                '</div>' +
-                (u.id !== currentUser.id
-                  ? '<div style="display:flex;gap:6px;flex-shrink:0;">' +
-                      '<button type="button" data-start-voice="' + esc(u.id) + '" style="padding:7px 9px;border:none;border-radius:8px;background:rgba(16,185,129,0.2);color:#6ee7b7;font-size:12px;cursor:pointer;">📞</button>' +
-                      '<button type="button" data-start-video="' + esc(u.id) + '" style="padding:7px 9px;border:none;border-radius:8px;background:rgba(6,182,212,0.2);color:#67e8f9;font-size:12px;cursor:pointer;">📹</button>' +
-                      '<button type="button" data-chat-member="' + esc(u.id) + '" style="padding:7px 9px;border:none;border-radius:8px;background:rgba(255,255,255,0.1);color:#fff;font-size:12px;cursor:pointer;">💬</button>' +
-                    '</div>'
-                  : '') +
-              '</div>';
-          });
-          html += '</div>';
-
-          html +=
-            '<h3 style="margin:0 0 8px;font-size:13px;font-weight:800;color:#f472b6;">🖼️ Shared World Album (' + state.albumPhotos.length + ')</h3>' +
-            '<form id="gc-album-form" class="glass" style="padding:10px;margin-bottom:10px;display:flex;gap:6px;align-items:center;">' +
-              '<input id="gc-album-title" type="text" placeholder="Caption..." style="flex:1;min-width:0;padding:7px 10px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:12px;outline:none;" />' +
-              '<label style="padding:7px 10px;border-radius:8px;background:rgba(255,255,255,0.1);color:#67e8f9;font-size:12px;font-weight:800;cursor:pointer;">📷<input id="gc-album-img" type="file" accept="image/*" style="display:none;" /></label>' +
-              '<button type="submit" style="padding:7px 12px;border:none;border-radius:8px;background:#ec4899;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Add</button>' +
-            '</form>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
-          state.albumPhotos.forEach(function (ph) {
-            var canDel = ph.owner_id === currentUser.id || currentUser.role === 'admin';
-            html +=
-              '<div class="glass" style="overflow:hidden;">' +
-                '<img src="' + safeImg(ph.image_url, LOGO_URI) + '" alt="" style="width:100%;height:110px;object-fit:cover;display:block;" />' +
-                '<div style="padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:4px;">' +
-                  '<span style="font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(ph.title) + '</span>' +
-                  (canDel
-                    ? '<button type="button" data-del-album="' + esc(ph.id) + '" style="border:none;background:none;color:#fb7185;font-size:11px;cursor:pointer;">🗑️</button>'
-                    : '') +
-                '</div>' +
-              '</div>';
-          });
-          html += '</div>';
-        }
-
-        html += '</main>';
-
-        // FLOATING OMNI-DOCK BOTTOM BAR
-        html +=
-          '<nav style="position:fixed;bottom:12px;left:12px;right:12px;max-width:416px;margin:0 auto;height:62px;background:rgba(20,15,48,0.95);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.14);border-radius:20px;display:flex;align-items:center;justify-content:space-around;padding:0 8px;z-index:45;box-shadow:0 12px 30px rgba(0,0,0,0.7);">' +
-            '<button type="button" data-tab="home" style="border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:' + (state.activeTab === 'home' ? '#22d3ee' : '#94a3b8') + ';">' +
-              '<span style="font-size:17px;">🧭</span><span style="font-size:10px;font-weight:800;">Discover</span>' +
-            '</button>' +
-            '<button type="button" data-tab="rooms" style="border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:' + (state.activeTab === 'rooms' ? '#22d3ee' : '#94a3b8') + ';">' +
-              '<span style="font-size:17px;">📹</span><span style="font-size:10px;font-weight:800;">Chat/Call</span>' +
-            '</button>' +
-            '<button type="button" data-action="quick-connect" style="width:48px;height:48px;margin-top:-24px;border-radius:50%;border:none;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);color:#fff;font-size:20px;cursor:pointer;box-shadow:0 0 18px rgba(0,229,255,0.5);">🌍</button>' +
-            '<button type="button" data-tab="marketplace" style="border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:' + (state.activeTab === 'marketplace' ? '#22d3ee' : '#94a3b8') + ';">' +
-              '<span style="font-size:17px;">🛍️</span><span style="font-size:10px;font-weight:800;">Market</span>' +
-            '</button>' +
-            '<button type="button" data-tab="directory" style="border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:' + (state.activeTab === 'directory' ? '#22d3ee' : '#94a3b8') + ';">' +
-              '<span style="font-size:17px;">👥</span><span style="font-size:10px;font-weight:800;">People</span>' +
-            '</button>' +
-          '</nav>';
-
-        html += '</div></div>';
-        root.innerHTML = html;
-
-        var cs = document.getElementById('gc-chat-scroll');
-        if (cs) cs.scrollTop = cs.scrollHeight;
-      }
-
-      // =========================================================================
-      // 6. INTERACTIONS & FORM HANDLERS
-      // =========================================================================
-      document.addEventListener('click', function (e) {
-        var el = e.target.closest('[data-action],[data-tab],[data-chat-member],[data-select-chat],[data-start-voice],[data-start-video],[data-del-msg],[data-del-post],[data-spark-post],[data-del-prod],[data-del-album]');
-        if (!el) return;
-
-        var action = el.getAttribute('data-action');
-        if (action === 'auth-login') { state.authMode = 'login'; state.authError = ''; render(); return; }
-        if (action === 'auth-register') { state.authMode = 'register'; state.authError = ''; render(); return; }
-        if (action === 'toggle-lang') { state.lang = state.lang === 'en' ? 'tl' : 'en'; render(); return; }
-        if (action === 'toggle-sound') {
-          state.soundEnabled = !state.soundEnabled;
-          if (state.soundEnabled) playSound('notif');
-          showToast(state.soundEnabled ? '🔔 Sound ON' : '🔕 Sound Muted', false);
-          return;
-        }
-        if (action === 'copy-invite') {
-          var url = window.location.origin + window.location.pathname + '?invite=' + state.currentUserId;
-          if (navigator.clipboard) navigator.clipboard.writeText(url);
-          showToast('🔗 Invite link copied!', true);
-          return;
-        }
-        if (action === 'logout') {
-          cleanupCall();
-          state.currentUserId = '';
-          localStorage.removeItem('gc_user_id');
-          render();
-          return;
-        }
-        if (action === 'clear-chat-att') { state.chatAttachment = null; render(); return; }
-        if (action === 'toggle-market-form') { state.showMarketForm = !state.showMarketForm; render(); return; }
-        if (action === 'quick-connect') {
-          var others = state.users.filter(function (u) { return u.id !== state.currentUserId; });
-          if (others.length > 0) {
-            var pick = others[Math.floor(Math.random() * others.length)];
-            state.activeChatId = pick.id;
-            state.activeTab = 'rooms';
-            showToast('⚡ Connected to ' + pick.name + '!', true);
-          } else {
-            showToast('🔗 Tap 🔗 to invite friends!', false);
-          }
-          return;
-        }
-        if (action === 'call-answer') { answerCall(); return; }
-        if (action === 'call-end') { hangUpCall(); return; }
-        if (action === 'call-mute') {
-          if (localStream) localStream.getAudioTracks().forEach(function (t) { t.enabled = !t.enabled; });
-          state.isMuted = !state.isMuted;
-          render();
-          return;
-        }
-        if (action === 'call-cam') {
-          if (localStream) localStream.getVideoTracks().forEach(function (t) { t.enabled = !t.enabled; });
-          state.isCamOff = !state.isCamOff;
-          render();
-          return;
-        }
-
-        var tab = el.getAttribute('data-tab');
-        if (tab) { state.activeTab = tab; render(); return; }
-
-        var chatMem = el.getAttribute('data-chat-member');
-        if (chatMem) {
-          if (chatMem !== state.currentUserId) {
-            state.activeChatId = chatMem;
-            state.activeTab = 'rooms';
-            render();
-          }
-          return;
-        }
-
-        var selChat = el.getAttribute('data-select-chat');
-        if (selChat) { state.activeChatId = selChat; render(); return; }
-
-        var vId = el.getAttribute('data-start-voice');
-        if (vId) { initiateCall(vId, 'voice'); return; }
-
-        var vidId = el.getAttribute('data-start-video');
-        if (vidId) { initiateCall(vidId, 'video'); return; }
-
-        var delMsg = el.getAttribute('data-del-msg');
-        if (delMsg) {
-          knownMsgIds.delete(delMsg);
-          state.directMessages = state.directMessages.filter(function (m) { return m.id !== delMsg; });
-          broadcastEvent('dm_delete', { id: delMsg });
-          sbFetch('gc_direct_messages?id=eq.' + encodeURIComponent(delMsg), { method: 'DELETE' }).catch(function () {});
-          showToast('🗑️ Message deleted', false);
-          return;
-        }
-
-        var delPost = el.getAttribute('data-del-post');
-        if (delPost) {
-          state.posts = state.posts.filter(function (p) { return p.id !== delPost; });
-          sbFetch('gc_posts?id=eq.' + encodeURIComponent(delPost), { method: 'DELETE' }).catch(function () {});
-          showToast('🗑️ Post deleted', false);
-          return;
-        }
-
-        var sparkPost = el.getAttribute('data-spark-post');
-        if (sparkPost) {
-          var post = state.posts.find(function (p) { return p.id === sparkPost; });
-          if (post) {
-            var sp = Array.isArray(post.reactions && post.reactions.spark) ? post.reactions.spark : [];
-            var has = sp.indexOf(state.currentUserId) !== -1;
-            var next = has ? sp.filter(function (x) { return x !== state.currentUserId; }) : sp.concat([state.currentUserId]);
-            post.reactions = Object.assign({}, post.reactions || {}, { spark: next });
-            sbFetch('gc_posts?id=eq.' + encodeURIComponent(sparkPost), { method: 'PATCH', body: { reactions: post.reactions } }).catch(function () {});
-            render();
-          }
-          return;
-        }
-
-        var delProd = el.getAttribute('data-del-prod');
-        if (delProd) {
-          state.products = state.products.filter(function (p) { return p.id !== delProd; });
-          sbFetch('gc_products?id=eq.' + encodeURIComponent(delProd), { method: 'DELETE' }).catch(function () {});
-          showToast('🗑️ Item removed', false);
-          return;
-        }
-
-        var delAlb = el.getAttribute('data-del-album');
-        if (delAlb) {
-          state.albumPhotos = state.albumPhotos.filter(function (p) { return p.id !== delAlb; });
-          sbFetch('gc_album_photos?id=eq.' + encodeURIComponent(delAlb), { method: 'DELETE' }).catch(function () {});
-          showToast('🗑️ Photo removed', false);
-        }
-      });
-
-      document.addEventListener('submit', function (e) {
-        if (e.target.id === 'gc-login-form') {
-          e.preventDefault();
-          var uname = (document.getElementById('gc-login-user').value || '').trim().toLowerCase();
-          var pwd = (document.getElementById('gc-login-pass').value || '').trim();
-          state.authError = '';
-          var localMatch = state.users.find(function (u) {
-            return u.username.toLowerCase() === uname && u.password === pwd;
-          });
-          if (localMatch) {
-            state.currentUserId = localMatch.id;
-            localStorage.setItem('gc_user_id', localMatch.id);
-            showToast('✨ Welcome back, ' + localMatch.name + '!', true);
-            return;
-          }
-          sbFetch('gc_users?username=ilike.' + encodeURIComponent(uname) + '&password=eq.' + encodeURIComponent(pwd))
-            .then(function (rows) {
-              if (rows && rows[0]) {
-                state.users.push(rows[0]);
-                state.currentUserId = rows[0].id;
-                localStorage.setItem('gc_user_id', rows[0].id);
-                showToast('✨ Welcome back, ' + rows[0].name + '!', true);
-              } else {
-                state.authError = 'Invalid username or password.';
-                render();
-              }
-            })
-            .catch(function (err) {
-              state.authError = err.message;
+<!-- ... existing code ... -->
+          var btnLoginTheme = document.getElementById('btn-login-theme');
+          if (btnLoginTheme) {
+            btnLoginTheme.onclick = function () {
+              state.theme = state.theme === 'dark' ? 'day' : 'dark';
+              localStorage.setItem('gc_theme_mode', state.theme);
+              applyThemeClass();
               render();
-            });
-        }
-
-        if (e.target.id === 'gc-reg-form') {
-          e.preventDefault();
-          var name = (document.getElementById('gc-reg-name').value || '').trim();
-          var uname = (document.getElementById('gc-reg-user').value || '').trim().toLowerCase().replace(/\s+/g, '_');
-          var pwd = (document.getElementById('gc-reg-pass').value || '').trim();
-          var newUser = {
-            id: 'u_' + Date.now(),
-            name: name,
-            username: uname,
-            password: pwd,
-            role: 'member',
-            is_verified: false,
-            preferred_language: state.lang,
-            title: 'Global Explorer',
-            avatar: makeAvatar(name),
-            is_online: true,
-            last_seen: 'Online now',
-            created_at: new Date().toISOString(),
-          };
-          sbFetch('gc_users', { method: 'POST', body: newUser })
-            .then(function () {
-              state.users.push(newUser);
-              state.currentUserId = newUser.id;
-              localStorage.setItem('gc_user_id', newUser.id);
-              showToast('🎉 Account created!', true);
-            })
-            .catch(function (err) {
-              state.authError = err.message;
+            };
+          }
+<!-- ... existing code ... -->
+          var btnThemeToggle = document.getElementById('btn-theme-toggle');
+          if (btnThemeToggle) {
+            btnThemeToggle.onclick = function () {
+              state.theme = state.theme === 'dark' ? 'day' : 'dark';
+              localStorage.setItem('gc_theme_mode', state.theme);
+              applyThemeClass();
               render();
-            });
-        }
-
-        if (e.target.id === 'gc-chat-form') {
-          e.preventDefault();
-          var inp = document.getElementById('gc-chat-input');
-          var txt = (inp && inp.value || '').trim();
-          if ((!txt && !state.chatAttachment) || !state.activeChatId) return;
-          var msg = {
-            id: 'dm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            sender_id: state.currentUserId,
-            receiver_id: state.activeChatId,
-            text: txt || (state.chatAttachment.type === 'video' ? '🎥 Video' : '📷 Photo'),
-            media_type: state.chatAttachment ? state.chatAttachment.type : null,
-            media_url: state.chatAttachment ? state.chatAttachment.url : null,
-            read: false,
-            created_at: new Date().toISOString(),
-          };
-          knownMsgIds.add(msg.id);
-          state.directMessages.push(msg);
-          state.chatAttachment = null;
-          broadcastEvent('dm_send', { message: msg });
-          sbFetch('gc_direct_messages', { method: 'POST', body: msg }).catch(function () {});
-          render();
-        }
-
-        if (e.target.id === 'gc-post-form') {
-          e.preventDefault();
-          var pt = document.getElementById('gc-post-text');
-          var txt = (pt && pt.value || '').trim();
-          if (!txt && !state.postMedia) return;
-          var post = {
-            id: 'p_' + Date.now(),
-            author_id: state.currentUserId,
-            pinned: false,
-            content: txt,
-            content_en: txt,
-            content_tl: txt,
-            media_type: state.postMedia ? state.postMedia.type : null,
-            media_url: state.postMedia ? state.postMedia.url : null,
-            reactions: {},
-            comments: [],
-            created_at: new Date().toISOString(),
-          };
-          state.posts.unshift(post);
-          state.postMedia = null;
-          sbFetch('gc_posts', { method: 'POST', body: post }).catch(function () {});
-          showToast('✨ Published to Global Feed!', true);
-        }
-
-        if (e.target.id === 'gc-market-form') {
-          e.preventDefault();
-          var title = (document.getElementById('gc-prod-title').value || '').trim();
-          var price = Number(document.getElementById('gc-prod-price').value) || 0;
-          if (!title) return;
-          var item = {
-            id: 'pr_' + Date.now(),
-            seller_id: state.currentUserId,
-            title: title,
-            price: price,
-            category: 'general',
-            location: 'Global Shipping',
-            image_url: state.marketImage || LOGO_URI,
-            is_available: true,
-            created_at: new Date().toISOString(),
-          };
-          state.products.unshift(item);
-          state.marketImage = '';
-          state.showMarketForm = false;
-          sbFetch('gc_products', { method: 'POST', body: item }).catch(function () {});
-          showToast('🛍️ Item listed!', true);
-        }
-
-        if (e.target.id === 'gc-album-form') {
-          e.preventDefault();
-          if (!state.albumImage) { showToast('📷 Choose a photo first', false); return; }
-          var cap = (document.getElementById('gc-album-title').value || '').trim() || 'World Memory';
-          var ph = {
-            id: 'ph_' + Date.now(),
-            owner_id: state.currentUserId,
-            title: cap,
-            image_url: state.albumImage,
-            created_at: new Date().toISOString(),
-          };
-          state.albumPhotos.unshift(ph);
-          state.albumImage = '';
-          sbFetch('gc_album_photos', { method: 'POST', body: ph }).catch(function () {});
-          showToast('🖼️ Added to World Album!', true);
-        }
-      });
-
-      document.addEventListener('input', function (e) {
-        if (e.target.id === 'gc-search-users') {
-          state.searchQuery = e.target.value || '';
-          render();
-          var el = document.getElementById('gc-search-users');
-          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-        }
-      });
-
-      document.addEventListener('change', function (e) {
-        var f = e.target.files && e.target.files[0];
-        if (!f) return;
-        if (e.target.id === 'gc-chat-img') {
-          showToast('Uploading photo...', false);
-          uploadFile(f, 'chat').then(function (u) {
-            if (u) { state.chatAttachment = { type: 'image', url: u, name: f.name }; render(); }
-          });
-        } else if (e.target.id === 'gc-chat-vid') {
-          showToast('Uploading video...', false);
-          uploadFile(f, 'chat').then(function (u) {
-            if (u) { state.chatAttachment = { type: 'video', url: u, name: f.name }; render(); }
-          });
-        } else if (e.target.id === 'gc-post-img') {
-          uploadFile(f, 'posts').then(function (u) {
-            if (u) { state.postMedia = { type: 'image', url: u }; render(); }
-          });
-        } else if (e.target.id === 'gc-post-vid') {
-          uploadFile(f, 'posts').then(function (u) {
-            if (u) { state.postMedia = { type: 'video', url: u }; render(); }
-          });
-        } else if (e.target.id === 'gc-prod-img') {
-          uploadFile(f, 'market').then(function (u) {
-            if (u) { state.marketImage = u; showToast('📷 Product photo ready!', false); }
-          });
-        } else if (e.target.id === 'gc-album-img') {
-          uploadFile(f, 'album').then(function (u) {
-            if (u) { state.albumImage = u; showToast('📷 Album photo ready!', false); }
-          });
-        }
-      });
-
-      render();
-      syncAll(false);
-    })();
-  </script>
-</body>
-</html>
+            };
+          }
+<!-- ... existing code ... -->
