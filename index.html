@@ -894,7 +894,7 @@
           }
         }
 
-        var html = '<div class="gc-frame" style="padding-bottom:170px;">';
+        var html = '<div class="gc-frame" style="padding-bottom:96px;">';
 
         html +=
           '<header style="padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(12,9,36,0.92);backdrop-filter:blur(16px);position:sticky;top:0;z-index:40;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">' +
@@ -1470,7 +1470,7 @@
         html += '</div>';
 
         html +=
-          '<nav style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:640px;height:66px;background:rgba(19,14,48,0.97);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.16);border-radius:22px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:4px;padding:0 8px;box-shadow:0 14px 36px rgba(0,0,0,0.75);z-index:9500;pointer-events:auto;">' +
+          '<nav style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:640px;height:66px;background:rgba(19,14,48,0.97);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.16);border-radius:22px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;gap:4px;padding:0 8px;box-shadow:0 14px 36px rgba(0,0,0,0.75);z-index:9500;pointer-events:auto;">' +
             '<button type="button" id="btn-nav-chat" data-nav="chat" style="width:100%;height:54px;background:' + (state.tab === 'chat' && state.activeChatUserId !== 'group_global' ? 'rgba(34,211,238,0.16)' : 'transparent') + ';border:none;border-radius:14px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:' + (state.tab === 'chat' && state.activeChatUserId !== 'group_global' ? '#22d3ee' : '#94a3b8') + ';font-size:10.5px;font-weight:700;cursor:pointer;touch-action:manipulation;"><span style="font-size:17px;pointer-events:none;">📹</span><span style="pointer-events:none;">Chat/Call</span></button>' +
             '<button type="button" id="btn-center-orb" data-nav="feed" title="Discover Feed" style="width:100%;height:56px;background:' + (state.tab === 'feed' ? 'rgba(34,211,238,0.18)' : 'transparent') + ';border:' + (state.tab === 'feed' ? '1px solid rgba(34,211,238,0.5)' : '1px solid transparent') + ';border-radius:16px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;touch-action:manipulation;">' +
               '<div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:' + (state.tab === 'feed' ? '0 0 16px rgba(0,229,255,0.85)' : '0 0 10px rgba(0,229,255,0.3)') + ';pointer-events:none;">🌍</div>' +
