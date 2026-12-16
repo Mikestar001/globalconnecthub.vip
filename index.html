@@ -346,7 +346,7 @@
           reader.onload = function (ev) {
             var img = new Image();
             img.onload = function () {
-              var maxDim = 1080;
+              var maxDim = 800;
               var w = img.width;
               var h = img.height;
               if (w > maxDim || h > maxDim) {
@@ -369,7 +369,7 @@
                 } else {
                   resolve(file);
                 }
-              }, 'image/jpeg', 0.82);
+              }, 'image/jpeg', 0.75);
             };
             img.onerror = function () { resolve(file); };
             img.src = ev.target.result;
@@ -465,15 +465,24 @@
         if (mediaUrl) {
           encodedText = (encodedText ? encodedText + '\n' : '') + '||GC_MEDIA||' + (mediaType || 'image') + '|' + mediaUrl;
         }
-        var msgObj = {
-          id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        var msgId = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        var fullObj = {
+          id: msgId,
           sender_id: state.currentUser.id,
           receiver_id: toId,
           text: encodedText,
           read: false
         };
-        return sbPost('gc_direct_messages', msgObj).then(function (rows) {
-          var saved = (rows && rows[0]) || msgObj;
+        var minimalObj = {
+          id: msgId,
+          sender_id: state.currentUser.id,
+          receiver_id: toId,
+          text: encodedText
+        };
+        return sbPost('gc_direct_messages', fullObj).catch(function () {
+          return sbPost('gc_direct_messages', minimalObj);
+        }).then(function (rows) {
+          var saved = (rows && rows[0]) || minimalObj;
           state.messages.push(saved);
           state.lastMsgId = saved.id;
           render();
@@ -1229,12 +1238,12 @@
           }
 
           html +=
-            '<div style="display:flex;align-items:center;gap:6px;margin-top:6px;">' +
-              '<label title="Send Photo" style="width:36px;height:36px;border-radius:50%;background:rgba(34,211,238,0.14);border:1px solid rgba(34,211,238,0.3);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">📷<input id="inp-chat-photo" type="file" accept="image/*" style="display:none;" /></label>' +
-              '<label title="Send Video" style="width:36px;height:36px;border-radius:50%;background:rgba(236,72,153,0.14);border:1px solid rgba(236,72,153,0.3);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;">🎥<input id="inp-chat-video" type="file" accept="video/*" style="display:none;" /></label>' +
-              '<input id="inp-chat-text" value="' + escapeHtml(state.chatText) + '" placeholder="Type message..." style="flex:1;min-width:0;padding:10px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;outline:none;" />' +
-              '<button id="btn-send-chat" style="padding:10px 16px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#7C3AED);color:#fff;font-weight:800;font-size:12px;cursor:pointer;flex-shrink:0;">Send</button>' +
-            '</div>' +
+            '<form id="form-send-chat" style="display:flex;align-items:center;gap:6px;margin-top:6px;">' +
+              '<label title="Send Photo" style="width:38px;height:38px;border-radius:50%;background:rgba(34,211,238,0.14);border:1px solid rgba(34,211,238,0.3);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;touch-action:manipulation;">📷<input id="inp-chat-photo" type="file" accept="image/*" style="display:none;" /></label>' +
+              '<label title="Send Video" style="width:38px;height:38px;border-radius:50%;background:rgba(236,72,153,0.14);border:1px solid rgba(236,72,153,0.3);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;touch-action:manipulation;">🎥<input id="inp-chat-video" type="file" accept="video/*" style="display:none;" /></label>' +
+              '<input id="inp-chat-text" type="text" enterkeyhint="send" autocomplete="off" value="' + escapeHtml(state.chatText) + '" placeholder="Type message..." style="flex:1;min-width:0;padding:10px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#fff;font-size:16px;outline:none;" />' +
+              '<button type="submit" id="btn-send-chat" style="padding:10px 16px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#7C3AED);color:#fff;font-weight:800;font-size:13px;cursor:pointer;flex-shrink:0;touch-action:manipulation;">Send</button>' +
+            '</form>' +
           '</div>';
         }
 
@@ -1902,12 +1911,7 @@
         var inpChatText = document.getElementById('inp-chat-text');
         if (inpChatText) {
           inpChatText.oninput = function () { state.chatText = this.value; };
-          inpChatText.onkeydown = function (e) {
-            if (e.key === 'Enter') {
-              var sendBtn = document.getElementById('btn-send-chat');
-              if (sendBtn) sendBtn.click();
-            }
-          };
+          inpChatText.onchange = function () { state.chatText = this.value; };
         }
 
         var inpChatPhoto = document.getElementById('inp-chat-photo');
@@ -1915,6 +1919,8 @@
           inpChatPhoto.onchange = function () {
             var file = this.files && this.files[0];
             if (!file) return;
+            var liveInput = document.getElementById('inp-chat-text');
+            if (liveInput) state.chatText = liveInput.value;
             showToast('Uploading photo...');
             uploadMediaFile(file)
               .then(function (url) {
@@ -1933,6 +1939,8 @@
           inpChatVideo.onchange = function () {
             var file = this.files && this.files[0];
             if (!file) return;
+            var liveInput = document.getElementById('inp-chat-text');
+            if (liveInput) state.chatText = liveInput.value;
             showToast('Uploading video...');
             uploadMediaFile(file)
               .then(function (url) {
@@ -1955,21 +1963,37 @@
           };
         }
 
+        function triggerSendChat(ev) {
+          if (ev) ev.preventDefault();
+          if (state.sendingChat) return;
+          var liveInput = document.getElementById('inp-chat-text');
+          var rawVal = liveInput ? liveInput.value : state.chatText;
+          var txt = (rawVal || '').trim();
+          if (!txt && !state.chatMediaUrl) return;
+          var mUrl = state.chatMediaUrl;
+          var mType = state.chatMediaType;
+          state.sendingChat = true;
+          state.chatText = '';
+          state.chatMediaUrl = '';
+          state.chatMediaType = '';
+          if (liveInput) liveInput.value = '';
+          sendChatMessage(txt, state.activeChatUserId, mUrl, mType)
+            .then(function () {
+              state.sendingChat = false;
+            })
+            .catch(function (err) {
+              state.sendingChat = false;
+              showToast('Send failed: ' + err.message, true);
+            });
+        }
+
+        var formSendChat = document.getElementById('form-send-chat');
+        if (formSendChat) {
+          formSendChat.onsubmit = triggerSendChat;
+        }
         var btnSendChat = document.getElementById('btn-send-chat');
         if (btnSendChat) {
-          btnSendChat.onclick = function () {
-            var txt = (state.chatText || '').trim();
-            if (!txt && !state.chatMediaUrl) return;
-            var mUrl = state.chatMediaUrl;
-            var mType = state.chatMediaType;
-            state.chatText = '';
-            state.chatMediaUrl = '';
-            state.chatMediaType = '';
-            sendChatMessage(txt, state.activeChatUserId, mUrl, mType)
-              .catch(function (err) {
-                showToast('Send failed: ' + err.message, true);
-              });
-          };
+          btnSendChat.onclick = triggerSendChat;
         }
 
         var delMsgBtns = document.querySelectorAll('.btn-del-msg');
