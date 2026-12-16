@@ -64,20 +64,6 @@
       overflow-x: hidden;
     }
 
-    .gc-frame {
-      position: relative;
-      width: 100%;
-      max-width: 1180px;
-      min-height: 100vh;
-      background: #0C0924;
-      color: #f1f5f9;
-      display: flex;
-      flex-direction: column;
-      overflow-x: hidden;
-      padding-bottom: 78px;
-      transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
-    }
-
     body.day-mode .gc-frame {
       background: #f4f7fc;
       color: #0f172a;
@@ -243,6 +229,7 @@
     <div style="margin:auto;color:#67e8f9;font-size:14px;font-weight:700;">🌐 Loading Global Connect...</div>
   </div>
   <audio id="gc-persistent-audio" autoplay playsinline style="display:none;"></audio>
+  <div id="gc-tambayan-audio-pool" style="display:none;"></div>
 
   <script>
     (function () {
@@ -275,6 +262,14 @@
         pendingIceCandidates: [],
         isMuted: false,
         isCamOff: false,
+        // Drop-in Audio Tambayan state
+        inTambayan: false,
+        tambayanMuted: false,
+        tambayanLocalStream: null,
+        tambayanPeers: {},
+        tambayanRemoteStreams: {},
+        tambayanIceQueue: {},
+        tambayanHeartbeatTimer: null,
         postText: '',
         postMediaUrl: '',
         postMediaType: '',
@@ -287,19 +282,21 @@
         sellModalOpen: false,
         sellTitle: '',
         sellPrice: '',
-        sellCategory: 'others',
+        sellStatus: 'Available',
         sellLocation: '',
         sellDescription: '',
         sellImages: [],
+        marketStatusFilter: 'all',
         activeProductModal: null,
         activeProductPhotoIdx: 0,
+        reviewRating: 5,
+        reviewText: '',
         lastSeenNotifAt: localStorage.getItem('gc_last_seen_notif_at') || '',
         notifFilter: 'all',
         commentDrafts: {},
         replyDrafts: {},
         activeReplyTarget: null,
         chatSearch: '',
-        chatFolderOpen: true,
         profileName: '',
         profileUsername: '',
         profileBio: '',
@@ -572,31 +569,122 @@
         } catch (e) {}
       }
 
-      function getProductPhotos(item) {
-        if (!item) return [];
-        var list = [];
-        if (item.image_url) list.push(item.image_url);
-        var desc = item.description || '';
-        var marker = '\n||GC_IMGS||';
-        var idx = desc.indexOf(marker);
-        if (idx !== -1) {
+      // ===== MARKETPLACE METADATA (MULTI-PHOTO, STATUS TAG, 5-STAR SELLER REVIEWS) =====
+      function parseProductMeta(item) {
+        if (!item) return { desc: '', status: 'Available', images: [], reviews: [] };
+        var raw = item.description || '';
+        var cleanDesc = raw;
+        var status = item.status || 'Available';
+        var images = [];
+        if (item.image_url) images.push(item.image_url);
+        var reviews = [];
+
+        var metaMarker = '\n||GC_PMETA||';
+        var mIdx = raw.indexOf(metaMarker);
+        if (mIdx !== -1) {
+          cleanDesc = raw.slice(0, mIdx);
           try {
-            var extra = JSON.parse(desc.slice(idx + marker.length));
-            if (Array.isArray(extra)) {
-              extra.forEach(function (u) {
-                if (u && list.indexOf(u) === -1) list.push(u);
+            var parsed = JSON.parse(raw.slice(mIdx + metaMarker.length));
+            if (parsed.status) status = parsed.status;
+            if (Array.isArray(parsed.images)) {
+              parsed.images.forEach(function (u) {
+                if (u && images.indexOf(u) === -1) images.push(u);
               });
             }
+            if (Array.isArray(parsed.reviews)) reviews = parsed.reviews;
           } catch (e) {}
+        } else {
+          var legacyMarker = '\n||GC_IMGS||';
+          var lIdx = raw.indexOf(legacyMarker);
+          if (lIdx !== -1) {
+            cleanDesc = raw.slice(0, lIdx);
+            try {
+              var extra = JSON.parse(raw.slice(lIdx + legacyMarker.length));
+              if (Array.isArray(extra)) {
+                extra.forEach(function (u) {
+                  if (u && images.indexOf(u) === -1) images.push(u);
+                });
+              }
+            } catch (e) {}
+          }
         }
-        return list;
+        return { desc: cleanDesc, status: status, images: images, reviews: reviews };
       }
 
-      function getProductCleanDesc(item) {
-        if (!item || !item.description) return '';
-        var marker = '\n||GC_IMGS||';
-        var idx = item.description.indexOf(marker);
-        return idx === -1 ? item.description : item.description.slice(0, idx);
+      function serializeProductMeta(cleanDesc, status, images, reviews) {
+        return (cleanDesc || '') + '\n||GC_PMETA||' + JSON.stringify({
+          status: status || 'Available',
+          images: images || [],
+          reviews: reviews || []
+        });
+      }
+
+      function getSellerRatingSummary(sellerId) {
+        var allReviews = [];
+        state.products.forEach(function (prod) {
+          if (prod.seller_id !== sellerId) return;
+          var meta = parseProductMeta(prod);
+          (meta.reviews || []).forEach(function (r) {
+            allReviews.push(Object.assign({}, r, { productTitle: prod.title }));
+          });
+        });
+        if (!allReviews.length) return { avg: 0, count: 0, reviews: [] };
+        var sum = allReviews.reduce(function (acc, r) { return acc + (Number(r.stars) || 5); }, 0);
+        return {
+          avg: Math.round((sum / allReviews.length) * 10) / 10,
+          count: allReviews.length,
+          reviews: allReviews
+        };
+      }
+
+      function updateProductStatus(prodId, newStatus) {
+        var prod = state.products.find(function (p) { return p.id === prodId; });
+        if (!prod) return;
+        var meta = parseProductMeta(prod);
+        var serialized = serializeProductMeta(meta.desc, newStatus, meta.images, meta.reviews);
+        state.products = state.products.map(function (p) {
+          return p.id === prodId ? Object.assign({}, p, { description: serialized }) : p;
+        });
+        render();
+        sbPatch('gc_products', 'id=eq.' + encodeURIComponent(prodId), { description: serialized })
+          .then(function () { showToast('Item marked as ' + newStatus + '!'); })
+          .catch(function (err) { showToast('Update failed: ' + err.message, true); });
+      }
+
+      function submitSellerReview(prodId, stars, comment) {
+        if (!state.currentUser) return;
+        var prod = state.products.find(function (p) { return p.id === prodId; });
+        if (!prod) return;
+        var meta = parseProductMeta(prod);
+        var filtered = (meta.reviews || []).filter(function (r) { return r.buyer_id !== state.currentUser.id; });
+        filtered.unshift({
+          id: 'rev_' + Date.now(),
+          buyer_id: state.currentUser.id,
+          buyer_name: state.currentUser.name || 'Buyer',
+          stars: Math.max(1, Math.min(5, Number(stars) || 5)),
+          text: (comment || '').trim(),
+          created_at: new Date().toISOString()
+        });
+        var serialized = serializeProductMeta(meta.desc, meta.status, meta.images, filtered);
+        state.products = state.products.map(function (p) {
+          return p.id === prodId ? Object.assign({}, p, { description: serialized }) : p;
+        });
+        state.reviewText = '';
+        render();
+        sbPatch('gc_products', 'id=eq.' + encodeURIComponent(prodId), { description: serialized })
+          .then(function () { showToast('⭐ 5-Star Seller Review posted!'); })
+          .catch(function (err) { showToast('Review failed: ' + err.message, true); });
+      }
+
+      function getStatusBadgeHtml(status) {
+        var st = status || 'Available';
+        if (st === 'SOLD') {
+          return '<span style="padding:3px 9px;border-radius:999px;background:rgba(239,68,68,0.92);color:#fff;font-size:10px;font-weight:900;letter-spacing:0.5px;">🏷️ SOLD</span>';
+        }
+        if (st === 'Reserved') {
+          return '<span style="padding:3px 9px;border-radius:999px;background:rgba(245,158,11,0.94);color:#060412;font-size:10px;font-weight:900;letter-spacing:0.5px;">⏳ RESERVED</span>';
+        }
+        return '<span style="padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.92);color:#060412;font-size:10px;font-weight:900;letter-spacing:0.5px;">✅ AVAILABLE</span>';
       }
 
       window.gcNav = function (target) {
@@ -652,11 +740,245 @@
           var saved = (rows && rows[0]) || minimalObj;
           state.messages.push(saved);
           state.lastMsgId = saved.id;
-          render();
+          if (!encodedText || encodedText.indexOf('__') !== 0) {
+            render();
+          }
           return saved;
         });
       }
 
+      // ===== DROP-IN AUDIO TAMBAYAN (CLUBHOUSE-STYLE LIVE VOICE ROOM) =====
+      function getActiveTambayanSpeakers() {
+        var now = Date.now();
+        var activeMap = {};
+        state.messages.forEach(function (m) {
+          if (!m.text || m.receiver_id !== 'group_global') return;
+          if (m.text.indexOf('__TAMBAYAN_PING__:') === 0) {
+            try {
+              var d = JSON.parse(m.text.slice('__TAMBAYAN_PING__:'.length));
+              var ts = m.created_at ? new Date(m.created_at).getTime() : now;
+              if (now - ts < 45000) {
+                activeMap[m.sender_id] = {
+                  userId: m.sender_id,
+                  name: d.name || 'Member',
+                  muted: !!d.muted,
+                  ts: ts
+                };
+              }
+            } catch (e) {}
+          } else if (m.text.indexOf('__TAMBAYAN_LEAVE__:') === 0) {
+            delete activeMap[m.sender_id];
+          }
+        });
+        if (state.inTambayan && state.currentUser) {
+          activeMap[state.currentUser.id] = {
+            userId: state.currentUser.id,
+            name: state.currentUser.name || 'You',
+            muted: !!state.tambayanMuted,
+            ts: now
+          };
+        }
+        return Object.keys(activeMap).map(function (k) { return activeMap[k]; });
+      }
+
+      function attachTambayanRemoteAudio(peerId, stream) {
+        state.tambayanRemoteStreams[peerId] = stream;
+        var pool = document.getElementById('gc-tambayan-audio-pool');
+        if (!pool) return;
+        var elId = 'gc-tambayan-aud-' + peerId;
+        var aud = document.getElementById(elId);
+        if (!aud) {
+          aud = document.createElement('audio');
+          aud.id = elId;
+          aud.autoplay = true;
+          aud.playsInline = true;
+          pool.appendChild(aud);
+        }
+        if (aud.srcObject !== stream) {
+          aud.srcObject = stream;
+        }
+        aud.muted = false;
+        aud.volume = 1.0;
+        aud.play().catch(function () {});
+      }
+
+      function createTambayanPeerConn(peerId, shouldOffer) {
+        if (state.tambayanPeers[peerId]) {
+          try { state.tambayanPeers[peerId].close(); } catch (e) {}
+        }
+        var pc = new RTCPeerConnection({
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+          ]
+        });
+        state.tambayanPeers[peerId] = pc;
+
+        if (state.tambayanLocalStream) {
+          state.tambayanLocalStream.getTracks().forEach(function (track) {
+            pc.addTrack(track, state.tambayanLocalStream);
+          });
+        } else {
+          try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
+        }
+
+        pc.ontrack = function (ev) {
+          var stream = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]);
+          attachTambayanRemoteAudio(peerId, stream);
+        };
+
+        pc.onicecandidate = function (ev) {
+          if (ev.candidate && state.currentUser) {
+            sendChatMessage(
+              '__TAMBAYAN_ICE__:' + JSON.stringify({ to: peerId, candidate: ev.candidate }),
+              'group_global'
+            ).catch(function () {});
+          }
+        };
+
+        if (shouldOffer && state.currentUser) {
+          pc.createOffer()
+            .then(function (offer) {
+              return pc.setLocalDescription(offer).then(function () { return offer; });
+            })
+            .then(function (offer) {
+              return sendChatMessage(
+                '__TAMBAYAN_OFFER__:' + JSON.stringify({ to: peerId, sdp: offer }),
+                'group_global'
+              );
+            })
+            .catch(function () {});
+        }
+        return pc;
+      }
+
+      function broadcastTambayanPing() {
+        if (!state.inTambayan || !state.currentUser) return;
+        sendChatMessage(
+          '__TAMBAYAN_PING__:' + JSON.stringify({
+            name: state.currentUser.name || 'Member',
+            muted: !!state.tambayanMuted
+          }),
+          'group_global'
+        ).catch(function () {});
+      }
+
+      function joinAudioTambayan() {
+        if (!state.currentUser || state.inTambayan) return;
+        var getMic = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
+          ? navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false })
+              .catch(function () {
+                showToast('Joined Tambayan in Listen-Only mode (mic blocked).', true);
+                return null;
+              })
+          : Promise.resolve(null);
+
+        getMic.then(function (stream) {
+          state.tambayanLocalStream = stream;
+          state.inTambayan = true;
+          state.tambayanMuted = !stream;
+          playChime('msg');
+
+          var existingSpeakers = getActiveTambayanSpeakers();
+          existingSpeakers.forEach(function (sp) {
+            if (sp.userId !== state.currentUser.id) {
+              createTambayanPeerConn(sp.userId, true);
+            }
+          });
+
+          broadcastTambayanPing();
+          if (state.tambayanHeartbeatTimer) clearInterval(state.tambayanHeartbeatTimer);
+          state.tambayanHeartbeatTimer = setInterval(broadcastTambayanPing, 14000);
+          showToast('🎧 You joined the Live Audio Tambayan!');
+          render();
+        });
+      }
+
+      function leaveAudioTambayan() {
+        if (state.tambayanHeartbeatTimer) {
+          clearInterval(state.tambayanHeartbeatTimer);
+          state.tambayanHeartbeatTimer = null;
+        }
+        Object.keys(state.tambayanPeers).forEach(function (pid) {
+          try { state.tambayanPeers[pid].close(); } catch (e) {}
+        });
+        state.tambayanPeers = {};
+        state.tambayanRemoteStreams = {};
+        state.tambayanIceQueue = {};
+        var pool = document.getElementById('gc-tambayan-audio-pool');
+        if (pool) pool.innerHTML = '';
+
+        if (state.tambayanLocalStream) {
+          try {
+            state.tambayanLocalStream.getTracks().forEach(function (t) { t.stop(); });
+          } catch (e) {}
+          state.tambayanLocalStream = null;
+        }
+        if (state.inTambayan && state.currentUser) {
+          sendChatMessage('__TAMBAYAN_LEAVE__:' + JSON.stringify({ name: state.currentUser.name }), 'group_global').catch(function () {});
+        }
+        state.inTambayan = false;
+        state.tambayanMuted = false;
+        render();
+      }
+
+      function handleTambayanSignaling(msg) {
+        if (!state.currentUser || !msg || !msg.text) return;
+        if (msg.sender_id === state.currentUser.id) return;
+        if (state.handledCallIds[msg.id]) return;
+        state.handledCallIds[msg.id] = true;
+
+        var txt = msg.text;
+        try {
+          if (txt.indexOf('__TAMBAYAN_OFFER__:') === 0 && state.inTambayan) {
+            var off = JSON.parse(txt.slice('__TAMBAYAN_OFFER__:'.length));
+            if (off.to !== state.currentUser.id) return;
+            var pc = createTambayanPeerConn(msg.sender_id, false);
+            pc.setRemoteDescription(new RTCSessionDescription(off.sdp))
+              .then(function () {
+                var q = state.tambayanIceQueue[msg.sender_id] || [];
+                state.tambayanIceQueue[msg.sender_id] = [];
+                q.forEach(function (c) { pc.addIceCandidate(new RTCIceCandidate(c)).catch(function () {}); });
+                return pc.createAnswer();
+              })
+              .then(function (ans) {
+                return pc.setLocalDescription(ans).then(function () { return ans; });
+              })
+              .then(function (ans) {
+                return sendChatMessage(
+                  '__TAMBAYAN_ANSWER__:' + JSON.stringify({ to: msg.sender_id, sdp: ans }),
+                  'group_global'
+                );
+              })
+              .catch(function () {});
+          } else if (txt.indexOf('__TAMBAYAN_ANSWER__:') === 0 && state.inTambayan) {
+            var ansData = JSON.parse(txt.slice('__TAMBAYAN_ANSWER__:'.length));
+            if (ansData.to !== state.currentUser.id) return;
+            var existingPc = state.tambayanPeers[msg.sender_id];
+            if (existingPc) {
+              existingPc.setRemoteDescription(new RTCSessionDescription(ansData.sdp))
+                .then(function () {
+                  var q = state.tambayanIceQueue[msg.sender_id] || [];
+                  state.tambayanIceQueue[msg.sender_id] = [];
+                  q.forEach(function (c) { existingPc.addIceCandidate(new RTCIceCandidate(c)).catch(function () {}); });
+                })
+                .catch(function () {});
+            }
+          } else if (txt.indexOf('__TAMBAYAN_ICE__:') === 0 && state.inTambayan) {
+            var iceData = JSON.parse(txt.slice('__TAMBAYAN_ICE__:'.length));
+            if (iceData.to !== state.currentUser.id || !iceData.candidate) return;
+            var targetPc = state.tambayanPeers[msg.sender_id];
+            if (targetPc && targetPc.remoteDescription) {
+              targetPc.addIceCandidate(new RTCIceCandidate(iceData.candidate)).catch(function () {});
+            } else {
+              if (!state.tambayanIceQueue[msg.sender_id]) state.tambayanIceQueue[msg.sender_id] = [];
+              state.tambayanIceQueue[msg.sender_id].push(iceData.candidate);
+            }
+          }
+        } catch (e) {}
+      }
+
+      // ===== 1-ON-1 DIRECT VOICE / VIDEO CALLS =====
       function stopRingtone() {
         if (state.ringTimer) {
           clearInterval(state.ringTimer);
@@ -855,6 +1177,10 @@
 
       function handleSignalingMessage(msg) {
         if (!state.currentUser || !msg || !msg.text) return;
+        if (msg.text.indexOf('__TAMBAYAN_') === 0) {
+          handleTambayanSignaling(msg);
+          return;
+        }
         if (msg.sender_id === state.currentUser.id) return;
         if (msg.receiver_id !== state.currentUser.id) return;
         if (state.handledCallIds[msg.id]) return;
@@ -946,6 +1272,7 @@
         if (!state.currentUser) return;
         var prevMsgSnap = JSON.stringify(state.messages.map(function (m) { return m.id; }));
         var prevPostSnap = JSON.stringify(state.posts.map(function (p) { return p.id + ':' + (p.content || '').length; }));
+        var prevProdSnap = JSON.stringify(state.products.map(function (pr) { return pr.id + ':' + (pr.description || '').length; }));
 
         sbGet('gc_direct_messages?select=*&order=created_at.asc&limit=150')
           .then(function (rows) {
@@ -961,7 +1288,7 @@
                   newOnes.unshift(rows[i]);
                 }
                 newOnes.forEach(function (m) {
-                  if (m.text && m.text.indexOf('__CALL_') === 0) {
+                  if (m.text && m.text.indexOf('__') === 0) {
                     handleSignalingMessage(m);
                   } else if (m.sender_id !== state.currentUser.id) {
                     playChime('msg');
@@ -983,6 +1310,18 @@
               state.posts = rows;
               var nextPostSnap = JSON.stringify(state.posts.map(function (p) { return p.id + ':' + (p.content || '').length; }));
               if (nextPostSnap !== prevPostSnap) {
+                render();
+              }
+            }
+          })
+          .catch(function () {});
+
+        sbGet('gc_products?select=*&order=created_at.desc&limit=50')
+          .then(function (rows) {
+            if (rows) {
+              state.products = rows;
+              var nextProdSnap = JSON.stringify(state.products.map(function (pr) { return pr.id + ':' + (pr.description || '').length; }));
+              if (nextProdSnap !== prevProdSnap) {
                 render();
               }
             }
@@ -1091,6 +1430,7 @@
           var sender = state.users.find(function (u) { return u.id === m.sender_id; });
           var senderName = (sender && sender.name) || 'Member';
           var txt = m.text || '';
+          if (txt.indexOf('__TAMBAYAN_') === 0) return;
           if (txt.indexOf('__CALL_OFFER__:') === 0 && m.receiver_id === me.id) {
             list.push({
               id: 'n_call_' + m.id,
@@ -1278,6 +1618,7 @@
         var admin = isSuperAdmin(me);
         var initials = ((me && me.name) || 'GC').slice(0, 2).toUpperCase();
         var reactionsPalette = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+        var tambayanSpeakers = getActiveTambayanSpeakers();
 
         var postsHtml = state.posts.map(function (p) {
           var canDelete = admin || (me && p.user_id === me.id);
@@ -1436,6 +1777,15 @@
             '</div>' +
 
             '<div>' +
+              '<div class="gc-card-surface" style="background:linear-gradient(135deg,rgba(14,116,144,0.32),rgba(109,40,217,0.32));border:1px solid rgba(34,211,238,0.35);border-radius:20px;padding:14px;margin-bottom:14px;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+                  '<span style="font-size:13px;font-weight:900;color:#67e8f9;">🎧 Drop-in Audio Tambayan</span>' +
+                  '<span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,0.2);color:#4ade80;">● ' + tambayanSpeakers.length + ' Live</span>' +
+                '</div>' +
+                '<div class="gc-muted-text" style="font-size:11.5px;color:#cbd5e1;margin-bottom:10px;">Live Clubhouse-style voice room in Group Chat. Jump in and talk with online members anytime!</div>' +
+                '<button onclick="window.gcNav(\'group_chat\')" style="width:100%;padding:10px;border-radius:12px;border:none;background:linear-gradient(90deg,#10b981,#0284c7);color:#fff;font-weight:900;font-size:12.5px;cursor:pointer;">🎧 Enter Audio Tambayan</button>' +
+              '</div>' +
+
               '<div class="gc-card-surface" style="background:rgba(19,14,48,0.9);border:1px solid rgba(255,255,255,0.09);border-radius:20px;padding:14px;margin-bottom:14px;">' +
                 '<div style="font-size:11.5px;font-weight:800;color:#f87171;letter-spacing:0.6px;margin-bottom:10px;">● LIVE SPACES & MEMBERS</div>' +
                 '<div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;">' +
@@ -1456,6 +1806,42 @@
         );
       }
 
+      function renderTambayanCard() {
+        var speakers = getActiveTambayanSpeakers();
+        var speakersHtml = speakers.map(function (sp) {
+          var isMe = state.currentUser && sp.userId === state.currentUser.id;
+          return (
+            '<div style="display:flex;flex-direction:column;align-items:center;min-width:66px;padding:8px 6px;border-radius:14px;background:rgba(255,255,255,0.06);border:1px solid ' + (sp.muted ? 'rgba(255,255,255,0.12)' : 'rgba(16,185,129,0.55)') + ';">' +
+              '<div style="position:relative;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#10b981,#0284c7);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;box-shadow:' + (sp.muted ? 'none' : '0 0 0 3px rgba(16,185,129,0.35)') + ';">' +
+                escapeHtml((sp.name || 'M').slice(0, 2).toUpperCase()) +
+                '<span style="position:absolute;bottom:-2px;right:-2px;font-size:11px;background:#0C0924;border-radius:50%;padding:1px;">' + (sp.muted ? '🔇' : '🎙️') + '</span>' +
+              '</div>' +
+              '<div style="font-size:10.5px;font-weight:800;margin-top:5px;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(isMe ? 'You' : sp.name) + '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        return (
+          '<div style="padding:12px 14px;border-bottom:1px solid rgba(34,211,238,0.22);background:linear-gradient(90deg,rgba(16,185,129,0.14),rgba(124,58,237,0.16));">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+              '<div>' +
+                '<div style="font-size:13px;font-weight:900;color:#67e8f9;">🎧 Drop-in Audio Tambayan <span style="font-size:10.5px;color:#4ade80;">(' + speakers.length + ' in room)</span></div>' +
+                '<div class="gc-muted-text" style="font-size:11px;color:#cbd5e1;">Live Clubhouse-style voice lounge — hop in anytime to listen or speak!</div>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                (!state.inTambayan
+                  ? '<button type="button" id="btn-join-tambayan" style="padding:8px 14px;border-radius:999px;border:none;background:linear-gradient(90deg,#10b981,#0284c7);color:#fff;font-weight:900;font-size:11.5px;cursor:pointer;">🎧 Join Audio Room</button>'
+                  : '<button type="button" id="btn-toggle-tambayan-mute" style="padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:' + (state.tambayanMuted ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.25)') + ';color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">' + (state.tambayanMuted ? '🔇 Unmute Mic' : '🎙️ Mic Live') + '</button>' +
+                    '<button type="button" id="btn-leave-tambayan" style="padding:8px 12px;border-radius:999px;border:none;background:#ef4444;color:#fff;font-weight:900;font-size:11.5px;cursor:pointer;">👋 Leave</button>') +
+              '</div>' +
+            '</div>' +
+            (speakers.length > 0
+              ? '<div style="display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;">' + speakersHtml + '</div>'
+              : '') +
+          '</div>'
+        );
+      }
+
       function renderChatTab() {
         var me = state.currentUser;
         var activeId = state.activeChatUserId || 'group_global';
@@ -1464,7 +1850,7 @@
         var searchQ = (state.chatSearch || '').toLowerCase();
 
         var threadMessages = state.messages.filter(function (m) {
-          if (!m.text || m.text.indexOf('__CALL_') === 0) return false;
+          if (!m.text || m.text.indexOf('__CALL_') === 0 || m.text.indexOf('__TAMBAYAN_') === 0) return false;
           if (isGroup) {
             return m.receiver_id === 'group_global';
           }
@@ -1549,10 +1935,10 @@
             '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:12px;">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
                 '<span style="font-size:12px;font-weight:900;color:#67e8f9;">📁 CHATS & MEMBER DIRECTORY (' + filteredMembers.length + ')</span>' +
-                '<button data-select-chat="group_global" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(34,211,238,0.4);background:' + (isGroup ? 'linear-gradient(90deg,#00E5FF,#3b82f6)' : 'rgba(34,211,238,0.12)') + ';color:' + (isGroup ? '#060412' : '#67e8f9') + ';font-size:11px;font-weight:800;cursor:pointer;">🌐 Global Group Chat</button>' +
+                '<button data-select-chat="group_global" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(34,211,238,0.4);background:' + (isGroup ? 'linear-gradient(90deg,#00E5FF,#3b82f6)' : 'rgba(34,211,238,0.12)') + ';color:' + (isGroup ? '#060412' : '#67e8f9') + ';font-size:11px;font-weight:800;cursor:pointer;">🌐 Global Group + Tambayan</button>' +
               '</div>' +
               '<input id="inp-chat-search" type="text" value="' + escapeHtml(state.chatSearch) + '" placeholder="Search member to message or call..." style="width:100%;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#fff;font-size:13px;outline:none;margin-bottom:8px;" />' +
-              '<div style="max-height:155px;overflow-y:auto;">' +
+              '<div style="max-height:145px;overflow-y:auto;">' +
                 (folderItemsHtml || '<div class="gc-muted-text" style="font-size:12px;color:#94a3b8;padding:6px;">No matching members found.</div>') +
               '</div>' +
             '</div>' +
@@ -1571,8 +1957,10 @@
                   : '') +
               '</div>' +
 
-              '<div id="gc-chat-scroll" style="padding:14px;min-height:260px;max-height:420px;overflow-y:auto;">' +
-                (messagesHtml || '<div class="gc-muted-text" style="text-align:center;padding:40px 16px;color:#94a3b8;font-size:13px;">Start the conversation! Send a message, photo, or video.</div>') +
+              (isGroup ? renderTambayanCard() : '') +
+
+              '<div id="gc-chat-scroll" style="padding:14px;min-height:240px;max-height:400px;overflow-y:auto;">' +
+                (messagesHtml || '<div class="gc-muted-text" style="text-align:center;padding:36px 16px;color:#94a3b8;font-size:13px;">Start the conversation! Send a message, photo, or video.</div>') +
               '</div>' +
 
               (state.chatMediaUrl
@@ -1596,36 +1984,50 @@
       function renderMarketTab() {
         var me = state.currentUser;
         var admin = isSuperAdmin(me);
+        var stFilter = state.marketStatusFilter || 'all';
 
-        var cardsHtml = state.products.map(function (item) {
+        var filteredProducts = state.products.filter(function (item) {
+          if (stFilter === 'all') return true;
+          var meta = parseProductMeta(item);
+          return (meta.status || 'Available') === stFilter;
+        });
+
+        var cardsHtml = filteredProducts.map(function (item) {
           var canDelete = admin || (me && item.seller_id === me.id);
-          var photos = getProductPhotos(item);
+          var meta = parseProductMeta(item);
+          var photos = meta.images || [];
           var coverPhoto = photos[0] || '';
-          var cleanDesc = getProductCleanDesc(item);
           var sellerUser = state.users.find(function (u) { return u.id === item.seller_id; });
           var sellerLabel = (sellerUser && sellerUser.name) || item.seller_name || 'Seller';
+          var ratingInfo = getSellerRatingSummary(item.seller_id);
 
           return (
             '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(255,255,255,0.1);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;">' +
               '<div data-view-prod="' + escapeHtml(item.id) + '" style="position:relative;cursor:pointer;background:#050311;">' +
                 (coverPhoto
-                  ? '<img src="' + escapeHtml(coverPhoto) + '" alt="' + escapeHtml(item.title) + '" style="width:100%;height:auto;display:block;object-fit:contain;" />'
+                  ? '<img src="' + escapeHtml(coverPhoto) + '" alt="' + escapeHtml(item.title) + '" style="width:100%;height:auto;display:block;object-fit:contain;opacity:' + (meta.status === 'SOLD' ? '0.62' : '1') + ';" />'
                   : '<div style="height:130px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.04);font-size:34px;">🛍️</div>') +
+                '<div style="position:absolute;top:8px;left:8px;">' + getStatusBadgeHtml(meta.status) + '</div>' +
                 (photos.length > 1
-                  ? '<span style="position:absolute;bottom:8px;right:8px;padding:3px 9px;border-radius:999px;background:rgba(6,4,18,0.85);border:1px solid rgba(34,211,238,0.45);color:#67e8f9;font-size:10.5px;font-weight:800;">📷 ' + photos.length + ' Photos</span>'
+                  ? '<span style="position:absolute;bottom:8px;right:8px;padding:3px 9px;border-radius:999px;background:rgba(6,4,18,0.85);border:1px solid rgba(34,211,238,0.45);color:#67e8f9;font-size:10.5px;font-weight:800;">📷 ' + photos.length + '</span>'
                   : '') +
               '</div>' +
               '<div style="padding:12px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
                 '<div data-view-prod="' + escapeHtml(item.id) + '" style="cursor:pointer;">' +
                   '<div style="font-size:14px;font-weight:900;color:#38bdf8;">' + escapeHtml(item.price || 'Contact Seller') + '</div>' +
                   '<div style="font-size:13.5px;font-weight:800;margin-top:2px;">' + escapeHtml(item.title) + '</div>' +
-                  '<div class="gc-muted-text" style="font-size:11px;color:#67e8f9;margin-top:2px;">👤 ' + escapeHtml(sellerLabel) + '</div>' +
+                  '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;">' +
+                    '<span class="gc-muted-text" style="font-size:11px;color:#67e8f9;">👤 ' + escapeHtml(sellerLabel) + '</span>' +
+                    (ratingInfo.count > 0
+                      ? '<span style="font-size:10.5px;font-weight:800;color:#fbbf24;">⭐ ' + ratingInfo.avg + ' (' + ratingInfo.count + ')</span>'
+                      : '<span class="gc-muted-text" style="font-size:10px;color:#94a3b8;">New Seller</span>') +
+                  '</div>' +
                   (item.location ? '<div class="gc-muted-text" style="font-size:11px;color:#94a3b8;margin-top:2px;">📍 ' + escapeHtml(item.location) + '</div>' : '') +
-                  (cleanDesc ? '<div class="gc-muted-text" style="font-size:11.5px;color:#cbd5e1;margin-top:5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' + escapeHtml(cleanDesc) + '</div>' : '') +
+                  (meta.desc ? '<div class="gc-muted-text" style="font-size:11.5px;color:#cbd5e1;margin-top:5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' + escapeHtml(meta.desc) + '</div>' : '') +
                 '</div>' +
                 '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">' +
-                  '<button data-view-prod="' + escapeHtml(item.id) + '" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.14);color:#67e8f9;font-weight:800;font-size:11.5px;cursor:pointer;">👁️ View Details</button>' +
-                  '<button data-msg-seller="' + escapeHtml(item.seller_id) + '" style="flex:1;padding:8px 10px;border-radius:10px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:800;font-size:11.5px;cursor:pointer;">💬 Message</button>' +
+                  '<button data-view-prod="' + escapeHtml(item.id) + '" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.14);color:#67e8f9;font-weight:800;font-size:11.5px;cursor:pointer;">👁️ Details & Rate</button>' +
+                  '<button data-msg-seller="' + escapeHtml(item.seller_id) + '" style="flex:1;padding:8px 10px;border-radius:10px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:800;font-size:11.5px;cursor:pointer;">💬 Chat</button>' +
                   (canDelete ? '<button data-del-prod="' + escapeHtml(item.id) + '" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.16);color:#fda4af;font-size:11px;cursor:pointer;">🗑️</button>' : '') +
                 '</div>' +
               '</div>' +
@@ -1643,17 +2045,31 @@
           );
         }).join('');
 
+        var filterTabs = [
+          { id: 'all', label: 'All Items (' + state.products.length + ')' },
+          { id: 'Available', label: '✅ Available' },
+          { id: 'Reserved', label: '⏳ Reserved' },
+          { id: 'SOLD', label: '🏷️ SOLD' }
+        ];
+
+        var filterPillsHtml = filterTabs.map(function (ft) {
+          var active = stFilter === ft.id;
+          return '<button data-market-filter="' + ft.id + '" style="padding:6px 12px;border-radius:999px;border:1px solid ' + (active ? '#22d3ee' : 'rgba(255,255,255,0.14)') + ';background:' + (active ? 'linear-gradient(90deg,#00E5FF,#3b82f6)' : 'rgba(255,255,255,0.05)') + ';color:' + (active ? '#060412' : '#cbd5e1') + ';font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">' + ft.label + '</button>';
+        }).join('');
+
         return (
           '<div>' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">' +
               '<div>' +
                 '<div style="font-size:18px;font-weight:900;">🛍️ Community Marketplace</div>' +
-                '<div class="gc-muted-text" style="font-size:12px;color:#94a3b8;">Upload multiple product photos & tap any item to view full details</div>' +
+                '<div class="gc-muted-text" style="font-size:12px;color:#94a3b8;">Multi-photo gallery, Available/Reserved/SOLD tags & 5-Star Seller Reviews</div>' +
               '</div>' +
               '<button id="btn-toggle-sell-form" style="padding:10px 16px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#9D4EDD);color:#fff;font-weight:900;font-size:12.5px;cursor:pointer;">' +
                 (state.sellModalOpen ? '✕ Close Form' : '+ Sell Item') +
               '</button>' +
             '</div>' +
+
+            '<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:8px;">' + filterPillsHtml + '</div>' +
 
             (state.sellModalOpen
               ? '<div class="gc-card-surface" style="background:rgba(19,14,48,0.95);border:1px solid rgba(34,211,238,0.3);border-radius:20px;padding:16px;margin-bottom:16px;">' +
@@ -1662,7 +2078,14 @@
                     '<input id="inp-sell-title" type="text" value="' + escapeHtml(state.sellTitle) + '" placeholder="Item Title (e.g. Christmas Ham)" style="width:100%;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;" />' +
                     '<input id="inp-sell-price" type="text" value="' + escapeHtml(state.sellPrice) + '" placeholder="Price (e.g. ₱450 / $15)" style="width:100%;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;" />' +
                   '</div>' +
-                  '<input id="inp-sell-location" type="text" value="' + escapeHtml(state.sellLocation) + '" placeholder="Location (e.g. Quezon City, Metro Manila)" style="width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;margin-bottom:10px;" />' +
+                  '<div class="gc-sell-row">' +
+                    '<input id="inp-sell-location" type="text" value="' + escapeHtml(state.sellLocation) + '" placeholder="Location (e.g. Quezon City, Metro Manila)" style="width:100%;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;" />' +
+                    '<select id="sel-sell-status" style="width:100%;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:#1b1544;color:#fff;font-size:13px;">' +
+                      '<option value="Available"' + (state.sellStatus === 'Available' ? ' selected' : '') + '>✅ Status: Available</option>' +
+                      '<option value="Reserved"' + (state.sellStatus === 'Reserved' ? ' selected' : '') + '>⏳ Status: Reserved</option>' +
+                      '<option value="SOLD"' + (state.sellStatus === 'SOLD' ? ' selected' : '') + '>🏷️ Status: SOLD</option>' +
+                    '</select>' +
+                  '</div>' +
                   '<textarea id="inp-sell-desc" rows="3" placeholder="Complete product details, specifications, sizes, stock, delivery details..." style="width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;margin-bottom:10px;">' + escapeHtml(state.sellDescription) + '</textarea>' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">' +
                     '<div>' +
@@ -1678,7 +2101,7 @@
               : '') +
 
             '<div class="gc-market-grid">' +
-              (cardsHtml || '<div class="gc-card-surface" style="grid-column:1/-1;text-align:center;padding:32px;border-radius:20px;color:#94a3b8;">No marketplace items listed yet.</div>') +
+              (cardsHtml || '<div class="gc-card-surface" style="grid-column:1/-1;text-align:center;padding:32px;border-radius:20px;color:#94a3b8;">No marketplace items in this filter yet.</div>') +
             '</div>' +
           '</div>'
         );
@@ -1690,15 +2113,17 @@
         var item = state.products.find(function (p) { return p.id === prodId; });
         if (!item) return '';
 
-        var photos = getProductPhotos(item);
+        var meta = parseProductMeta(item);
+        var photos = meta.images || [];
         var idx = Math.max(0, Math.min(state.activeProductPhotoIdx || 0, Math.max(0, photos.length - 1)));
         var activePhoto = photos[idx] || '';
-        var cleanDesc = getProductCleanDesc(item);
         var sellerUser = state.users.find(function (u) { return u.id === item.seller_id; });
         var sellerMeta = getUserExtraMeta(sellerUser);
         var sellerName = (sellerUser && sellerUser.name) || item.seller_name || 'Global Connect Seller';
         var sellerUsername = (sellerUser && sellerUser.username) ? '@' + sellerUser.username : '';
         var isMine = state.currentUser && item.seller_id === state.currentUser.id;
+        var canManageStatus = isMine || isSuperAdmin(state.currentUser);
+        var ratingSummary = getSellerRatingSummary(item.seller_id);
 
         var thumbsHtml = photos.length > 1
           ? '<div style="display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;">' +
@@ -1709,25 +2134,61 @@
             '</div>'
           : '';
 
+        var statusControlsHtml = canManageStatus
+          ? '<div class="gc-sub-surface" style="margin-top:12px;padding:11px 14px;border-radius:14px;background:rgba(34,211,238,0.08);border:1px solid rgba(34,211,238,0.28);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+              '<span style="font-size:11.5px;font-weight:800;color:#67e8f9;">🏷️ Update Item Status:</span>' +
+              '<div style="display:flex;gap:6px;">' +
+                ['Available', 'Reserved', 'SOLD'].map(function (st) {
+                  var active = meta.status === st;
+                  return '<button type="button" data-set-prod-status="' + st + '" data-prod-id="' + escapeHtml(item.id) + '" style="padding:6px 11px;border-radius:999px;border:1px solid ' + (active ? '#22d3ee' : 'rgba(255,255,255,0.18)') + ';background:' + (active ? '#22d3ee' : 'rgba(255,255,255,0.06)') + ';color:' + (active ? '#060412' : '#fff') + ';font-size:11px;font-weight:800;cursor:pointer;">' + st + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>'
+          : '';
+
+        var starPickerHtml = [1, 2, 3, 4, 5].map(function (s) {
+          var filled = s <= (state.reviewRating || 5);
+          return '<button type="button" data-pick-star="' + s + '" style="border:none;background:transparent;font-size:22px;cursor:pointer;filter:' + (filled ? 'none' : 'grayscale(100%) opacity(0.4)') + ';">⭐</button>';
+        }).join('');
+
+        var reviewsListHtml = ratingSummary.reviews.map(function (rev) {
+          var starsStr = '';
+          for (var i = 0; i < (rev.stars || 5); i++) starsStr += '⭐';
+          return (
+            '<div style="padding:9px 11px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);margin-top:8px;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                '<span style="font-size:12px;font-weight:800;color:#67e8f9;">' + escapeHtml(rev.buyer_name || 'Buyer') + '</span>' +
+                '<span style="font-size:11px;">' + starsStr + '</span>' +
+              '</div>' +
+              (rev.text ? '<div style="font-size:12px;margin-top:3px;line-height:1.4;">' + escapeHtml(rev.text) + '</div>' : '') +
+              '<div class="gc-muted-text" style="font-size:9.5px;color:#94a3b8;margin-top:3px;">Item: ' + escapeHtml(rev.productTitle || item.title) + ' · ' + formatTime(rev.created_at) + '</div>' +
+            '</div>'
+          );
+        }).join('');
+
         return (
           '<div id="gc-prod-modal-backdrop" style="position:fixed;inset:0;z-index:990;background:rgba(5,3,18,0.88);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;">' +
             '<div class="gc-card-surface" style="width:100%;max-width:620px;max-height:90vh;overflow-y:auto;background:#130e30;border:1px solid rgba(34,211,238,0.35);border-radius:24px;padding:18px;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.85);">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">' +
-                '<div style="font-size:15px;font-weight:900;color:#67e8f9;">🛍️ Product Details' + (photos.length > 1 ? ' (' + (idx + 1) + ' of ' + photos.length + ' photos)' : '') + '</div>' +
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<span style="font-size:15px;font-weight:900;color:#67e8f9;">🛍️ Product Details</span>' +
+                  getStatusBadgeHtml(meta.status) +
+                '</div>' +
                 '<button id="btn-close-prod-modal" style="width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fff;font-size:15px;font-weight:900;cursor:pointer;">✕</button>' +
               '</div>' +
 
               (activePhoto
                 ? '<div style="position:relative;border-radius:18px;overflow:hidden;background:#050311;border:1px solid rgba(255,255,255,0.12);">' +
-                    '<img src="' + escapeHtml(activePhoto) + '" style="width:100%;max-height:420px;height:auto;display:block;object-fit:contain;margin:0 auto;" />' +
+                    '<img src="' + escapeHtml(activePhoto) + '" style="width:100%;max-height:400px;height:auto;display:block;object-fit:contain;margin:0 auto;" />' +
                     (photos.length > 1
                       ? '<button id="btn-prod-prev-photo" style="position:absolute;top:50%;left:10px;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:none;background:rgba(6,4,18,0.8);color:#fff;font-size:16px;font-weight:900;cursor:pointer;">‹</button>' +
                         '<button id="btn-prod-next-photo" style="position:absolute;top:50%;right:10px;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:none;background:rgba(6,4,18,0.8);color:#fff;font-size:16px;font-weight:900;cursor:pointer;">›</button>'
                       : '') +
                   '</div>'
-                : '<div style="height:160px;border-radius:18px;background:rgba(255,255,255,0.04);display:flex;align-items:center;justify-content:center;font-size:44px;">🛍️</div>') +
+                : '<div style="height:140px;border-radius:18px;background:rgba(255,255,255,0.04);display:flex;align-items:center;justify-content:center;font-size:44px;">🛍️</div>') +
 
               thumbsHtml +
+              statusControlsHtml +
 
               '<div style="margin-top:14px;">' +
                 '<div style="font-size:21px;font-weight:900;color:#38bdf8;">' + escapeHtml(item.price || 'Contact Seller') + '</div>' +
@@ -1740,7 +2201,7 @@
 
               '<div class="gc-sub-surface" style="margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);">' +
                 '<div style="font-size:11.5px;font-weight:800;color:#67e8f9;margin-bottom:4px;">PRODUCT DESCRIPTION</div>' +
-                '<div style="font-size:13.5px;line-height:1.55;white-space:pre-wrap;">' + escapeHtml(cleanDesc || 'No additional description provided by the seller.') + '</div>' +
+                '<div style="font-size:13.5px;line-height:1.55;white-space:pre-wrap;">' + escapeHtml(meta.desc || 'No additional description provided by the seller.') + '</div>' +
               '</div>' +
 
               '<div class="gc-sub-surface" style="margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(34,211,238,0.2);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
@@ -1749,15 +2210,31 @@
                     ? '<img src="' + escapeHtml(sellerMeta.avatar_url) + '" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #22d3ee;flex-shrink:0;" />'
                     : '<div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#060412;flex-shrink:0;">' + escapeHtml(sellerName.slice(0, 2).toUpperCase()) + '</div>') +
                   '<div style="min-width:0;">' +
-                    '<div style="font-size:11px;font-weight:800;color:#94a3b8;">SELLER INFORMATION</div>' +
+                    '<div style="font-size:11px;font-weight:800;color:#94a3b8;">SELLER INFORMATION & RATING</div>' +
                     '<div style="font-size:14px;font-weight:900;">' + escapeHtml(sellerName) + ' <span style="font-size:11.5px;color:#67e8f9;font-weight:700;">' + escapeHtml(sellerUsername) + '</span></div>' +
-                    (sellerMeta.location ? '<div style="font-size:11px;color:#94a3b8;">📍 ' + escapeHtml(sellerMeta.location) + '</div>' : '') +
-                    (sellerMeta.bio ? '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">' + escapeHtml(sellerMeta.bio) + '</div>' : '') +
+                    '<div style="font-size:12px;font-weight:800;color:#fbbf24;margin-top:2px;">' +
+                      (ratingSummary.count > 0 ? '⭐ ' + ratingSummary.avg + ' / 5.0 (' + ratingSummary.count + ' Buyer Reviews)' : '⭐ No ratings yet — be the first to review!') +
+                    '</div>' +
+                    (sellerMeta.location ? '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">📍 ' + escapeHtml(sellerMeta.location) + '</div>' : '') +
                   '</div>' +
                 '</div>' +
                 (!isMine && item.seller_id
                   ? '<button data-msg-seller="' + escapeHtml(item.seller_id) + '" style="padding:10px 18px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:900;font-size:12.5px;cursor:pointer;">💬 Message Seller</button>'
                   : '<span style="font-size:11.5px;font-weight:800;color:#4ade80;">Your Listing</span>') +
+              '</div>' +
+
+              '<div class="gc-sub-surface" style="margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(251,191,36,0.28);">' +
+                '<div style="font-size:12px;font-weight:900;color:#fbbf24;margin-bottom:6px;">⭐ SELLER RATINGS & BUYER REVIEWS (' + ratingSummary.count + ')</div>' +
+                (!isMine
+                  ? '<div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);">' +
+                      '<div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;">' + starPickerHtml + '</div>' +
+                      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                        '<input id="inp-seller-review" type="text" value="' + escapeHtml(state.reviewText) + '" placeholder="Share your transaction experience with ' + escapeHtml(sellerName) + '..." style="flex:1;min-width:180px;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:12.5px;outline:none;" />' +
+                        '<button type="button" id="btn-submit-seller-review" data-prod-id="' + escapeHtml(item.id) + '" style="padding:9px 14px;border-radius:12px;border:none;background:linear-gradient(90deg,#fbbf24,#f59e0b);color:#060412;font-weight:900;font-size:12px;cursor:pointer;">Post Review</button>' +
+                      '</div>' +
+                    '</div>'
+                  : '') +
+                (reviewsListHtml || '<div class="gc-muted-text" style="font-size:11.5px;color:#94a3b8;">No reviews posted for this seller yet.</div>') +
               '</div>' +
             '</div>' +
           '</div>'
@@ -1769,6 +2246,7 @@
         var listHtml = state.users.map(function (u) {
           var isMe = me && u.id === me.id;
           var meta = getUserExtraMeta(u);
+          var ratingInfo = getSellerRatingSummary(u.id);
           return (
             '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
               '<div style="display:flex;align-items:center;gap:11px;min-width:0;">' +
@@ -1778,7 +2256,9 @@
                       escapeHtml((u.name || 'U').slice(0, 2).toUpperCase()) +
                     '</div>') +
                 '<div style="min-width:0;">' +
-                  '<div style="font-size:14px;font-weight:800;">' + escapeHtml(u.name) + (isMe ? ' (You)' : '') + '</div>' +
+                  '<div style="font-size:14px;font-weight:800;">' + escapeHtml(u.name) + (isMe ? ' (You)' : '') +
+                    (ratingInfo.count > 0 ? ' <span style="font-size:11px;color:#fbbf24;">⭐ ' + ratingInfo.avg + '</span>' : '') +
+                  '</div>' +
                   '<div class="gc-muted-text" style="font-size:11.5px;color:#94a3b8;">@' + escapeHtml(u.username || 'member') + (meta.location ? ' · 📍 ' + escapeHtml(meta.location) : '') + '</div>' +
                   (meta.bio ? '<div class="gc-muted-text" style="font-size:11.5px;color:#cbd5e1;margin-top:3px;">' + escapeHtml(meta.bio) + '</div>' : '') +
                 '</div>' +
@@ -1967,7 +2447,7 @@
               '<span style="font-size:17px;">👥</span><span>People</span>' +
             '</button>' +
             '<button onclick="window.gcNav(\'group_chat\')" style="background:none;border:none;color:' + (t === 'chat' && state.activeChatUserId === 'group_global' ? '#00E5FF' : '#94a3b8') + ';display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:800;cursor:pointer;">' +
-              '<span style="font-size:17px;">🌐</span><span>Group Chat</span>' +
+              '<span style="font-size:17px;">🎧</span><span>Group/Audio</span>' +
             '</button>' +
           '</nav>'
         );
@@ -2173,9 +2653,33 @@
         var btnLogout = document.getElementById('btn-logout');
         if (btnLogout) {
           btnLogout.onclick = function () {
+            if (state.inTambayan) leaveAudioTambayan();
             localStorage.removeItem('gc_saved_user_id');
             state.currentUser = null;
             state.tab = 'feed';
+            render();
+          };
+        }
+
+        // Drop-in Audio Tambayan bindings
+        var btnJoinTambayan = document.getElementById('btn-join-tambayan');
+        if (btnJoinTambayan) btnJoinTambayan.onclick = joinAudioTambayan;
+
+        var btnLeaveTambayan = document.getElementById('btn-leave-tambayan');
+        if (btnLeaveTambayan) btnLeaveTambayan.onclick = leaveAudioTambayan;
+
+        var btnToggleTambayanMute = document.getElementById('btn-toggle-tambayan-mute');
+        if (btnToggleTambayanMute) {
+          btnToggleTambayanMute.onclick = function () {
+            if (!state.tambayanLocalStream) {
+              showToast('Mic not enabled on this browser.', true);
+              return;
+            }
+            state.tambayanMuted = !state.tambayanMuted;
+            state.tambayanLocalStream.getAudioTracks().forEach(function (t) {
+              t.enabled = !state.tambayanMuted;
+            });
+            broadcastTambayanPing();
             render();
           };
         }
@@ -2490,6 +2994,14 @@
           };
         }
 
+        // Marketplace bindings
+        document.querySelectorAll('[data-market-filter]').forEach(function (btn) {
+          btn.onclick = function () {
+            state.marketStatusFilter = btn.getAttribute('data-market-filter');
+            render();
+          };
+        });
+
         var btnToggleSellForm = document.getElementById('btn-toggle-sell-form');
         if (btnToggleSellForm) {
           btnToggleSellForm.onclick = function () {
@@ -2504,6 +3016,8 @@
         if (inpSellPrice) inpSellPrice.oninput = function (e) { state.sellPrice = e.target.value; };
         var inpSellLocation = document.getElementById('inp-sell-location');
         if (inpSellLocation) inpSellLocation.oninput = function (e) { state.sellLocation = e.target.value; };
+        var selSellStatus = document.getElementById('sel-sell-status');
+        if (selSellStatus) selSellStatus.onchange = function (e) { state.sellStatus = e.target.value; };
         var inpSellDesc = document.getElementById('inp-sell-desc');
         if (inpSellDesc) inpSellDesc.oninput = function (e) { state.sellDescription = e.target.value; };
 
@@ -2545,9 +3059,7 @@
             var imgs = state.sellImages || [];
             var coverImg = imgs[0] || '';
             var rawDesc = (state.sellDescription || '').trim();
-            var encodedDesc = imgs.length > 1
-              ? rawDesc + '\n||GC_IMGS||' + JSON.stringify(imgs)
-              : rawDesc;
+            var encodedDesc = serializeProductMeta(rawDesc, state.sellStatus || 'Available', imgs, []);
 
             var item = {
               id: 'prod_' + Date.now(),
@@ -2576,6 +3088,7 @@
                 state.sellModalOpen = false;
                 state.sellTitle = '';
                 state.sellPrice = '';
+                state.sellStatus = 'Available';
                 state.sellLocation = '';
                 state.sellDescription = '';
                 state.sellImages = [];
@@ -2590,6 +3103,8 @@
           el.onclick = function () {
             state.activeProductModal = el.getAttribute('data-view-prod');
             state.activeProductPhotoIdx = 0;
+            state.reviewRating = 5;
+            state.reviewText = '';
             render();
           };
         });
@@ -2623,7 +3138,7 @@
         if (btnProdPrevPhoto) {
           btnProdPrevPhoto.onclick = function () {
             var item = state.products.find(function (p) { return p.id === state.activeProductModal; });
-            var photos = getProductPhotos(item);
+            var photos = parseProductMeta(item).images;
             if (!photos.length) return;
             state.activeProductPhotoIdx = ((state.activeProductPhotoIdx || 0) - 1 + photos.length) % photos.length;
             render();
@@ -2634,10 +3149,35 @@
         if (btnProdNextPhoto) {
           btnProdNextPhoto.onclick = function () {
             var item = state.products.find(function (p) { return p.id === state.activeProductModal; });
-            var photos = getProductPhotos(item);
+            var photos = parseProductMeta(item).images;
             if (!photos.length) return;
             state.activeProductPhotoIdx = ((state.activeProductPhotoIdx || 0) + 1) % photos.length;
             render();
+          };
+        }
+
+        document.querySelectorAll('[data-set-prod-status]').forEach(function (btn) {
+          btn.onclick = function () {
+            updateProductStatus(btn.getAttribute('data-prod-id'), btn.getAttribute('data-set-prod-status'));
+          };
+        });
+
+        document.querySelectorAll('[data-pick-star]').forEach(function (btn) {
+          btn.onclick = function () {
+            state.reviewRating = parseInt(btn.getAttribute('data-pick-star'), 10) || 5;
+            render();
+          };
+        });
+
+        var inpSellerReview = document.getElementById('inp-seller-review');
+        if (inpSellerReview) inpSellerReview.oninput = function (e) { state.reviewText = e.target.value; };
+
+        var btnSubmitSellerReview = document.getElementById('btn-submit-seller-review');
+        if (btnSubmitSellerReview) {
+          btnSubmitSellerReview.onclick = function () {
+            var pid = btnSubmitSellerReview.getAttribute('data-prod-id');
+            var inp = document.getElementById('inp-seller-review');
+            submitSellerReview(pid, state.reviewRating || 5, inp ? inp.value : state.reviewText);
           };
         }
 
@@ -2668,6 +3208,7 @@
           };
         });
 
+        // Profile & Settings bindings
         var inpProfName = document.getElementById('inp-prof-name');
         if (inpProfName) inpProfName.oninput = function (e) { state.profileName = e.target.value; };
         var inpProfUser = document.getElementById('inp-prof-username');
