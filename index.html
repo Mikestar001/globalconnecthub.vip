@@ -461,13 +461,15 @@
       function sendChatMessage(text, receiverId, mediaUrl, mediaType) {
         if (!state.currentUser) return Promise.resolve();
         var toId = receiverId || state.activeChatUserId || 'group_global';
+        var encodedText = text || '';
+        if (mediaUrl) {
+          encodedText = (encodedText ? encodedText + '\n' : '') + '||GC_MEDIA||' + (mediaType || 'image') + '|' + mediaUrl;
+        }
         var msgObj = {
           id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           sender_id: state.currentUser.id,
           receiver_id: toId,
-          text: text || '',
-          media_type: mediaType || null,
-          media_url: mediaUrl || null,
+          text: encodedText,
           read: false
         };
         return sbPost('gc_direct_messages', msgObj).then(function (rows) {
@@ -1186,18 +1188,28 @@
               var isMine = msg.sender_id === me.id;
               var canDelMsg = isMine || meIsAdmin;
               var senderObj = findUser(msg.sender_id);
+              var dispText = msg.text || '';
+              var dispMediaUrl = msg.media_url || '';
+              var dispMediaType = msg.media_type || '';
+              if (!dispMediaUrl && dispText.indexOf('||GC_MEDIA||') !== -1) {
+                var mParts = dispText.split('||GC_MEDIA||');
+                dispText = mParts[0].replace(/📷\s*Photo$|🎥\s*Video$/i, '').trim();
+                var mMeta = (mParts[1] || '').split('|');
+                dispMediaType = mMeta[0] || 'image';
+                dispMediaUrl = mMeta.slice(1).join('|').trim();
+              }
               html +=
                 '<div style="display:flex;flex-direction:column;align-items:' + (isMine ? 'flex-end' : 'flex-start') + ';">' +
                   '<div style="max-width:82%;padding:9px 12px;border-radius:16px;background:' + (isMine ? 'linear-gradient(135deg,#0891b2,#4f46e5)' : 'rgba(255,255,255,0.08)') + ';color:#fff;font-size:13px;">' +
                     (!isMine ? '<div style="font-size:10px;font-weight:700;color:#67e8f9;margin-bottom:3px;">' + escapeHtml(senderObj ? senderObj.name : 'Member') + '</div>' : '') +
-                    (msg.media_url
+                    (dispMediaUrl
                       ? '<div style="margin-bottom:6px;border-radius:10px;overflow:hidden;background:#060412;">' +
-                          (msg.media_type === 'video'
-                            ? '<video src="' + escapeHtml(msg.media_url) + '" controls style="width:100%;height:auto;display:block;"></video>'
-                            : '<img src="' + escapeHtml(msg.media_url) + '" style="width:100%;height:auto;object-fit:contain;display:block;border-radius:10px;" />') +
+                          (dispMediaType === 'video'
+                            ? '<video src="' + escapeHtml(dispMediaUrl) + '" controls style="width:100%;height:auto;display:block;"></video>'
+                            : '<img src="' + escapeHtml(dispMediaUrl) + '" style="width:100%;height:auto;object-fit:contain;display:block;border-radius:10px;" />') +
                         '</div>'
                       : '') +
-                    (msg.text ? '<div style="white-space:pre-wrap;word-break:break-word;">' + escapeHtml(msg.text) + '</div>' : '') +
+                    (dispText ? '<div style="white-space:pre-wrap;word-break:break-word;">' + escapeHtml(dispText) + '</div>' : '') +
                     '<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px;font-size:9.5px;opacity:0.75;">' +
                       '<span>' + formatTime(msg.created_at) + '</span>' +
                       (canDelMsg ? '<button class="btn-del-msg" data-id="' + escapeHtml(msg.id) + '" style="background:none;border:none;color:#fda4af;cursor:pointer;font-size:11px;">🗑️</button>' : '') +
