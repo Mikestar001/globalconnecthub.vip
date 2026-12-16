@@ -316,6 +316,7 @@
         postDraft: '',
         postMedia: null,
         postUploading: false,
+        postSubmitting: false,
         commentDrafts: {},
         replyDrafts: {},
         activeReplyTarget: null,
@@ -378,7 +379,7 @@
             state.toast = '';
             render();
           }
-        }, 3200);
+        }, 3400);
       }
 
       function escapeHtml(str) {
@@ -537,15 +538,17 @@
           reader.onload = function (ev) {
             var img = new Image();
             img.onload = function () {
+              var targetDim = maxDim || 800;
+              var q = quality || 0.72;
               var w = img.width;
               var h = img.height;
-              if (w > maxDim || h > maxDim) {
+              if (w > targetDim || h > targetDim) {
                 if (w > h) {
-                  h = Math.round((h * maxDim) / w);
-                  w = maxDim;
+                  h = Math.round((h * targetDim) / w);
+                  w = targetDim;
                 } else {
-                  w = Math.round((w * maxDim) / h);
-                  h = maxDim;
+                  w = Math.round((w * targetDim) / h);
+                  h = targetDim;
                 }
               }
               var canvas = document.createElement('canvas');
@@ -553,17 +556,31 @@
               canvas.height = h;
               var ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, w, h);
+
+              var dataUrl = canvas.toDataURL('image/jpeg', q);
+              if (dataUrl.length > 260000) {
+                var scale = 0.65;
+                canvas.width = Math.max(320, Math.round(w * scale));
+                canvas.height = Math.max(320, Math.round(h * scale));
+                ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                dataUrl = canvas.toDataURL('image/jpeg', 0.56);
+              }
+
               canvas.toBlob(function (blob) {
                 resolve({
                   blob: blob || file,
-                  dataUrl: canvas.toDataURL('image/jpeg', quality || 0.78)
+                  dataUrl: dataUrl
                 });
-              }, 'image/jpeg', quality || 0.78);
+              }, 'image/jpeg', q);
             };
             img.onerror = function () {
               resolve({ blob: file, dataUrl: ev.target.result });
             };
             img.src = ev.target.result;
+          };
+          reader.onerror = function () {
+            resolve({ blob: file, dataUrl: '' });
           };
           reader.readAsDataURL(file);
         });
@@ -573,10 +590,11 @@
         var isImage = (file.type || '').indexOf('image/') === 0 || kindHint === 'image';
         var isAudio = (file.type || '').indexOf('audio/') === 0 || kindHint === 'audio';
         var prepPromise = isImage
-          ? compressImageFile(file, 960, 0.8)
+          ? compressImageFile(file, 820, 0.74)
           : new Promise(function (resolve) {
               var r = new FileReader();
               r.onload = function (e) { resolve({ blob: file, dataUrl: e.target.result }); };
+              r.onerror = function () { resolve({ blob: file, dataUrl: '' }); };
               r.readAsDataURL(file);
             });
 
@@ -588,7 +606,7 @@
             headers: {
               'apikey': SUPABASE_KEY,
               'Authorization': 'Bearer ' + SUPABASE_KEY,
-              'Content-Type': file.type || (isImage ? 'image/jpeg' : (isAudio ? 'audio/webm' : 'video/mp4')),
+              'Content-Type': isImage ? 'image/jpeg' : (file.type || (isAudio ? 'audio/webm' : 'video/mp4')),
               'x-upsert': 'true'
             },
             body: prepped.blob
@@ -650,7 +668,7 @@
             meta = Object.assign(meta, parsed);
           } catch (e) {}
         }
-        if (post && post.image_url && !meta.media) {
+        if (post && post.image_url && (!meta.media || !meta.media.url)) {
           meta.media = { type: 'image', url: post.image_url };
         }
         return { text: text, meta: meta };
@@ -823,23 +841,34 @@
       }
 
       function createNewPost() {
-        if (!state.currentUser) return;
-        var text = (state.postDraft || '').trim();
-        if (!text && !state.postMedia) {
+        if (!state.currentUser || state.postSubmitting) return;
+        if (state.postUploading) {
+          showToast('Please wait a moment while your photo finishes uploading...');
+          return;
+        }
+        var liveInput = document.getElementById('inp-post-text');
+        var text = ((liveInput ? liveInput.value : state.postDraft) || '').trim();
+        var media = state.postMedia && state.postMedia.url ? state.postMedia : null;
+        if (!text && !media) {
           showToast('Write something or attach a photo/video first.');
           return;
         }
+
+        state.postSubmitting = true;
         var meta = {
           reactions: {},
           comments: [],
-          media: state.postMedia || null
+          media: media
         };
         var serialized = text + '\n' + META_TAG + JSON.stringify(meta);
+        var postId = 'p_' + Date.now();
+        var imageUrl = (media && media.type === 'image') ? media.url : '';
         var postObj = {
-          id: 'p_' + Date.now(),
+          id: postId,
           user_id: state.currentUser.id,
           user_name: state.currentUser.name || 'Member',
           content: serialized,
+          image_url: imageUrl,
           created_at: new Date().toISOString()
         };
 
@@ -849,14 +878,37 @@
         render();
 
         sbPost('gc_posts', postObj).then(function (res) {
-          if (res.error) {
-            sbPost('gc_posts', {
-              id: postObj.id,
-              user_id: postObj.user_id,
-              text: serialized
-            });
+          if (!res.error) {
+            state.postSubmitting = false;
+            showToast('✅ Posted to Global Discover!');
+            return;
           }
-          showToast('Posted to Global Discover!');
+          var fallback1 = {
+            id: postId,
+            user_id: postObj.user_id,
+            content: serialized,
+            created_at: postObj.created_at
+          };
+          return sbPost('gc_posts', fallback1).then(function (res2) {
+            if (!res2.error) {
+              state.postSubmitting = false;
+              showToast('✅ Posted to Global Discover!');
+              return;
+            }
+            return sbPost('gc_posts', {
+              id: postId,
+              user_id: postObj.user_id,
+              text: serialized,
+              image_url: imageUrl
+            }).then(function (res3) {
+              state.postSubmitting = false;
+              if (!res3.error) {
+                showToast('✅ Posted to Global Discover!');
+              } else {
+                showToast('⚠️ Saved locally (DB notice: ' + (res3.error || 'check table') + ')');
+              }
+            });
+          });
         });
       }
 
@@ -956,6 +1008,10 @@
 
       function publishMarketProduct() {
         if (!state.currentUser) return;
+        if (state.marketUploading) {
+          showToast('Please wait while product photos finish uploading...');
+          return;
+        }
         var d = state.marketDraft;
         if (!d.title.trim() || !d.price.trim()) {
           showToast('Please enter Product Title and Price.');
@@ -990,10 +1046,11 @@
               user_id: prod.user_id,
               title: prod.title,
               price: prod.price,
-              description: prod.description
+              description: prod.description,
+              image_url: prod.image_url
             });
           }
-          showToast('Listing published to Marketplace!');
+          showToast('✅ Listing published to Marketplace!');
         });
       }
 
@@ -1623,9 +1680,11 @@
                   '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
                     '<label class="gc-chip-btn" style="cursor:pointer;">📷 Photo<input id="inp-post-photo" type="file" accept="image/*" style="display:none;" /></label>' +
                     '<label class="gc-chip-btn" style="cursor:pointer;">🎥 Video<input id="inp-post-video" type="file" accept="video/*" style="display:none;" /></label>' +
-                    (state.postUploading ? '<span style="font-size:11.5px;color:#38bdf8;">Uploading...</span>' : '') +
+                    (state.postUploading ? '<span style="font-size:11.5px;color:#38bdf8;font-weight:700;">⏳ Preparing photo...</span>' : '') +
                   '</div>' +
-                  '<button id="btn-create-post" type="button" class="gc-primary-btn">✨ Post Update</button>' +
+                  '<button id="btn-create-post" type="button" class="gc-primary-btn"' + (state.postUploading ? ' disabled style="opacity:0.6;cursor:wait;"' : '') + '>' +
+                    (state.postUploading ? '⏳ Uploading...' : '✨ Post Update') +
+                  '</button>' +
                 '</div>' +
               '</div>' +
               (postsHtml || '<div class="gc-card" style="padding:24px;text-align:center;"><p class="gc-muted-text" style="color:#94a3b8;">No posts yet. Be the first to share an update!</p></div>') +
@@ -2422,8 +2481,12 @@
           state.postUploading = true;
           render();
           uploadMediaFile(f, 'image').then(function (url) {
-            state.postMedia = { type: 'image', url: url };
             state.postUploading = false;
+            if (url) {
+              state.postMedia = { type: 'image', url: url };
+            } else {
+              showToast('Could not read photo file. Please try another image.');
+            }
             render();
           });
         };
@@ -2435,8 +2498,12 @@
           state.postUploading = true;
           render();
           uploadMediaFile(f, 'video').then(function (url) {
-            state.postMedia = { type: 'video', url: url };
             state.postUploading = false;
+            if (url) {
+              state.postMedia = { type: 'video', url: url };
+            } else {
+              showToast('Could not read video file.');
+            }
             render();
           });
         };
@@ -2576,7 +2643,7 @@
           state.marketUploading = true;
           render();
           Promise.all(files.map(function (f) { return uploadMediaFile(f, 'image'); })).then(function (urls) {
-            state.marketDraft.photos = (state.marketDraft.photos || []).concat(urls);
+            state.marketDraft.photos = (state.marketDraft.photos || []).concat(urls.filter(Boolean));
             state.marketUploading = false;
             render();
           });
@@ -2670,7 +2737,7 @@
           var isVid = (f.type || '').indexOf('video/') === 0;
           showToast('Uploading attachment...');
           uploadMediaFile(f, isVid ? 'video' : 'image').then(function (url) {
-            sendChatMessage(state.activeChatPeerId, '', { type: isVid ? 'video' : 'image', url: url });
+            if (url) sendChatMessage(state.activeChatPeerId, '', { type: isVid ? 'video' : 'image', url: url });
           });
         };
 
@@ -2747,7 +2814,7 @@
           if (!f) return;
           showToast('Uploading profile photo...');
           uploadMediaFile(f, 'image').then(function (url) {
-            if (state.settingsForm) state.settingsForm.avatar = url;
+            if (state.settingsForm && url) state.settingsForm.avatar = url;
             render();
           });
         };
@@ -2836,7 +2903,9 @@
             (posts[0] ? (posts[0].content || posts[0].text || '').length : 0);
 
           state.users = users;
-          state.posts = posts;
+          if (!state.postSubmitting) {
+            state.posts = posts;
+          }
           state.products = products;
           state.messages = messages;
           state.loading = false;
