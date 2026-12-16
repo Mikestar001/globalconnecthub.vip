@@ -1649,6 +1649,46 @@
         savePostMeta(postId, info.text, info.meta);
       }
 
+      function deletePostComment(postId, commentId) {
+        if (!state.currentUser) return;
+        var post = state.posts.find(function (p) { return p.id === postId; });
+        if (!post) return;
+        var info = getPostMeta(post);
+        var targetComment = (info.meta.comments || []).find(function (c) { return c.id === commentId; });
+        if (!targetComment) return;
+        var canDelete = isSuperAdmin(state.currentUser) ||
+                        post.user_id === state.currentUser.id ||
+                        targetComment.user_id === state.currentUser.id;
+        if (!canDelete) return;
+        info.meta.comments = (info.meta.comments || []).filter(function (c) { return c.id !== commentId; });
+        if (state.activeReplyTarget && state.activeReplyTarget.commentId === commentId) {
+          state.activeReplyTarget = null;
+        }
+        savePostMeta(postId, info.text, info.meta).then(function () {
+          showToast('Comment deleted.');
+        });
+      }
+
+      function deleteCommentReply(postId, commentId, replyId) {
+        if (!state.currentUser) return;
+        var post = state.posts.find(function (p) { return p.id === postId; });
+        if (!post) return;
+        var info = getPostMeta(post);
+        var admin = isSuperAdmin(state.currentUser);
+        info.meta.comments = (info.meta.comments || []).map(function (c) {
+          if (c.id !== commentId) return c;
+          var filteredReplies = (Array.isArray(c.replies) ? c.replies : []).filter(function (r) {
+            if (r.id !== replyId) return true;
+            var canDelete = admin || post.user_id === state.currentUser.id || r.user_id === state.currentUser.id;
+            return !canDelete;
+          });
+          return Object.assign({}, c, { replies: filteredReplies });
+        });
+        savePostMeta(postId, info.text, info.meta).then(function () {
+          showToast('Reply deleted.');
+        });
+      }
+
       function buildNotificationsList() {
         var me = state.currentUser;
         if (!me) return [];
@@ -1915,11 +1955,17 @@
               state.activeReplyTarget.commentId === c.id;
 
             var repliesHtml = replies.map(function (r) {
+              var canDelReply = admin || (me && (p.user_id === me.id || r.user_id === me.id));
               return (
                 '<div class="gc-sub-surface" style="margin-top:6px;margin-left:18px;padding:7px 10px;border-radius:11px;background:rgba(34,211,238,0.06);border-left:2px solid #22d3ee;">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
                     '<span style="font-size:11px;font-weight:800;color:#38bdf8;">↳ ' + escapeHtml(r.user_name || 'Member') + '</span>' +
-                    '<span class="gc-muted-text" style="font-size:9.5px;color:#94a3b8;">' + formatTime(r.created_at) + '</span>' +
+                    '<div style="display:flex;align-items:center;gap:6px;">' +
+                      '<span class="gc-muted-text" style="font-size:9.5px;color:#94a3b8;">' + formatTime(r.created_at) + '</span>' +
+                      (canDelReply
+                        ? '<button type="button" data-del-reply-post="' + escapeHtml(p.id) + '" data-del-reply-comment="' + escapeHtml(c.id) + '" data-del-reply-id="' + escapeHtml(r.id) + '" title="Delete Reply" style="border:none;background:transparent;color:#fda4af;font-size:10.5px;cursor:pointer;padding:0;">🗑️</button>'
+                        : '') +
+                    '</div>' +
                   '</div>' +
                   '<div style="font-size:12px;margin-top:2px;line-height:1.4;">' + escapeHtml(r.text) + '</div>' +
                 '</div>'
@@ -1933,12 +1979,19 @@
                 '</div>'
               : '';
 
+            var canDelComment = admin || (me && (p.user_id === me.id || c.user_id === me.id));
+
             return (
               '<div style="margin-top:7px;">' +
                 '<div class="gc-sub-surface" style="padding:8px 11px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
                     '<span style="font-size:11.5px;font-weight:800;color:#67e8f9;">' + escapeHtml(c.user_name || 'Member') + '</span>' +
-                    '<span class="gc-muted-text" style="font-size:9.5px;color:#94a3b8;">' + formatTime(c.created_at) + '</span>' +
+                    '<div style="display:flex;align-items:center;gap:6px;">' +
+                      '<span class="gc-muted-text" style="font-size:9.5px;color:#94a3b8;">' + formatTime(c.created_at) + '</span>' +
+                      (canDelComment
+                        ? '<button type="button" data-del-comment-post="' + escapeHtml(p.id) + '" data-del-comment-id="' + escapeHtml(c.id) + '" title="Delete Comment" style="border:none;background:transparent;color:#fda4af;font-size:11px;cursor:pointer;padding:0;">🗑️</button>'
+                        : '') +
+                    '</div>' +
                   '</div>' +
                   '<div style="font-size:12.5px;margin-top:2px;line-height:1.4;">' + escapeHtml(c.text) + '</div>' +
                   '<div style="margin-top:4px;display:flex;align-items:center;gap:10px;">' +
@@ -3198,6 +3251,23 @@
             var pid = btn.getAttribute('data-reply-post');
             var inp = document.querySelector('[data-reply-input="' + cid + '"]');
             addCommentReply(pid, cid, inp ? inp.value : state.replyDrafts[cid]);
+          };
+        });
+
+        document.querySelectorAll('[data-del-comment-id]').forEach(function (btn) {
+          btn.onclick = function () {
+            var pid = btn.getAttribute('data-del-comment-post');
+            var cid = btn.getAttribute('data-del-comment-id');
+            deletePostComment(pid, cid);
+          };
+        });
+
+        document.querySelectorAll('[data-del-reply-id]').forEach(function (btn) {
+          btn.onclick = function () {
+            var pid = btn.getAttribute('data-del-reply-post');
+            var cid = btn.getAttribute('data-del-reply-comment');
+            var rid = btn.getAttribute('data-del-reply-id');
+            deleteCommentReply(pid, cid, rid);
           };
         });
 
