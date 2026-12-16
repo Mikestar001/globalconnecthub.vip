@@ -296,6 +296,8 @@
         lastSeenNotifAt: localStorage.getItem('gc_last_seen_notif_at') || '',
         notifFilter: 'all',
         commentDrafts: {},
+        replyDrafts: {},
+        activeReplyTarget: null,
         chatSearch: '',
         chatFolderOpen: true,
         profileName: '',
@@ -1047,9 +1049,33 @@
           user_id: state.currentUser.id,
           user_name: state.currentUser.name || 'Member',
           text: commentText.trim(),
-          created_at: new Date().toISOString()
+          created_at: new Date().toISOString(),
+          replies: []
         });
         state.commentDrafts[postId] = '';
+        savePostMeta(postId, info.text, info.meta);
+      }
+
+      function addCommentReply(postId, commentId, replyText) {
+        if (!state.currentUser || !replyText || !replyText.trim()) return;
+        var post = state.posts.find(function (p) { return p.id === postId; });
+        if (!post) return;
+        var info = getPostMeta(post);
+        var updatedComments = (info.meta.comments || []).map(function (c) {
+          if (c.id !== commentId) return c;
+          var list = Array.isArray(c.replies) ? c.replies.slice() : [];
+          list.push({
+            id: 'r_' + Date.now(),
+            user_id: state.currentUser.id,
+            user_name: state.currentUser.name || 'Member',
+            text: replyText.trim(),
+            created_at: new Date().toISOString()
+          });
+          return Object.assign({}, c, { replies: list });
+        });
+        info.meta.comments = updatedComments;
+        state.replyDrafts[commentId] = '';
+        state.activeReplyTarget = null;
         savePostMeta(postId, info.text, info.meta);
       }
 
@@ -1111,16 +1137,48 @@
               });
             });
             (info.meta.comments || []).forEach(function (c) {
-              if (c.user_id === me.id) return;
-              list.push({
-                id: 'n_com_' + c.id,
-                kind: 'comment',
-                icon: '💬',
-                title: (c.user_name || 'Member') + ' commented on your post',
-                body: c.text,
-                created_at: c.created_at || p.created_at || new Date().toISOString(),
-                targetTab: 'feed'
+              if (c.user_id !== me.id) {
+                list.push({
+                  id: 'n_com_' + c.id,
+                  kind: 'comment',
+                  icon: '💬',
+                  title: (c.user_name || 'Member') + ' commented on your post',
+                  body: c.text,
+                  created_at: c.created_at || p.created_at || new Date().toISOString(),
+                  targetTab: 'feed'
+                });
+              }
+              (c.replies || []).forEach(function (r) {
+                if (r.user_id === me.id) return;
+                if (c.user_id === me.id || p.user_id === me.id) {
+                  list.push({
+                    id: 'n_rep_' + r.id,
+                    kind: 'comment',
+                    icon: '↳',
+                    title: (r.user_name || 'Member') + (c.user_id === me.id ? ' replied to your comment' : ' replied on your post'),
+                    body: r.text,
+                    created_at: r.created_at || p.created_at || new Date().toISOString(),
+                    targetTab: 'feed'
+                  });
+                }
               });
+            });
+          } else {
+            (info.meta.comments || []).forEach(function (c) {
+              if (c.user_id === me.id) {
+                (c.replies || []).forEach(function (r) {
+                  if (r.user_id === me.id) return;
+                  list.push({
+                    id: 'n_rep_' + r.id,
+                    kind: 'comment',
+                    icon: '↳',
+                    title: (r.user_name || 'Member') + ' replied to your comment',
+                    body: r.text,
+                    created_at: r.created_at || p.created_at || new Date().toISOString(),
+                    targetTab: 'feed'
+                  });
+                });
+              }
             });
           }
         });
@@ -1228,6 +1286,9 @@
           var myReaction = me ? reactions[me.id] : null;
           var totalReactions = Object.keys(reactions).length;
           var comments = info.meta.comments || [];
+          var totalCommentsAndReplies = comments.reduce(function (acc, c) {
+            return acc + 1 + (Array.isArray(c.replies) ? c.replies.length : 0);
+          }, 0);
 
           var mediaHtml = '';
           if (p.media_url) {
@@ -1250,10 +1311,46 @@
           }).join('');
 
           var commentsListHtml = comments.map(function (c) {
+            var replies = Array.isArray(c.replies) ? c.replies : [];
+            var isReplying = state.activeReplyTarget &&
+              state.activeReplyTarget.postId === p.id &&
+              state.activeReplyTarget.commentId === c.id;
+
+            var repliesHtml = replies.map(function (r) {
+              return (
+                '<div class="gc-sub-surface" style="margin-top:6px;margin-left:18px;padding:7px 10px;border-radius:11px;background:rgba(34,211,238,0.06);border-left:2px solid #22d3ee;">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                    '<span style="font-size:11px;font-weight:800;color:#38bdf8;">↳ ' + escapeHtml(r.user_name || 'Member') + '</span>' +
+                    '<span class="gc-muted-text" style="font-size:9.5px;color:#94a3b8;">' + formatTime(r.created_at) + '</span>' +
+                  '</div>' +
+                  '<div style="font-size:12px;margin-top:2px;line-height:1.4;">' + escapeHtml(r.text) + '</div>' +
+                '</div>'
+              );
+            }).join('');
+
+            var replyComposerHtml = isReplying
+              ? '<div style="display:flex;gap:6px;margin-top:7px;margin-left:18px;">' +
+                  '<input data-reply-input="' + escapeHtml(c.id) + '" data-reply-post="' + escapeHtml(p.id) + '" type="text" value="' + escapeHtml(state.replyDrafts[c.id] || '') + '" placeholder="Reply to ' + escapeHtml(c.user_name || 'Member') + '..." style="flex:1;min-width:0;padding:7px 11px;border-radius:999px;border:1px solid rgba(34,211,238,0.4);background:rgba(255,255,255,0.06);color:#fff;font-size:12px;outline:none;" />' +
+                  '<button data-reply-send="' + escapeHtml(c.id) + '" data-reply-post="' + escapeHtml(p.id) + '" style="padding:6px 12px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:800;font-size:11.5px;cursor:pointer;">Reply</button>' +
+                '</div>'
+              : '';
+
             return (
-              '<div class="gc-sub-surface" style="padding:8px 11px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);margin-top:6px;">' +
-                '<div style="font-size:11.5px;font-weight:800;color:#67e8f9;">' + escapeHtml(c.user_name || 'Member') + '</div>' +
-                '<div style="font-size:12.5px;margin-top:2px;line-height:1.4;">' + escapeHtml(c.text) + '</div>' +
+              '<div style="margin-top:7px;">' +
+                '<div class="gc-sub-surface" style="padding:8px 11px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                    '<span style="font-size:11.5px;font-weight:800;color:#67e8f9;">' + escapeHtml(c.user_name || 'Member') + '</span>' +
+                    '<span class="gc-muted-text" style="font-size:9.5px;color:#94a3b8;">' + formatTime(c.created_at) + '</span>' +
+                  '</div>' +
+                  '<div style="font-size:12.5px;margin-top:2px;line-height:1.4;">' + escapeHtml(c.text) + '</div>' +
+                  '<div style="margin-top:4px;display:flex;align-items:center;gap:10px;">' +
+                    '<button type="button" data-toggle-reply-post="' + escapeHtml(p.id) + '" data-toggle-reply-comment="' + escapeHtml(c.id) + '" style="border:none;background:transparent;color:#38bdf8;font-size:11px;font-weight:800;cursor:pointer;padding:0;">' +
+                      (isReplying ? '✕ Cancel' : '↳ Reply' + (replies.length > 0 ? ' (' + replies.length + ')' : '')) +
+                    '</button>' +
+                  '</div>' +
+                '</div>' +
+                repliesHtml +
+                replyComposerHtml +
               '</div>'
             );
           }).join('');
@@ -1280,7 +1377,7 @@
               '<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">' +
                 '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">' + emojiButtonsHtml + '</div>' +
                 '<div class="gc-muted-text" style="font-size:11.5px;color:#94a3b8;font-weight:700;">' +
-                  (totalReactions > 0 ? totalReactions + ' Reactions · ' : '') + comments.length + ' Comments' +
+                  (totalReactions > 0 ? totalReactions + ' Reactions · ' : '') + totalCommentsAndReplies + ' Comments' +
                 '</div>' +
               '</div>' +
 
@@ -1918,6 +2015,7 @@
           focusSnapshot = {
             id: activeEl.id || '',
             commentPostId: activeEl.getAttribute('data-comment-input') || '',
+            replyCommentId: activeEl.getAttribute('data-reply-input') || '',
             value: activeEl.value,
             start: typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : activeEl.value.length,
             end: typeof activeEl.selectionEnd === 'number' ? activeEl.selectionEnd : activeEl.value.length
@@ -1971,6 +2069,8 @@
             restoredEl = document.getElementById(focusSnapshot.id);
           } else if (focusSnapshot.commentPostId) {
             restoredEl = document.querySelector('[data-comment-input="' + focusSnapshot.commentPostId + '"]');
+          } else if (focusSnapshot.replyCommentId) {
+            restoredEl = document.querySelector('[data-reply-input="' + focusSnapshot.replyCommentId + '"]');
           }
           if (restoredEl) {
             restoredEl.value = focusSnapshot.value;
@@ -2209,6 +2309,48 @@
             var pid = btn.getAttribute('data-comment-send');
             var inp = document.querySelector('[data-comment-input="' + pid + '"]');
             addPostComment(pid, inp ? inp.value : state.commentDrafts[pid]);
+          };
+        });
+
+        document.querySelectorAll('[data-toggle-reply-comment]').forEach(function (btn) {
+          btn.onclick = function () {
+            var pid = btn.getAttribute('data-toggle-reply-post');
+            var cid = btn.getAttribute('data-toggle-reply-comment');
+            if (state.activeReplyTarget &&
+                state.activeReplyTarget.postId === pid &&
+                state.activeReplyTarget.commentId === cid) {
+              state.activeReplyTarget = null;
+            } else {
+              state.activeReplyTarget = { postId: pid, commentId: cid };
+            }
+            render();
+            if (state.activeReplyTarget) {
+              var rInp = document.querySelector('[data-reply-input="' + cid + '"]');
+              if (rInp) rInp.focus();
+            }
+          };
+        });
+
+        document.querySelectorAll('[data-reply-input]').forEach(function (inp) {
+          inp.oninput = function (e) {
+            state.replyDrafts[inp.getAttribute('data-reply-input')] = e.target.value;
+          };
+          inp.onkeydown = function (e) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              var cid = inp.getAttribute('data-reply-input');
+              var pid = inp.getAttribute('data-reply-post');
+              addCommentReply(pid, cid, inp.value);
+            }
+          };
+        });
+
+        document.querySelectorAll('[data-reply-send]').forEach(function (btn) {
+          btn.onclick = function () {
+            var cid = btn.getAttribute('data-reply-send');
+            var pid = btn.getAttribute('data-reply-post');
+            var inp = document.querySelector('[data-reply-input="' + cid + '"]');
+            addCommentReply(pid, cid, inp ? inp.value : state.replyDrafts[cid]);
           };
         });
 
