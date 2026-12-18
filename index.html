@@ -245,7 +245,6 @@
       var DEFAULT_SUPABASE_KEY = 'sb_publishable_UMX6yKcEhwmocSSpWc80mg_bk67cx8h';
       var STORAGE_BUCKET = 'globalconnect-media';
 
-      // Capture ?ref=username referral parameter from invite link
       var urlRefParam = '';
       try {
         var sp = new URLSearchParams(window.location.search);
@@ -283,7 +282,6 @@
         pendingIceCandidates: [],
         isMuted: false,
         isCamOff: false,
-        // Drop-in Audio Tambayan state
         inTambayan: false,
         tambayanMuted: false,
         tambayanLocalStream: null,
@@ -291,7 +289,6 @@
         tambayanRemoteStreams: {},
         tambayanIceQueue: {},
         tambayanHeartbeatTimer: null,
-        // Voice Note Recorder state
         isRecordingVoice: false,
         voiceRecordSeconds: 0,
         voiceRecordTimer: null,
@@ -318,6 +315,7 @@
         marketStatusFilter: 'all',
         activeProductModal: null,
         activeProductPhotoIdx: 0,
+        activeMemberProfileId: null,
         reviewRating: 5,
         reviewText: '',
         lastSeenNotifAt: localStorage.getItem('gc_last_seen_notif_at') || '',
@@ -362,13 +360,11 @@
         return uname === 'admin' || uname === 'globalconnect' || name === 'global connect' || user.role === 'admin';
       }
 
-      // ===== PROFILE BADGES & REFERRAL SYSTEM =====
       function getUserReferralCount(user) {
         if (!user) return 0;
         var uname = (user.username || '').toLowerCase();
         var uid = user.id;
         var count = 0;
-        // Count users whose bio/meta or local referral map records this referrer
         state.users.forEach(function (u) {
           if (u.id === uid) return;
           var meta = getUserExtraMeta(u);
@@ -376,7 +372,6 @@
             count++;
           }
         });
-        // Also check global referral ping messages in gc_direct_messages
         var seenRefIds = {};
         state.messages.forEach(function (m) {
           if (m.text && m.text.indexOf('__REF_JOIN__:') === 0) {
@@ -673,7 +668,6 @@
         });
       }
 
-      // ===== HOLD-TO-RECORD VOICE MESSAGES (WALKIE-TALKIE / VOICE NOTE) =====
       function startVoiceNoteRecording() {
         if (state.isRecordingVoice || !state.currentUser) return;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
@@ -797,7 +791,6 @@
         } catch (e) {}
       }
 
-      // ===== MARKETPLACE METADATA (MULTI-PHOTO, STATUS TAG, 5-STAR SELLER REVIEWS) =====
       function parseProductMeta(item) {
         if (!item) return { desc: '', status: 'Available', images: [], reviews: [] };
         var raw = item.description || '';
@@ -975,7 +968,7 @@
         });
       }
 
-      // ===== DROP-IN AUDIO TAMBAYAN (CLUBHOUSE-STYLE LIVE VOICE ROOM) =====
+      // ===== DROP-IN AUDIO TAMBAYAN =====
       function getActiveTambayanSpeakers() {
         var now = Date.now();
         var activeMap = {};
@@ -1030,16 +1023,42 @@
         aud.play().catch(function () {});
       }
 
+      function getWebRtcConfig() {
+        return {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' },
+            {
+              urls: 'turn:global.relay.metered.ca:80',
+              username: 'e8dd65c92f6c536d25a9c9f1',
+              credential: 'x/6+K1kM7v7q8rZ+'
+            },
+            {
+              urls: 'turn:global.relay.metered.ca:80?transport=tcp',
+              username: 'e8dd65c92f6c536d25a9c9f1',
+              credential: 'x/6+K1kM7v7q8rZ+'
+            },
+            {
+              urls: 'turn:global.relay.metered.ca:443',
+              username: 'e8dd65c92f6c536d25a9c9f1',
+              credential: 'x/6+K1kM7v7q8rZ+'
+            },
+            {
+              urls: 'turns:global.relay.metered.ca:443?transport=tcp',
+              username: 'e8dd65c92f6c536d25a9c9f1',
+              credential: 'x/6+K1kM7v7q8rZ+'
+            }
+          ],
+          iceCandidatePoolSize: 6
+        };
+      }
+
       function createTambayanPeerConn(peerId, shouldOffer) {
         if (state.tambayanPeers[peerId]) {
           try { state.tambayanPeers[peerId].close(); } catch (e) {}
         }
-        var pc = new RTCPeerConnection({
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' }
-          ]
-        });
+        var pc = new RTCPeerConnection(getWebRtcConfig());
         state.tambayanPeers[peerId] = pc;
 
         if (state.tambayanLocalStream) {
@@ -1206,7 +1225,7 @@
         } catch (e) {}
       }
 
-      // ===== 1-ON-1 DIRECT VOICE / VIDEO CALLS =====
+      // ===== 1-ON-1 DIRECT VOICE / VIDEO CALLS (MOBILE <-> DESKTOP & MOBILE <-> MOBILE) =====
       function stopRingtone() {
         if (state.ringTimer) {
           clearInterval(state.ringTimer);
@@ -1235,55 +1254,8 @@
       }
 
       function setupPeerConnection(peerId, callId, isVideo) {
-        var pc = new RTCPeerConnection({
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' },
-            { urls: 'stun:stun.relay.metered.ca:80' },
-            {
-              urls: 'turn:global.relay.metered.ca:80',
-              username: 'e8dd65b92f6dde431f6985e5',
-              credential: 'x534a91a4b6789'
-            },
-            {
-              urls: 'turn:global.relay.metered.ca:443',
-              username: 'e8dd65b92f6dde431f6985e5',
-              credential: 'x534a91a4b6789'
-            },
-            {
-              urls: 'turn:global.relay.metered.ca:443?transport=tcp',
-              username: 'e8dd65b92f6dde431f6985e5',
-              credential: 'x534a91a4b6789'
-            }
-          ],
-          iceCandidatePoolSize: 10
-        });
+        var pc = new RTCPeerConnection(getWebRtcConfig());
         state.peerConn = pc;
-
-        pc.onconnectionstatechange = function () {
-          if (!state.callState || state.callState.callId !== callId) return;
-          if (pc.connectionState === 'connected') {
-            stopRingtone();
-            state.callState.status = 'Connected';
-            attachMediaStreams();
-            render();
-          } else if (pc.connectionState === 'failed') {
-            state.callState.status = 'Reconnecting...';
-            render();
-            try { if (pc.restartIce) pc.restartIce(); } catch (e) {}
-          }
-        };
-
-        pc.oniceconnectionstatechange = function () {
-          if (!state.callState || state.callState.callId !== callId) return;
-          if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
-            stopRingtone();
-            state.callState.status = 'Connected';
-            attachMediaStreams();
-            render();
-          }
-        };
 
         pc.onicecandidate = function (ev) {
           if (ev.candidate) {
@@ -1291,6 +1263,18 @@
               '__CALL_ICE__:' + JSON.stringify({ callId: callId, candidate: ev.candidate }),
               peerId
             ).catch(function () {});
+          }
+        };
+
+        pc.onconnectionstatechange = function () {
+          if (!state.callState) return;
+          if (pc.connectionState === 'connected') {
+            stopRingtone();
+            state.callState.status = 'Connected';
+            attachMediaStreams();
+            render();
+          } else if (pc.connectionState === 'failed') {
+            try { pc.restartIce(); } catch (e) {}
           }
         };
 
@@ -1304,34 +1288,33 @@
           attachMediaStreams();
         };
 
-        var mediaConstraints = {
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-          video: isVideo ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } : false
+        var addStreamToPc = function (stream) {
+          state.localStream = stream;
+          stream.getAudioTracks().forEach(function (t) { t.enabled = true; });
+          stream.getTracks().forEach(function (track) {
+            pc.addTrack(track, stream);
+          });
+          attachMediaStreams();
+          return pc;
         };
 
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          return navigator.mediaDevices.getUserMedia(mediaConstraints)
-            .then(function (stream) {
-              state.localStream = stream;
-              stream.getAudioTracks().forEach(function (t) { t.enabled = true; });
-              stream.getTracks().forEach(function (track) {
-                pc.addTrack(track, stream);
-              });
-              attachMediaStreams();
-              return pc;
-            })
+          var videoConstraint = isVideo ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } : false;
+          return navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: videoConstraint
+          })
+            .then(addStreamToPc)
             .catch(function () {
-              // Fallback: if video camera fails on mobile/desktop, retry audio-only
+              // Fallback to audio-only if camera permission is denied or unavailable
               if (isVideo) {
-                return navigator.mediaDevices.getUserMedia({ audio: true, video: false })
-                  .then(function (audStream) {
-                    state.localStream = audStream;
-                    audStream.getTracks().forEach(function (track) {
-                      pc.addTrack(track, audStream);
-                    });
-                    attachMediaStreams();
-                    showToast('Camera unavailable — connected via Voice.', true);
-                    return pc;
+                return navigator.mediaDevices.getUserMedia({
+                  audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+                  video: false
+                })
+                  .then(function (audioStream) {
+                    showToast('Camera unavailable — continuing with voice audio.');
+                    return addStreamToPc(audioStream);
                   })
                   .catch(function () {
                     try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
@@ -1543,8 +1526,12 @@
 
           if (state.messages.length > 0) {
             state.lastMsgId = state.messages[state.messages.length - 1].id;
+            var nowMs = Date.now();
             state.messages.slice(-15).forEach(function (m) {
-              state.handledCallIds[m.id] = true;
+              var msgTs = m.created_at ? new Date(m.created_at).getTime() : 0;
+              if (nowMs - msgTs > 60000) {
+                state.handledCallIds[m.id] = true;
+              }
             });
           }
 
@@ -1564,6 +1551,20 @@
         var prevMsgSnap = JSON.stringify(state.messages.map(function (m) { return m.id; }));
         var prevPostSnap = JSON.stringify(state.posts.map(function (p) { return p.id + ':' + (p.content || '').length; }));
         var prevProdSnap = JSON.stringify(state.products.map(function (pr) { return pr.id + ':' + (pr.description || '').length; }));
+
+        // Dedicated real-time signaling check for incoming calls (mobile <-> desktop & mobile <-> mobile)
+        sbGet('gc_direct_messages?receiver_id=eq.' + encodeURIComponent(state.currentUser.id) + '&text=like.__CALL_*&order=created_at.desc&limit=25')
+          .then(function (callRows) {
+            if (!callRows || !callRows.length) return;
+            var nowMs = Date.now();
+            callRows.slice().reverse().forEach(function (m) {
+              var msgTs = m.created_at ? new Date(m.created_at).getTime() : nowMs;
+              if (nowMs - msgTs < 60000) {
+                handleSignalingMessage(m);
+              }
+            });
+          })
+          .catch(function () {});
 
         sbGet('gc_direct_messages?select=*&order=created_at.asc&limit=180')
           .then(function (rows) {
@@ -1620,7 +1621,7 @@
           .catch(function () {});
       }
 
-      setInterval(pollUpdates, 3000);
+      setInterval(pollUpdates, 1500);
 
       function getPostMeta(post) {
         var raw = (post && post.content) || '';
@@ -2069,10 +2070,12 @@
           return (
             '<article class="gc-card-surface" style="background:rgba(19,14,48,0.9);border:1px solid rgba(255,255,255,0.09);border-radius:20px;padding:15px;margin-bottom:14px;">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-                '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-                  '<div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#9333ea);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;flex-shrink:0;">' +
-                    escapeHtml((p.user_name || 'GC').slice(0, 2).toUpperCase()) +
-                  '</div>' +
+                '<div data-view-profile="' + escapeHtml(p.user_id) + '" title="View Profile & Direct Message" style="display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer;">' +
+                  ((authorUser && getUserExtraMeta(authorUser).avatar_url)
+                    ? '<img src="' + escapeHtml(getUserExtraMeta(authorUser).avatar_url) + '" alt="' + escapeHtml(p.user_name || 'Member') + '" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #22d3ee;flex-shrink:0;" />'
+                    : '<div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#9333ea);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;flex-shrink:0;border:2px solid rgba(34,211,238,0.45);">' +
+                        escapeHtml((p.user_name || 'GC').slice(0, 2).toUpperCase()) +
+                      '</div>') +
                   '<div style="min-width:0;">' +
                     '<div style="font-size:13.5px;font-weight:800;">' + escapeHtml(p.user_name || 'Global Connect Member') + ' <span style="color:#38bdf8;">✔</span></div>' +
                     renderBadgesHtml(authorUser, true) +
@@ -2105,14 +2108,19 @@
 
         var membersStrip = state.users.slice(0, 12).map(function (u) {
           var isMe = me && u.id === me.id;
+          var uMeta = getUserExtraMeta(u);
           return (
-            '<div data-open-chat="' + escapeHtml(u.id) + '" style="min-width:74px;padding:10px 8px;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(34,211,238,0.18);text-align:center;cursor:pointer;">' +
-              '<div style="position:relative;width:42px;height:42px;margin:0 auto 6px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#060412;">' +
-                escapeHtml((u.name || 'U').slice(0, 2).toUpperCase()) +
+            '<div data-view-profile="' + escapeHtml(u.id) + '" style="min-width:74px;padding:10px 8px;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(34,211,238,0.18);text-align:center;cursor:pointer;">' +
+              '<div style="position:relative;width:42px;height:42px;margin:0 auto 6px;">' +
+                (uMeta.avatar_url
+                  ? '<img src="' + escapeHtml(uMeta.avatar_url) + '" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #22d3ee;" />'
+                  : '<div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#060412;">' +
+                      escapeHtml((u.name || 'U').slice(0, 2).toUpperCase()) +
+                    '</div>') +
                 '<span style="position:absolute;bottom:0;right:0;width:10px;height:10px;border-radius:50%;background:#22c55e;border:2px solid #0C0924;"></span>' +
               '</div>' +
               '<div style="font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(isMe ? 'You' : u.name) + '</div>' +
-              '<div style="font-size:9.5px;color:#38bdf8;margin-top:2px;">Chat / Call</div>' +
+              '<div style="font-size:9.5px;color:#38bdf8;margin-top:2px;">Profile / Chat</div>' +
             '</div>'
           );
         }).join('');
@@ -2180,192 +2188,235 @@
         );
       }
 
-      function renderTambayanCard() {
-        var speakers = getActiveTambayanSpeakers();
-        var speakersHtml = speakers.map(function (sp) {
-          var isMe = state.currentUser && sp.userId === state.currentUser.id;
-          return (
-            '<div style="display:flex;flex-direction:column;align-items:center;min-width:66px;padding:8px 6px;border-radius:14px;background:rgba(255,255,255,0.06);border:1px solid ' + (sp.muted ? 'rgba(255,255,255,0.12)' : 'rgba(16,185,129,0.55)') + ';">' +
-              '<div style="position:relative;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#10b981,#0284c7);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;box-shadow:' + (sp.muted ? 'none' : '0 0 0 3px rgba(16,185,129,0.35)') + ';">' +
-                escapeHtml((sp.name || 'M').slice(0, 2).toUpperCase()) +
-                '<span style="position:absolute;bottom:-2px;right:-2px;font-size:11px;background:#0C0924;border-radius:50%;padding:1px;">' + (sp.muted ? '🔇' : '🎙️') + '</span>' +
-              '</div>' +
-              '<div style="font-size:10.5px;font-weight:800;margin-top:5px;max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(isMe ? 'You' : sp.name) + '</div>' +
-            '</div>'
-          );
-        }).join('');
+      function renderMemberProfileModal() {
+        var uid = state.activeMemberProfileId;
+        if (!uid) return '';
+        var user = state.users.find(function (u) { return u.id === uid; });
+        if (!user) return '';
+        var me = state.currentUser;
+        var isMe = me && me.id === user.id;
+        var meta = getUserExtraMeta(user);
+        var ratingInfo = getSellerRatingSummary(user.id);
+        var refCount = getUserReferralCount(user);
+        var postCount = state.posts.filter(function (p) { return p.user_id === user.id; }).length;
+        var prodCount = state.products.filter(function (pr) { return pr.seller_id === user.id; }).length;
+        var initials = (user.name || 'GC').slice(0, 2).toUpperCase();
 
         return (
-          '<div style="padding:12px 14px;border-bottom:1px solid rgba(34,211,238,0.22);background:linear-gradient(90deg,rgba(16,185,129,0.14),rgba(124,58,237,0.16));">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-              '<div>' +
-                '<div style="font-size:13px;font-weight:900;color:#67e8f9;">🎧 Drop-in Audio Tambayan <span style="font-size:10.5px;color:#4ade80;">(' + speakers.length + ' in room)</span></div>' +
-                '<div class="gc-muted-text" style="font-size:11px;color:#cbd5e1;">Live Clubhouse-style voice lounge — hop in anytime to listen or speak!</div>' +
+          '<div id="gc-member-profile-backdrop" style="position:fixed;inset:0;z-index:992;background:rgba(5,3,18,0.86);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:16px;">' +
+            '<div class="gc-card-surface" style="width:100%;max-width:420px;background:#130e30;border:1px solid rgba(34,211,238,0.38);border-radius:26px;padding:22px;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.85);text-align:center;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+                '<span style="font-size:12px;font-weight:900;color:#67e8f9;letter-spacing:0.6px;">👤 MEMBER PROFILE</span>' +
+                '<button id="btn-close-member-profile" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fff;font-size:14px;font-weight:900;cursor:pointer;">✕</button>' +
               '</div>' +
-              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-                (!state.inTambayan
-                  ? '<button type="button" id="btn-join-tambayan" style="padding:8px 14px;border-radius:999px;border:none;background:linear-gradient(90deg,#10b981,#0284c7);color:#fff;font-weight:900;font-size:11.5px;cursor:pointer;">🎧 Join Audio Room</button>'
-                  : '<button type="button" id="btn-toggle-tambayan-mute" style="padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);background:' + (state.tambayanMuted ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.25)') + ';color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">' + (state.tambayanMuted ? '🔇 Unmute Mic' : '🎙️ Mic Live') + '</button>' +
-                    '<button type="button" id="btn-leave-tambayan" style="padding:8px 12px;border-radius:999px;border:none;background:#ef4444;color:#fff;font-weight:900;font-size:11.5px;cursor:pointer;">👋 Leave</button>') +
+
+              '<div style="position:relative;width:86px;height:86px;margin:0 auto 12px;">' +
+                (meta.avatar_url
+                  ? '<img src="' + escapeHtml(meta.avatar_url) + '" alt="' + escapeHtml(user.name) + '" style="width:86px;height:86px;border-radius:50%;object-fit:cover;border:3px solid #22d3ee;box-shadow:0 8px 24px rgba(0,229,255,0.35);" />'
+                  : '<div style="width:86px;height:86px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:28px;color:#060412;border:3px solid rgba(255,255,255,0.22);">' + escapeHtml(initials) + '</div>') +
+                '<span style="position:absolute;bottom:3px;right:3px;width:14px;height:14px;border-radius:50%;background:#22c55e;border:2px solid #130e30;"></span>' +
+              '</div>' +
+
+              '<div style="font-size:20px;font-weight:900;">' + escapeHtml(user.name || 'Global Connect Member') + ' <span style="color:#38bdf8;">✔</span></div>' +
+              '<div class="gc-muted-text" style="font-size:12.5px;color:#67e8f9;margin-top:2px;">@' + escapeHtml(user.username || 'member') + (meta.location ? ' · 📍 ' + escapeHtml(meta.location) : '') + '</div>' +
+
+              '<div style="display:flex;justify-content:center;margin-top:8px;">' + renderBadgesHtml(user, false) + '</div>' +
+
+              (meta.bio
+                ? '<div class="gc-sub-surface" style="margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);font-size:12.5px;line-height:1.45;color:#e2e8f0;">' + escapeHtml(meta.bio) + '</div>'
+                : '') +
+
+              '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;">' +
+                '<div class="gc-sub-surface" style="padding:10px 6px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">' +
+                  '<div style="font-size:16px;font-weight:900;color:#67e8f9;">' + postCount + '</div>' +
+                  '<div class="gc-muted-text" style="font-size:10px;color:#94a3b8;">Posts</div>' +
+                '</div>' +
+                '<div class="gc-sub-surface" style="padding:10px 6px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">' +
+                  '<div style="font-size:16px;font-weight:900;color:#4ade80;">' + prodCount + '</div>' +
+                  '<div class="gc-muted-text" style="font-size:10px;color:#94a3b8;">Listings</div>' +
+                '</div>' +
+                '<div class="gc-sub-surface" style="padding:10px 6px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">' +
+                  '<div style="font-size:16px;font-weight:900;color:#fcd34d;">' + (ratingInfo.count > 0 ? '⭐ ' + ratingInfo.avg : '🤝 ' + refCount) + '</div>' +
+                  '<div class="gc-muted-text" style="font-size:10px;color:#94a3b8;">' + (ratingInfo.count > 0 ? 'Rating' : 'Invited') + '</div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;">' +
+                (!isMe
+                  ? '<button type="button" data-profile-dm="' + escapeHtml(user.id) + '" style="width:100%;padding:12px;border:none;border-radius:14px;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:900;font-size:14px;cursor:pointer;">💬 Direct Message / Chat</button>' +
+                    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                      '<button type="button" data-profile-call="' + escapeHtml(user.id) + '" data-profile-video="0" style="padding:10px;border:none;border-radius:13px;background:#10b981;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">📞 Voice Call</button>' +
+                      '<button type="button" data-profile-call="' + escapeHtml(user.id) + '" data-profile-video="1" style="padding:10px;border:none;border-radius:13px;background:#0284c7;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer;">📹 Video Call</button>' +
+                    '</div>'
+                  : '<button type="button" id="btn-profile-edit-self" style="width:100%;padding:12px;border:none;border-radius:14px;background:linear-gradient(90deg,#00E5FF,#9D4EDD);color:#fff;font-weight:900;font-size:14px;cursor:pointer;">✏️ Edit My Profile</button>') +
               '</div>' +
             '</div>' +
-            (speakers.length > 0
-              ? '<div style="display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;">' + speakersHtml + '</div>'
-              : '') +
           '</div>'
         );
       }
 
       function renderChatTab() {
         var me = state.currentUser;
-        var activeId = state.activeChatUserId || 'group_global';
-        var isGroup = activeId === 'group_global';
-        var activePeer = isGroup ? null : state.users.find(function (u) { return u.id === activeId; });
-        var searchQ = (state.chatSearch || '').toLowerCase();
+        if (!me) return '';
+        var isGroup = state.activeChatUserId === 'group_global';
+        var peer = isGroup ? null : state.users.find(function (u) { return u.id === state.activeChatUserId; });
+        var q = (state.chatSearch || '').toLowerCase();
 
-        var threadMessages = state.messages.filter(function (m) {
-          if (!m.text || m.text.indexOf('__CALL_') === 0 || m.text.indexOf('__TAMBAYAN_') === 0 || m.text.indexOf('__REF_JOIN__') === 0) return false;
-          if (isGroup) {
-            return m.receiver_id === 'group_global';
-          }
-          return (m.sender_id === me.id && m.receiver_id === activeId) ||
-                 (m.sender_id === activeId && m.receiver_id === me.id);
+        var filteredUsers = state.users.filter(function (u) {
+          if (u.id === me.id) return false;
+          if (!q) return true;
+          return (u.name || '').toLowerCase().indexOf(q) !== -1 ||
+                 (u.username || '').toLowerCase().indexOf(q) !== -1;
         });
 
-        var messagesHtml = threadMessages.map(function (m) {
-          var mine = me && m.sender_id === me.id;
+        var sidebarHtml =
+          '<div data-select-chat="group_global" style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;cursor:pointer;margin-bottom:6px;' +
+            (isGroup ? 'background:rgba(34,211,238,0.18);border:1px solid rgba(34,211,238,0.45);' : 'background:rgba(255,255,255,0.03);border:1px solid transparent;') + '">' +
+            '<div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#10b981,#0284c7);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🎧</div>' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Global Group & Audio</div>' +
+              '<div class="gc-muted-text" style="font-size:10.5px;color:#4ade80;">Live Tambayan</div>' +
+            '</div>' +
+          '</div>' +
+          filteredUsers.map(function (u) {
+            var active = state.activeChatUserId === u.id;
+            var uMeta = getUserExtraMeta(u);
+            return (
+              '<div data-select-chat="' + escapeHtml(u.id) + '" style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;cursor:pointer;margin-bottom:6px;' +
+                (active ? 'background:rgba(34,211,238,0.18);border:1px solid rgba(34,211,238,0.45);' : 'background:rgba(255,255,255,0.03);border:1px solid transparent;') + '">' +
+                (uMeta.avatar_url
+                  ? '<img src="' + escapeHtml(uMeta.avatar_url) + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;" />'
+                  : '<div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#060412;flex-shrink:0;">' + escapeHtml((u.name || 'U').slice(0, 2).toUpperCase()) + '</div>') +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(u.name) + '</div>' +
+                  '<div class="gc-muted-text" style="font-size:10.5px;color:#94a3b8;">@' + escapeHtml(u.username || 'member') + '</div>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+
+        var thread = state.messages.filter(function (m) {
+          if (m.text && m.text.indexOf('__') === 0) return false;
+          if (isGroup) return m.receiver_id === 'group_global';
+          return (m.sender_id === me.id && m.receiver_id === state.activeChatUserId) ||
+                 (m.sender_id === state.activeChatUserId && m.receiver_id === me.id);
+        });
+
+        var msgsHtml = thread.map(function (m) {
+          var mine = m.sender_id === me.id;
           var sender = state.users.find(function (u) { return u.id === m.sender_id; });
-          var rawText = m.text || '';
-          var mediaMarker = '||GC_MEDIA||';
-          var mIdx = rawText.indexOf(mediaMarker);
-          var caption = mIdx === -1 ? rawText : rawText.slice(0, mIdx).trim();
-          var parsedMediaUrl = m.media_url || '';
-          var parsedMediaType = m.media_type || 'image';
-
-          if (mIdx !== -1) {
-            var payload = rawText.slice(mIdx + mediaMarker.length);
-            var pipeIdx = payload.indexOf('|');
+          var raw = m.text || '';
+          var bodyText = raw;
+          var mediaHtml = '';
+          var markerIdx = raw.indexOf('||GC_MEDIA||');
+          if (markerIdx !== -1) {
+            bodyText = raw.slice(0, markerIdx);
+            var rest = raw.slice(markerIdx + '||GC_MEDIA||'.length);
+            var pipeIdx = rest.indexOf('|');
             if (pipeIdx !== -1) {
-              parsedMediaType = payload.slice(0, pipeIdx);
-              parsedMediaUrl = payload.slice(pipeIdx + 1);
+              var mType = rest.slice(0, pipeIdx);
+              var mUrl = rest.slice(pipeIdx + 1);
+              if (mType === 'audio') {
+                mediaHtml = '<audio src="' + escapeHtml(mUrl) + '" controls style="width:100%;max-width:240px;margin-top:6px;height:36px;"></audio>';
+              } else if (mType === 'video') {
+                mediaHtml = '<video src="' + escapeHtml(mUrl) + '" controls playsinline style="width:100%;max-width:240px;border-radius:12px;margin-top:6px;display:block;"></video>';
+              } else {
+                mediaHtml = '<img src="' + escapeHtml(mUrl) + '" style="width:100%;max-width:240px;border-radius:12px;margin-top:6px;display:block;object-fit:cover;" />';
+              }
             }
           }
-
-          var attachmentHtml = '';
-          if (parsedMediaUrl) {
-            if (parsedMediaType === 'audio') {
-              attachmentHtml =
-                '<div style="margin-top:6px;padding:6px 8px;border-radius:12px;background:rgba(6,4,18,0.35);">' +
-                  '<audio src="' + escapeHtml(parsedMediaUrl) + '" controls preload="metadata" style="width:220px;max-width:100%;height:34px;display:block;"></audio>' +
-                '</div>';
-            } else if (parsedMediaType === 'video') {
-              attachmentHtml = '<video src="' + escapeHtml(parsedMediaUrl) + '" controls playsinline style="width:100%;height:auto;border-radius:12px;margin-top:6px;display:block;"></video>';
-            } else {
-              attachmentHtml = '<img src="' + escapeHtml(parsedMediaUrl) + '" style="width:100%;height:auto;border-radius:12px;margin-top:6px;display:block;object-fit:contain;" />';
-            }
-          }
-
+          var canDel = mine || isSuperAdmin(me);
           return (
-            '<div style="display:flex;flex-direction:column;align-items:' + (mine ? 'flex-end' : 'flex-start') + ';margin-bottom:10px;">' +
-              (!mine && isGroup
-                ? '<span style="font-size:10.5px;color:#67e8f9;font-weight:700;margin-bottom:3px;margin-left:6px;">' + escapeHtml((sender && sender.name) || 'Member') + '</span>'
-                : '') +
-              '<div style="max-width:82%;padding:10px 14px;border-radius:18px;' +
+            '<div style="display:flex;justify-content:' + (mine ? 'flex-end' : 'flex-start') + ';margin-bottom:10px;">' +
+              '<div style="max-width:80%;padding:10px 13px;border-radius:16px;' +
                 (mine
-                  ? 'background:linear-gradient(135deg,#0284c7,#6d28d9);color:#fff;border-bottom-right-radius:4px;'
-                  : 'background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-bottom-left-radius:4px;') + '">' +
-                (caption ? '<div style="font-size:13.5px;line-height:1.45;word-break:break-word;">' + escapeHtml(caption) + '</div>' : '') +
-                attachmentHtml +
-                '<div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px;font-size:9.5px;opacity:0.75;">' +
+                  ? 'background:linear-gradient(135deg,#0284c7,#6366f1);color:#fff;border-bottom-right-radius:4px;'
+                  : 'background:rgba(255,255,255,0.08);color:#f1f5f9;border-bottom-left-radius:4px;') + '">' +
+                (!mine && isGroup
+                  ? '<div style="font-size:10.5px;font-weight:800;color:#67e8f9;margin-bottom:3px;">' + escapeHtml((sender && sender.name) || 'Member') + '</div>'
+                  : '') +
+                (bodyText ? '<div style="font-size:13px;line-height:1.4;white-space:pre-wrap;word-break:break-word;">' + escapeHtml(bodyText) + '</div>' : '') +
+                mediaHtml +
+                '<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:4px;font-size:9.5px;opacity:0.75;">' +
                   '<span>' + formatTime(m.created_at) + '</span>' +
-                  (mine ? '<button data-del-msg="' + escapeHtml(m.id) + '" style="border:none;background:transparent;color:#fda4af;cursor:pointer;font-size:11px;">🗑️</button>' : '') +
+                  (canDel ? '<button type="button" data-del-msg="' + escapeHtml(m.id) + '" style="border:none;background:transparent;color:#fda4af;cursor:pointer;font-size:10px;padding:0;">🗑️</button>' : '') +
                 '</div>' +
               '</div>' +
             '</div>'
           );
         }).join('');
 
-        var filteredMembers = state.users.filter(function (u) {
-          if (me && u.id === me.id) return false;
-          if (!searchQ) return true;
-          return (u.name || '').toLowerCase().indexOf(searchQ) !== -1 ||
-                 (u.username || '').toLowerCase().indexOf(searchQ) !== -1;
-        });
-
-        var folderItemsHtml = filteredMembers.map(function (u) {
-          var selected = activeId === u.id;
-          return (
-            '<div data-select-chat="' + escapeHtml(u.id) + '" style="display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:14px;cursor:pointer;margin-bottom:5px;' +
-              (selected ? 'background:rgba(34,211,238,0.2);border:1px solid rgba(34,211,238,0.45);' : 'background:rgba(255,255,255,0.03);border:1px solid transparent;') + '">' +
-              '<div style="position:relative;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#9333ea);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#fff;flex-shrink:0;">' +
-                escapeHtml((u.name || 'U').slice(0, 2).toUpperCase()) +
-                '<span style="position:absolute;bottom:0;right:0;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid #0C0924;"></span>' +
+        var tambayanBarHtml = '';
+        if (isGroup) {
+          var speakers = getActiveTambayanSpeakers();
+          tambayanBarHtml =
+            '<div style="padding:10px 14px;border-bottom:1px solid rgba(34,211,238,0.18);background:linear-gradient(90deg,rgba(16,185,129,0.15),rgba(2,132,199,0.15));display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+              '<div>' +
+                '<div style="font-size:12.5px;font-weight:900;color:#67e8f9;">🎧 Drop-in Audio Tambayan (' + speakers.length + ' live)</div>' +
+                '<div class="gc-muted-text" style="font-size:10.5px;color:#cbd5e1;">' +
+                  (speakers.length ? speakers.map(function (s) { return escapeHtml(s.name) + (s.muted ? ' 🔇' : ' 🎙️'); }).join(' · ') : 'Be the first to jump in!') +
+                '</div>' +
               '</div>' +
-              '<div style="min-width:0;flex:1;">' +
-                '<div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(u.name) + '</div>' +
-                '<div class="gc-muted-text" style="font-size:10.5px;color:#94a3b8;">Direct Chat, Voice Note & Call</div>' +
+              '<div style="display:flex;gap:6px;">' +
+                (!state.inTambayan
+                  ? '<button type="button" id="btn-join-tambayan" style="padding:7px 13px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">🎧 Join Audio</button>'
+                  : '<button type="button" id="btn-toggle-tambayan-mute" style="padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.1);color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">' + (state.tambayanMuted ? '🔇 Unmute' : '🎙️ Mute') + '</button>' +
+                    '<button type="button" id="btn-leave-tambayan" style="padding:7px 12px;border-radius:999px;border:none;background:#ef4444;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">Leave</button>') +
               '</div>' +
-            '</div>'
-          );
-        }).join('');
+            '</div>';
+        }
 
         return (
-          '<div style="display:grid;grid-template-columns:1fr;gap:12px;">' +
-            '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:12px;">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">' +
-                '<span style="font-size:12px;font-weight:900;color:#67e8f9;">📁 CHATS & MEMBER DIRECTORY (' + filteredMembers.length + ')</span>' +
-                '<button data-select-chat="group_global" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(34,211,238,0.4);background:' + (isGroup ? 'linear-gradient(90deg,#00E5FF,#3b82f6)' : 'rgba(34,211,238,0.12)') + ';color:' + (isGroup ? '#060412' : '#67e8f9') + ';font-size:11px;font-weight:800;cursor:pointer;">🌐 Global Group + Tambayan</button>' +
-              '</div>' +
-              '<input id="inp-chat-search" type="text" value="' + escapeHtml(state.chatSearch) + '" placeholder="Search member to message or call..." style="width:100%;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#fff;font-size:13px;outline:none;margin-bottom:8px;" />' +
-              '<div style="max-height:145px;overflow-y:auto;">' +
-                (folderItemsHtml || '<div class="gc-muted-text" style="font-size:12px;color:#94a3b8;padding:6px;">No matching members found.</div>') +
-              '</div>' +
+          '<div class="gc-feed-layout" style="grid-template-columns:minmax(0,260px) minmax(0,1fr);">' +
+            '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:12px;max-height:70vh;overflow-y:auto;">' +
+              '<input id="inp-chat-search" type="text" value="' + escapeHtml(state.chatSearch) + '" placeholder="Search members..." style="width:100%;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#fff;font-size:12px;margin-bottom:10px;outline:none;" />' +
+              sidebarHtml +
             '</div>' +
 
-            '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(34,211,238,0.22);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;min-width:0;">' +
-              '<div class="gc-chat-header" style="padding:12px 15px;border-bottom:1px solid rgba(255,255,255,0.09);display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-                '<div style="min-width:0;flex:1;">' +
-                  '<div style="font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(isGroup ? '🌐 Global Group Room' : ((activePeer && activePeer.name) || 'Member')) + '</div>' +
-                  '<div style="font-size:11px;color:#4ade80;">● Real-Time Sync + Voice Notes Active</div>' +
+            '<div class="gc-card-surface" style="background:rgba(19,14,48,0.94);border:1px solid rgba(34,211,238,0.22);border-radius:20px;display:flex;flex-direction:column;height:70vh;min-height:420px;overflow:hidden;">' +
+              '<div class="gc-chat-header" style="padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                '<div style="min-width:0;">' +
+                  '<div style="font-size:14.5px;font-weight:900;">' + (isGroup ? '🌍 Global Group Chat' : escapeHtml((peer && peer.name) || 'Member')) + '</div>' +
+                  '<div class="gc-muted-text" style="font-size:11px;color:#4ade80;">' + (isGroup ? state.users.length + ' members online' : 'Direct Message & Calls') + '</div>' +
                 '</div>' +
                 (!isGroup
                   ? '<div style="display:flex;gap:6px;flex-shrink:0;">' +
-                      '<button id="btn-voice-call" style="padding:7px 12px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">📞 Call</button>' +
-                      '<button id="btn-video-call" style="padding:7px 12px;border-radius:999px;border:none;background:#0284c7;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">📹 Video</button>' +
+                      '<button type="button" id="btn-voice-call" style="padding:7px 12px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">📞 Call</button>' +
+                      '<button type="button" id="btn-video-call" style="padding:7px 12px;border-radius:999px;border:none;background:#0284c7;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">📹 Video</button>' +
                     '</div>'
                   : '') +
               '</div>' +
 
-              (isGroup ? renderTambayanCard() : '') +
+              tambayanBarHtml +
 
-              '<div id="gc-chat-scroll" style="padding:14px;min-height:240px;max-height:400px;overflow-y:auto;">' +
-                (messagesHtml || '<div class="gc-muted-text" style="text-align:center;padding:36px 16px;color:#94a3b8;font-size:13px;">Start the conversation! Type a message, hold 🎤 to send a voice note, or attach a photo/video.</div>') +
+              '<div id="gc-chat-scroll" style="flex:1;overflow-y:auto;padding:14px;">' +
+                (msgsHtml || '<div class="gc-muted-text" style="text-align:center;color:#94a3b8;margin-top:30px;font-size:13px;">No messages yet. Say hi! 👋</div>') +
               '</div>' +
 
               (state.chatMediaUrl
-                ? '<div style="padding:8px 14px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(34,211,238,0.08);">' +
-                    '<span style="font-size:12px;color:#67e8f9;font-weight:700;">📎 Media ready to send</span>' +
-                    '<button id="btn-clear-chat-media" style="padding:4px 10px;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Remove</button>' +
+                ? '<div style="padding:8px 14px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;background:rgba(34,211,238,0.08);">' +
+                    '<span style="font-size:11.5px;color:#67e8f9;font-weight:700;">📎 Attachment ready (' + escapeHtml(state.chatMediaType || 'file') + ')</span>' +
+                    '<button type="button" id="btn-clear-chat-media" style="border:none;background:rgba(239,68,68,0.85);color:#fff;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;cursor:pointer;">✕</button>' +
                   '</div>'
                 : '') +
 
               (state.isRecordingVoice
-                ? '<div style="padding:10px 14px;border-top:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.18);display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-                    '<div style="display:flex;align-items:center;gap:8px;">' +
-                      '<span style="width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;"></span>' +
-                      '<span style="font-size:13px;font-weight:900;color:#fca5a5;">Recording Voice Note... <span id="gc-voice-timer-lbl">' + state.voiceRecordSeconds + 's</span></span>' +
+                ? '<div style="padding:10px 14px;border-top:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.16);display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                    '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:900;color:#fca5a5;">' +
+                      '<span class="gc-rec-pulse" style="width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;"></span>' +
+                      'Recording voice note... <span id="gc-voice-timer-lbl">' + state.voiceRecordSeconds + 's</span>' +
                     '</div>' +
-                    '<div style="display:flex;gap:8px;">' +
-                      '<button type="button" id="btn-cancel-voice-note" style="padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.1);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">✕ Cancel</button>' +
-                      '<button type="button" id="btn-send-voice-note" style="padding:7px 14px;border-radius:999px;border:none;background:#10b981;color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;">📤 Send Voice</button>' +
+                    '<div style="display:flex;gap:6px;">' +
+                      '<button type="button" id="btn-cancel-voice-note" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Cancel</button>' +
+                      '<button type="button" id="btn-send-voice-note" style="padding:6px 14px;border-radius:999px;border:none;background:#10b981;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Send</button>' +
                     '</div>' +
                   '</div>'
-                : '<form id="form-chat-send" class="gc-chat-form" style="padding:10px 12px;border-top:1px solid rgba(255,255,255,0.09);display:flex;align-items:center;gap:7px;width:100%;">' +
-                    '<button type="button" id="btn-upload-chat-media" title="Attach Photo or Video" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(34,211,238,0.3);background:rgba(34,211,238,0.14);color:#67e8f9;font-size:15px;cursor:pointer;flex-shrink:0;">📷</button>' +
-                    '<button type="button" id="btn-hold-voice-note" title="Hold to Record Voice Note" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(244,63,94,0.45);background:rgba(244,63,94,0.18);color:#fda4af;font-size:15px;cursor:pointer;flex-shrink:0;user-select:none;">🎤</button>' +
+                : '<form id="form-chat-send" class="gc-chat-form" style="padding:10px 12px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:7px;">' +
+                    '<button type="button" id="btn-upload-chat-media" title="Attach Photo/Video" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(34,211,238,0.3);background:rgba(34,211,238,0.12);color:#67e8f9;font-size:15px;cursor:pointer;flex-shrink:0;">📎</button>' +
                     '<input id="file-chat-media" type="file" accept="image/*,video/*" style="display:none;" />' +
-                    '<input id="inp-chat-text" type="text" enterkeyhint="send" value="' + escapeHtml(state.chatText) + '" placeholder="Message or hold 🎤..." style="flex:1;min-width:0;padding:10px 13px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:16px;outline:none;" />' +
-                    '<button type="submit" id="btn-send-chat" style="padding:10px 15px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:900;font-size:13px;cursor:pointer;flex-shrink:0;">Send</button>' +
+                    '<button type="button" id="btn-hold-voice-note" title="Hold to record voice note" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(16,185,129,0.4);background:rgba(16,185,129,0.14);color:#4ade80;font-size:15px;cursor:pointer;flex-shrink:0;">🎤</button>' +
+                    '<input id="inp-chat-text" type="text" value="' + escapeHtml(state.chatText) + '" placeholder="Write a message..." style="flex:1;min-width:0;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;outline:none;" />' +
+                    '<button type="submit" style="padding:10px 16px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:900;font-size:12.5px;cursor:pointer;flex-shrink:0;">Send</button>' +
                   '</form>') +
             '</div>' +
           '</div>'
@@ -2375,257 +2426,147 @@
       function renderMarketTab() {
         var me = state.currentUser;
         var admin = isSuperAdmin(me);
-        var stFilter = state.marketStatusFilter || 'all';
-
-        var filteredProducts = state.products.filter(function (item) {
-          if (stFilter === 'all') return true;
-          var meta = parseProductMeta(item);
-          return (meta.status || 'Available') === stFilter;
+        var filter = state.marketStatusFilter || 'all';
+        var filtered = state.products.filter(function (p) {
+          if (filter === 'all') return true;
+          return (parseProductMeta(p).status || 'Available') === filter;
         });
 
-        var cardsHtml = filteredProducts.map(function (item) {
-          var canDelete = admin || (me && item.seller_id === me.id);
-          var meta = parseProductMeta(item);
-          var photos = meta.images || [];
-          var coverPhoto = photos[0] || '';
-          var sellerUser = state.users.find(function (u) { return u.id === item.seller_id; });
-          var sellerLabel = (sellerUser && sellerUser.name) || item.seller_name || 'Seller';
-          var ratingInfo = getSellerRatingSummary(item.seller_id);
+        var sellFormHtml = state.sellModalOpen
+          ? '<div class="gc-card-surface" style="background:rgba(19,14,48,0.95);border:1px solid rgba(34,211,238,0.35);border-radius:22px;padding:16px;margin-bottom:14px;">' +
+              '<div style="font-size:15px;font-weight:900;margin-bottom:10px;color:#67e8f9;">🛍️ Post New Marketplace Listing</div>' +
+              '<div class="gc-sell-row">' +
+                '<input id="inp-sell-title" type="text" value="' + escapeHtml(state.sellTitle) + '" placeholder="Item title (e.g. iPhone 15 Pro)" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;" />' +
+                '<input id="inp-sell-price" type="text" value="' + escapeHtml(state.sellPrice) + '" placeholder="Price (e.g. ₱15,000)" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;" />' +
+              '</div>' +
+              '<div class="gc-sell-row">' +
+                '<input id="inp-sell-location" type="text" value="' + escapeHtml(state.sellLocation) + '" placeholder="Location (e.g. Quezon City)" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;" />' +
+                '<select id="sel-sell-status" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:#1a143c;color:#fff;font-size:13px;">' +
+                  '<option value="Available"' + (state.sellStatus === 'Available' ? ' selected' : '') + '>✅ Available</option>' +
+                  '<option value="Reserved"' + (state.sellStatus === 'Reserved' ? ' selected' : '') + '>⏳ Reserved</option>' +
+                  '<option value="SOLD"' + (state.sellStatus === 'SOLD' ? ' selected' : '') + '>🏷️ SOLD</option>' +
+                '</select>' +
+              '</div>' +
+              '<textarea id="inp-sell-desc" rows="2" placeholder="Item details, condition, delivery/meetup info..." style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;margin-bottom:10px;">' + escapeHtml(state.sellDescription) + '</textarea>' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+                '<button type="button" id="btn-pick-sell-photo" style="padding:8px 14px;border-radius:12px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.14);color:#67e8f9;font-size:12px;font-weight:800;cursor:pointer;">📷 Add Photos</button>' +
+                '<input id="file-sell-photo" type="file" accept="image/*" multiple style="display:none;" />' +
+                (state.sellImages || []).map(function (url, idx) {
+                  return '<div style="position:relative;width:54px;height:54px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.2);">' +
+                    '<img src="' + escapeHtml(url) + '" style="width:100%;height:100%;object-fit:cover;" />' +
+                    '<button type="button" data-remove-sell-img="' + idx + '" style="position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;border:none;background:#ef4444;color:#fff;font-size:9px;font-weight:900;cursor:pointer;">✕</button>' +
+                  '</div>';
+                }).join('') +
+              '</div>' +
+              '<button type="button" id="btn-submit-sell" style="width:100%;padding:11px;border-radius:12px;border:none;background:linear-gradient(90deg,#10b981,#0284c7);color:#fff;font-weight:900;font-size:13.5px;cursor:pointer;">Publish Listing</button>' +
+            '</div>'
+          : '';
 
+        var cardsHtml = filtered.map(function (p) {
+          var meta = parseProductMeta(p);
+          var cover = meta.images[0] || p.image_url || '';
+          var canDel = admin || (me && p.seller_id === me.id);
           return (
             '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(255,255,255,0.1);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;">' +
-              '<div data-view-prod="' + escapeHtml(item.id) + '" style="position:relative;cursor:pointer;background:#050311;">' +
-                (coverPhoto
-                  ? '<img src="' + escapeHtml(coverPhoto) + '" alt="' + escapeHtml(item.title) + '" style="width:100%;height:auto;display:block;object-fit:contain;opacity:' + (meta.status === 'SOLD' ? '0.62' : '1') + ';" />'
-                  : '<div style="height:130px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.04);font-size:34px;">🛍️</div>') +
+              '<div data-view-prod="' + escapeHtml(p.id) + '" style="position:relative;aspect-ratio:4/3;background:#050311;cursor:pointer;overflow:hidden;">' +
+                (cover
+                  ? '<img src="' + escapeHtml(cover) + '" style="width:100%;height:100%;object-fit:cover;display:block;" />'
+                  : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:32px;opacity:0.4;">🛍️</div>') +
                 '<div style="position:absolute;top:8px;left:8px;">' + getStatusBadgeHtml(meta.status) + '</div>' +
-                (photos.length > 1
-                  ? '<span style="position:absolute;bottom:8px;right:8px;padding:3px 9px;border-radius:999px;background:rgba(6,4,18,0.85);border:1px solid rgba(34,211,238,0.45);color:#67e8f9;font-size:10.5px;font-weight:800;">📷 ' + photos.length + '</span>'
-                  : '') +
               '</div>' +
-              '<div style="padding:12px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
-                '<div data-view-prod="' + escapeHtml(item.id) + '" style="cursor:pointer;">' +
-                  '<div style="font-size:14px;font-weight:900;color:#38bdf8;">' + escapeHtml(item.price || 'Contact Seller') + '</div>' +
-                  '<div style="font-size:13.5px;font-weight:800;margin-top:2px;">' + escapeHtml(item.title) + '</div>' +
-                  '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;">' +
-                    '<span class="gc-muted-text" style="font-size:11px;color:#67e8f9;">👤 ' + escapeHtml(sellerLabel) + '</span>' +
-                    (ratingInfo.count > 0
-                      ? '<span style="font-size:10.5px;font-weight:800;color:#fbbf24;">⭐ ' + ratingInfo.avg + ' (' + ratingInfo.count + ')</span>'
-                      : '<span class="gc-muted-text" style="font-size:10px;color:#94a3b8;">New Seller</span>') +
-                  '</div>' +
-                  (item.location ? '<div class="gc-muted-text" style="font-size:11px;color:#94a3b8;margin-top:2px;">📍 ' + escapeHtml(item.location) + '</div>' : '') +
-                  (meta.desc ? '<div class="gc-muted-text" style="font-size:11.5px;color:#cbd5e1;margin-top:5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' + escapeHtml(meta.desc) + '</div>' : '') +
+              '<div style="padding:10px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
+                '<div data-view-prod="' + escapeHtml(p.id) + '" style="cursor:pointer;">' +
+                  '<div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(p.title) + '</div>' +
+                  '<div style="font-size:13.5px;font-weight:900;color:#4ade80;margin-top:2px;">' + escapeHtml(p.price || 'Contact Seller') + '</div>' +
+                  (p.location ? '<div class="gc-muted-text" style="font-size:10.5px;color:#94a3b8;margin-top:2px;">📍 ' + escapeHtml(p.location) + '</div>' : '') +
                 '</div>' +
-                '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">' +
-                  '<button data-view-prod="' + escapeHtml(item.id) + '" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.14);color:#67e8f9;font-weight:800;font-size:11.5px;cursor:pointer;">👁️ Details & Rate</button>' +
-                  '<button data-msg-seller="' + escapeHtml(item.seller_id) + '" style="flex:1;padding:8px 10px;border-radius:10px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:800;font-size:11.5px;cursor:pointer;">💬 Chat</button>' +
-                  (canDelete ? '<button data-del-prod="' + escapeHtml(item.id) + '" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.16);color:#fda4af;font-size:11px;cursor:pointer;">🗑️</button>' : '') +
+                '<div style="display:flex;gap:6px;margin-top:8px;">' +
+                  '<button type="button" data-msg-seller="' + escapeHtml(p.seller_id) + '" style="flex:1;padding:6px 8px;border-radius:10px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:800;font-size:11px;cursor:pointer;">💬 Message</button>' +
+                  (canDel ? '<button type="button" data-del-prod="' + escapeHtml(p.id) + '" style="padding:6px 8px;border-radius:10px;border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.16);color:#fda4af;font-size:11px;cursor:pointer;">🗑️</button>' : '') +
                 '</div>' +
               '</div>' +
             '</div>'
           );
-        }).join('');
-
-        var sellThumbsHtml = (state.sellImages || []).map(function (imgUrl, idx) {
-          return (
-            '<div style="position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(34,211,238,0.35);background:#050311;">' +
-              '<img src="' + escapeHtml(imgUrl) + '" style="width:100%;height:96px;object-fit:cover;display:block;" />' +
-              '<button type="button" data-remove-sell-img="' + idx + '" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(239,68,68,0.92);color:#fff;font-size:11px;font-weight:900;cursor:pointer;">✕</button>' +
-              (idx === 0 ? '<span style="position:absolute;bottom:4px;left:4px;padding:2px 6px;border-radius:6px;background:rgba(2,132,199,0.9);color:#fff;font-size:9px;font-weight:800;">Cover</span>' : '') +
-            '</div>'
-          );
-        }).join('');
-
-        var filterTabs = [
-          { id: 'all', label: 'All Items (' + state.products.length + ')' },
-          { id: 'Available', label: '✅ Available' },
-          { id: 'Reserved', label: '⏳ Reserved' },
-          { id: 'SOLD', label: '🏷️ SOLD' }
-        ];
-
-        var filterPillsHtml = filterTabs.map(function (ft) {
-          var active = stFilter === ft.id;
-          return '<button data-market-filter="' + ft.id + '" style="padding:6px 12px;border-radius:999px;border:1px solid ' + (active ? '#22d3ee' : 'rgba(255,255,255,0.14)') + ';background:' + (active ? 'linear-gradient(90deg,#00E5FF,#3b82f6)' : 'rgba(255,255,255,0.05)') + ';color:' + (active ? '#060412' : '#cbd5e1') + ';font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">' + ft.label + '</button>';
         }).join('');
 
         return (
           '<div>' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">' +
-              '<div>' +
-                '<div style="font-size:18px;font-weight:900;">🛍️ Community Marketplace</div>' +
-                '<div class="gc-muted-text" style="font-size:12px;color:#94a3b8;">Multi-photo gallery, Available/Reserved/SOLD tags & 5-Star Seller Reviews</div>' +
-              '</div>' +
-              '<button id="btn-toggle-sell-form" style="padding:10px 16px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#9D4EDD);color:#fff;font-weight:900;font-size:12.5px;cursor:pointer;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">' +
+              '<div style="font-size:18px;font-weight:900;">🛍️ Global Marketplace (' + state.products.length + ')</div>' +
+              '<button type="button" id="btn-toggle-sell-form" style="padding:8px 16px;border-radius:999px;border:none;background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;font-weight:900;font-size:12px;cursor:pointer;">' +
                 (state.sellModalOpen ? '✕ Close Form' : '+ Sell Item') +
               '</button>' +
             '</div>' +
-
-            '<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:8px;">' + filterPillsHtml + '</div>' +
-
-            (state.sellModalOpen
-              ? '<div class="gc-card-surface" style="background:rgba(19,14,48,0.95);border:1px solid rgba(34,211,238,0.3);border-radius:20px;padding:16px;margin-bottom:16px;">' +
-                  '<div style="font-size:15px;font-weight:900;color:#67e8f9;margin-bottom:12px;">Post a Product to Marketplace</div>' +
-                  '<div class="gc-sell-row">' +
-                    '<input id="inp-sell-title" type="text" value="' + escapeHtml(state.sellTitle) + '" placeholder="Item Title (e.g. Christmas Ham)" style="width:100%;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;" />' +
-                    '<input id="inp-sell-price" type="text" value="' + escapeHtml(state.sellPrice) + '" placeholder="Price (e.g. ₱450 / $15)" style="width:100%;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;" />' +
-                  '</div>' +
-                  '<div class="gc-sell-row">' +
-                    '<input id="inp-sell-location" type="text" value="' + escapeHtml(state.sellLocation) + '" placeholder="Location (e.g. Quezon City, Metro Manila)" style="width:100%;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;" />' +
-                    '<select id="sel-sell-status" style="width:100%;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:#1b1544;color:#fff;font-size:13px;">' +
-                      '<option value="Available"' + (state.sellStatus === 'Available' ? ' selected' : '') + '>✅ Status: Available</option>' +
-                      '<option value="Reserved"' + (state.sellStatus === 'Reserved' ? ' selected' : '') + '>⏳ Status: Reserved</option>' +
-                      '<option value="SOLD"' + (state.sellStatus === 'SOLD' ? ' selected' : '') + '>🏷️ Status: SOLD</option>' +
-                    '</select>' +
-                  '</div>' +
-                  '<textarea id="inp-sell-desc" rows="3" placeholder="Complete product details, specifications, sizes, stock, delivery details..." style="width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;margin-bottom:10px;">' + escapeHtml(state.sellDescription) + '</textarea>' +
-                  '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">' +
-                    '<div>' +
-                      '<button type="button" id="btn-pick-sell-photo" style="padding:9px 14px;border-radius:12px;border:1px solid rgba(34,211,238,0.35);background:rgba(34,211,238,0.14);color:#67e8f9;font-weight:800;font-size:12px;cursor:pointer;">📷 Add Product Photos (' + (state.sellImages || []).length + ')</button>' +
-                      '<input id="file-sell-photo" type="file" accept="image/*" multiple style="display:none;" />' +
-                    '</div>' +
-                    '<button type="button" id="btn-submit-sell" style="padding:10px 20px;border-radius:999px;border:none;background:linear-gradient(90deg,#10b981,#0284c7);color:#fff;font-weight:900;font-size:13px;cursor:pointer;">Publish Listing</button>' +
-                  '</div>' +
-                  ((state.sellImages && state.sellImages.length > 0)
-                    ? '<div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;">' + sellThumbsHtml + '</div>'
-                    : '') +
-                '</div>'
-              : '') +
-
-            '<div class="gc-market-grid">' +
-              (cardsHtml || '<div class="gc-card-surface" style="grid-column:1/-1;text-align:center;padding:32px;border-radius:20px;color:#94a3b8;">No marketplace items in this filter yet.</div>') +
+            sellFormHtml +
+            '<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;">' +
+              ['all', 'Available', 'Reserved', 'SOLD'].map(function (st) {
+                var active = filter === st;
+                return '<button type="button" data-market-filter="' + st + '" style="padding:6px 12px;border-radius:999px;border:1px solid ' + (active ? '#22d3ee' : 'rgba(255,255,255,0.14)') + ';background:' + (active ? 'rgba(34,211,238,0.2)' : 'rgba(255,255,255,0.05)') + ';color:' + (active ? '#67e8f9' : '#cbd5e1') + ';font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">' + (st === 'all' ? 'All Items' : st) + '</button>';
+              }).join('') +
             '</div>' +
+            (cardsHtml ? '<div class="gc-market-grid">' + cardsHtml + '</div>' : '<div class="gc-card-surface" style="text-align:center;padding:32px;border-radius:20px;color:#94a3b8;">No listings found.</div>') +
           '</div>'
         );
       }
 
       function renderProductDetailsModal() {
-        var prodId = state.activeProductModal;
-        if (!prodId) return '';
-        var item = state.products.find(function (p) { return p.id === prodId; });
+        var pid = state.activeProductModal;
+        if (!pid) return '';
+        var item = state.products.find(function (p) { return p.id === pid; });
         if (!item) return '';
-
+        var me = state.currentUser;
+        var isOwner = me && (item.seller_id === me.id || isSuperAdmin(me));
         var meta = parseProductMeta(item);
         var photos = meta.images || [];
-        var idx = Math.max(0, Math.min(state.activeProductPhotoIdx || 0, Math.max(0, photos.length - 1)));
-        var activePhoto = photos[idx] || '';
-        var sellerUser = state.users.find(function (u) { return u.id === item.seller_id; });
-        var sellerMeta = getUserExtraMeta(sellerUser);
-        var sellerName = (sellerUser && sellerUser.name) || item.seller_name || 'Global Connect Seller';
-        var sellerUsername = (sellerUser && sellerUser.username) ? '@' + sellerUser.username : '';
-        var isMine = state.currentUser && item.seller_id === state.currentUser.id;
-        var canManageStatus = isMine || isSuperAdmin(state.currentUser);
-        var ratingSummary = getSellerRatingSummary(item.seller_id);
-
-        var thumbsHtml = photos.length > 1
-          ? '<div style="display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;">' +
-              photos.map(function (u, i) {
-                var active = i === idx;
-                return '<img data-prod-photo-idx="' + i + '" src="' + escapeHtml(u) + '" style="width:62px;height:62px;border-radius:12px;object-fit:cover;cursor:pointer;flex-shrink:0;border:2px solid ' + (active ? '#22d3ee' : 'rgba(255,255,255,0.14)') + ';opacity:' + (active ? '1' : '0.68') + ';" />';
-              }).join('') +
-            '</div>'
-          : '';
-
-        var statusControlsHtml = canManageStatus
-          ? '<div class="gc-sub-surface" style="margin-top:12px;padding:11px 14px;border-radius:14px;background:rgba(34,211,238,0.08);border:1px solid rgba(34,211,238,0.28);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-              '<span style="font-size:11.5px;font-weight:800;color:#67e8f9;">🏷️ Update Item Status:</span>' +
-              '<div style="display:flex;gap:6px;">' +
-                ['Available', 'Reserved', 'SOLD'].map(function (st) {
-                  var active = meta.status === st;
-                  return '<button type="button" data-set-prod-status="' + st + '" data-prod-id="' + escapeHtml(item.id) + '" style="padding:6px 11px;border-radius:999px;border:1px solid ' + (active ? '#22d3ee' : 'rgba(255,255,255,0.18)') + ';background:' + (active ? '#22d3ee' : 'rgba(255,255,255,0.06)') + ';color:' + (active ? '#060412' : '#fff') + ';font-size:11px;font-weight:800;cursor:pointer;">' + st + '</button>';
-                }).join('') +
-              '</div>' +
-            '</div>'
-          : '';
-
-        var starPickerHtml = [1, 2, 3, 4, 5].map(function (s) {
-          var filled = s <= (state.reviewRating || 5);
-          return '<button type="button" data-pick-star="' + s + '" style="border:none;background:transparent;font-size:22px;cursor:pointer;filter:' + (filled ? 'none' : 'grayscale(100%) opacity(0.4)') + ';">⭐</button>';
-        }).join('');
-
-        var reviewsListHtml = ratingSummary.reviews.map(function (rev) {
-          var starsStr = '';
-          for (var i = 0; i < (rev.stars || 5); i++) starsStr += '⭐';
-          return (
-            '<div style="padding:9px 11px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);margin-top:8px;">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-                '<span style="font-size:12px;font-weight:800;color:#67e8f9;">' + escapeHtml(rev.buyer_name || 'Buyer') + '</span>' +
-                '<span style="font-size:11px;">' + starsStr + '</span>' +
-              '</div>' +
-              (rev.text ? '<div style="font-size:12px;margin-top:3px;line-height:1.4;">' + escapeHtml(rev.text) + '</div>' : '') +
-              '<div class="gc-muted-text" style="font-size:9.5px;color:#94a3b8;margin-top:3px;">Item: ' + escapeHtml(rev.productTitle || item.title) + ' · ' + formatTime(rev.created_at) + '</div>' +
-            '</div>'
-          );
-        }).join('');
+        var idx = Math.min(state.activeProductPhotoIdx || 0, Math.max(0, photos.length - 1));
+        var currentPhoto = photos[idx] || '';
 
         return (
-          '<div id="gc-prod-modal-backdrop" style="position:fixed;inset:0;z-index:990;background:rgba(5,3,18,0.88);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;">' +
-            '<div class="gc-card-surface" style="width:100%;max-width:620px;max-height:90vh;overflow-y:auto;background:#130e30;border:1px solid rgba(34,211,238,0.35);border-radius:24px;padding:18px;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.85);">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">' +
-                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                  '<span style="font-size:15px;font-weight:900;color:#67e8f9;">🛍️ Product Details</span>' +
-                  getStatusBadgeHtml(meta.status) +
-                '</div>' +
-                '<button id="btn-close-prod-modal" style="width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fff;font-size:15px;font-weight:900;cursor:pointer;">✕</button>' +
+          '<div id="gc-prod-modal-backdrop" style="position:fixed;inset:0;z-index:990;background:rgba(5,3,18,0.88);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:16px;">' +
+            '<div class="gc-card-surface" style="width:100%;max-width:480px;max-height:90vh;overflow-y:auto;background:#130e30;border:1px solid rgba(34,211,238,0.38);border-radius:24px;padding:18px;color:#fff;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
+                getStatusBadgeHtml(meta.status) +
+                '<button type="button" id="btn-close-prod-modal" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-weight:900;cursor:pointer;">✕</button>' +
               '</div>' +
-
-              (activePhoto
-                ? '<div style="position:relative;border-radius:18px;overflow:hidden;background:#050311;border:1px solid rgba(255,255,255,0.12);">' +
-                    '<img src="' + escapeHtml(activePhoto) + '" style="width:100%;max-height:400px;height:auto;display:block;object-fit:contain;margin:0 auto;" />' +
+              (currentPhoto
+                ? '<div style="position:relative;border-radius:16px;overflow:hidden;background:#050311;margin-bottom:10px;">' +
+                    '<img src="' + escapeHtml(currentPhoto) + '" style="width:100%;max-height:300px;object-fit:contain;display:block;" />' +
                     (photos.length > 1
-                      ? '<button id="btn-prod-prev-photo" style="position:absolute;top:50%;left:10px;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:none;background:rgba(6,4,18,0.8);color:#fff;font-size:16px;font-weight:900;cursor:pointer;">‹</button>' +
-                        '<button id="btn-prod-next-photo" style="position:absolute;top:50%;right:10px;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:none;background:rgba(6,4,18,0.8);color:#fff;font-size:16px;font-weight:900;cursor:pointer;">›</button>'
+                      ? '<button type="button" id="btn-prod-prev-photo" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,0.65);color:#fff;font-weight:900;cursor:pointer;">‹</button>' +
+                        '<button type="button" id="btn-prod-next-photo" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,0.65);color:#fff;font-weight:900;cursor:pointer;">›</button>'
                       : '') +
                   '</div>'
-                : '<div style="height:140px;border-radius:18px;background:rgba(255,255,255,0.04);display:flex;align-items:center;justify-content:center;font-size:44px;">🛍️</div>') +
-
-              thumbsHtml +
-              statusControlsHtml +
-
-              '<div style="margin-top:14px;">' +
-                '<div style="font-size:21px;font-weight:900;color:#38bdf8;">' + escapeHtml(item.price || 'Contact Seller') + '</div>' +
-                '<div style="font-size:18px;font-weight:900;margin-top:3px;">' + escapeHtml(item.title) + '</div>' +
-                '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:12px;color:#94a3b8;">' +
-                  (item.location ? '<span>📍 ' + escapeHtml(item.location) + '</span>' : '') +
-                  (item.created_at ? '<span>🕒 Posted ' + formatTime(item.created_at) + '</span>' : '') +
-                '</div>' +
-              '</div>' +
-
-              '<div class="gc-sub-surface" style="margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);">' +
-                '<div style="font-size:11.5px;font-weight:800;color:#67e8f9;margin-bottom:4px;">PRODUCT DESCRIPTION</div>' +
-                '<div style="font-size:13.5px;line-height:1.55;white-space:pre-wrap;">' + escapeHtml(meta.desc || 'No additional description provided by the seller.') + '</div>' +
-              '</div>' +
-
-              '<div class="gc-sub-surface" style="margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(34,211,238,0.2);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
-                '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-                  (sellerMeta.avatar_url
-                    ? '<img src="' + escapeHtml(sellerMeta.avatar_url) + '" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #22d3ee;flex-shrink:0;" />'
-                    : '<div style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#060412;flex-shrink:0;">' + escapeHtml(sellerName.slice(0, 2).toUpperCase()) + '</div>') +
-                  '<div style="min-width:0;">' +
-                    '<div style="font-size:11px;font-weight:800;color:#94a3b8;">SELLER INFORMATION & RATING</div>' +
-                    '<div style="font-size:14px;font-weight:900;">' + escapeHtml(sellerName) + ' <span style="font-size:11.5px;color:#67e8f9;font-weight:700;">' + escapeHtml(sellerUsername) + '</span></div>' +
-                    renderBadgesHtml(sellerUser, true) +
-                    '<div style="font-size:12px;font-weight:800;color:#fbbf24;margin-top:3px;">' +
-                      (ratingSummary.count > 0 ? '⭐ ' + ratingSummary.avg + ' / 5.0 (' + ratingSummary.count + ' Buyer Reviews)' : '⭐ No ratings yet — be the first to review!') +
+                : '') +
+              '<div style="font-size:19px;font-weight:900;">' + escapeHtml(item.title) + '</div>' +
+              '<div style="font-size:18px;font-weight:900;color:#4ade80;margin-top:2px;">' + escapeHtml(item.price || 'Contact Seller') + '</div>' +
+              (item.location ? '<div class="gc-muted-text" style="font-size:12px;color:#94a3b8;margin-top:3px;">📍 ' + escapeHtml(item.location) + '</div>' : '') +
+              (meta.desc ? '<div style="font-size:13px;line-height:1.5;margin-top:10px;white-space:pre-wrap;">' + escapeHtml(meta.desc) + '</div>' : '') +
+              (isOwner
+                ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;">' +
+                    ['Available', 'Reserved', 'SOLD'].map(function (st) {
+                      return '<button type="button" data-prod-id="' + escapeHtml(item.id) + '" data-set-prod-status="' + st + '" style="padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:' + (meta.status === st ? '#10b981' : 'rgba(255,255,255,0.06)') + ';color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Mark ' + st + '</button>';
+                    }).join('') +
+                  '</div>'
+                : '<button type="button" data-msg-seller="' + escapeHtml(item.seller_id) + '" style="width:100%;margin-top:14px;padding:12px;border:none;border-radius:14px;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:900;font-size:14px;cursor:pointer;">💬 Message Seller</button>') +
+              '<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.1);">' +
+                '<div style="font-size:12.5px;font-weight:900;color:#fcd34d;margin-bottom:6px;">⭐ Seller Reviews (' + (meta.reviews || []).length + ')</div>' +
+                (!isOwner
+                  ? '<div style="display:flex;gap:4px;margin-bottom:6px;">' +
+                      [1, 2, 3, 4, 5].map(function (s) {
+                        return '<button type="button" data-pick-star="' + s + '" style="border:none;background:transparent;font-size:18px;cursor:pointer;opacity:' + (s <= (state.reviewRating || 5) ? '1' : '0.3') + ';">⭐</button>';
+                      }).join('') +
                     '</div>' +
-                  '</div>' +
-                '</div>' +
-                (!isMine && item.seller_id
-                  ? '<button data-msg-seller="' + escapeHtml(item.seller_id) + '" style="padding:10px 18px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:900;font-size:12.5px;cursor:pointer;">💬 Message Seller</button>'
-                  : '<span style="font-size:11.5px;font-weight:800;color:#4ade80;">Your Listing</span>') +
-              '</div>' +
-
-              '<div class="gc-sub-surface" style="margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,0.05);border:1px solid rgba(251,191,36,0.28);">' +
-                '<div style="font-size:12px;font-weight:900;color:#fbbf24;margin-bottom:6px;">⭐ SELLER RATINGS & BUYER REVIEWS (' + ratingSummary.count + ')</div>' +
-                (!isMine
-                  ? '<div style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);">' +
-                      '<div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;">' + starPickerHtml + '</div>' +
-                      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                        '<input id="inp-seller-review" type="text" value="' + escapeHtml(state.reviewText) + '" placeholder="Share your transaction experience with ' + escapeHtml(sellerName) + '..." style="flex:1;min-width:180px;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:12.5px;outline:none;" />' +
-                        '<button type="button" id="btn-submit-seller-review" data-prod-id="' + escapeHtml(item.id) + '" style="padding:9px 14px;border-radius:12px;border:none;background:linear-gradient(90deg,#fbbf24,#f59e0b);color:#060412;font-weight:900;font-size:12px;cursor:pointer;">Post Review</button>' +
-                      '</div>' +
+                    '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
+                      '<input id="inp-seller-review" type="text" value="' + escapeHtml(state.reviewText) + '" placeholder="Write a quick review..." style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#fff;font-size:12px;" />' +
+                      '<button type="button" id="btn-submit-seller-review" data-prod-id="' + escapeHtml(item.id) + '" style="padding:8px 12px;border-radius:10px;border:none;background:#f59e0b;color:#060412;font-weight:900;font-size:11.5px;cursor:pointer;">Post</button>' +
                     '</div>'
                   : '') +
-                (reviewsListHtml || '<div class="gc-muted-text" style="font-size:11.5px;color:#94a3b8;">No reviews posted for this seller yet.</div>') +
+                (meta.reviews || []).map(function (r) {
+                  return '<div style="padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.05);margin-bottom:6px;">' +
+                    '<div style="font-size:11px;font-weight:800;color:#fcd34d;">' + escapeHtml(r.buyer_name || 'Buyer') + ' · ' + r.stars + '★</div>' +
+                    (r.text ? '<div style="font-size:12px;margin-top:2px;">' + escapeHtml(r.text) + '</div>' : '') +
+                  '</div>';
+                }).join('') +
               '</div>' +
             '</div>' +
           '</div>'
@@ -2947,6 +2888,7 @@
             renderBottomNav() +
           '</div>' +
           renderProductDetailsModal() +
+          renderMemberProfileModal() +
           renderCallModal();
 
         bindEvents();
@@ -3091,7 +3033,6 @@
           };
         }
 
-        // Drop-in Audio Tambayan bindings
         var btnJoinTambayan = document.getElementById('btn-join-tambayan');
         if (btnJoinTambayan) btnJoinTambayan.onclick = joinAudioTambayan;
 
@@ -3114,7 +3055,6 @@
           };
         }
 
-        // Hold-to-Record Voice Note bindings
         var btnHoldVoice = document.getElementById('btn-hold-voice-note');
         if (btnHoldVoice) {
           btnHoldVoice.onpointerdown = function (e) {
@@ -3339,6 +3279,65 @@
           };
         });
 
+        document.querySelectorAll('[data-view-profile]').forEach(function (el) {
+          el.onclick = function () {
+            var uid = el.getAttribute('data-view-profile');
+            if (!uid) return;
+            state.activeMemberProfileId = uid;
+            render();
+          };
+        });
+
+        var btnCloseMemberProfile = document.getElementById('btn-close-member-profile');
+        if (btnCloseMemberProfile) {
+          btnCloseMemberProfile.onclick = function () {
+            state.activeMemberProfileId = null;
+            render();
+          };
+        }
+
+        var memberProfileBackdrop = document.getElementById('gc-member-profile-backdrop');
+        if (memberProfileBackdrop) {
+          memberProfileBackdrop.onclick = function (e) {
+            if (e.target === memberProfileBackdrop) {
+              state.activeMemberProfileId = null;
+              render();
+            }
+          };
+        }
+
+        document.querySelectorAll('[data-profile-dm]').forEach(function (btn) {
+          btn.onclick = function () {
+            var uid = btn.getAttribute('data-profile-dm');
+            state.activeMemberProfileId = null;
+            state.activeChatUserId = uid;
+            state.tab = 'chat';
+            render();
+          };
+        });
+
+        document.querySelectorAll('[data-profile-call]').forEach(function (btn) {
+          btn.onclick = function () {
+            var uid = btn.getAttribute('data-profile-call');
+            var isVid = btn.getAttribute('data-profile-video') === '1';
+            state.activeMemberProfileId = null;
+            state.activeChatUserId = uid;
+            state.tab = 'chat';
+            render();
+            var aud = document.getElementById('gc-persistent-audio');
+            if (aud) aud.play().catch(function () {});
+            startOutgoingCall(isVid);
+          };
+        });
+
+        var btnProfileEditSelf = document.getElementById('btn-profile-edit-self');
+        if (btnProfileEditSelf) {
+          btnProfileEditSelf.onclick = function () {
+            state.activeMemberProfileId = null;
+            window.gcNav('settings');
+          };
+        }
+
         document.querySelectorAll('[data-select-chat]').forEach(function (el) {
           el.onclick = function () {
             state.activeChatUserId = el.getAttribute('data-select-chat');
@@ -3467,7 +3466,6 @@
           };
         }
 
-        // Marketplace bindings
         document.querySelectorAll('[data-market-filter]').forEach(function (btn) {
           btn.onclick = function () {
             state.marketStatusFilter = btn.getAttribute('data-market-filter');
@@ -3681,7 +3679,6 @@
           };
         });
 
-        // Profile & Settings bindings
         var inpProfName = document.getElementById('inp-prof-name');
         if (inpProfName) inpProfName.oninput = function (e) { state.profileName = e.target.value; };
         var inpProfUser = document.getElementById('inp-prof-username');
