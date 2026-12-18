@@ -1,42 +1,414 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Global Connect — Connecting People, Connecting the World. Catch-ups, Testi, and Global Group Chat!" />
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="Global Connect — Connecting People, Connecting the World. Feed, Groups, Marketplace, Profile, Friends & Testi!" />
+  <meta name="theme-color" content="#0b1120" />
   <title>Global Connect — Connecting People, Connecting the World</title>
+  <script>
+    (function () {
+      try {
+        var raw = window.localStorage.getItem('global_connect_v1_state');
+        var saved = raw ? JSON.parse(raw) : null;
+        var lang = saved && saved.lang ? saved.lang : 'en';
+        var theme = saved && saved.theme ? saved.theme : 'ocean';
+        var mode = saved && saved.mode ? saved.mode : 'night';
+        var isNight = mode === 'night' ? true : (mode === 'day' ? false : (function () {
+          var h = new Date().getHours();
+          return h >= 19 || h < 6;
+        })());
+        document.documentElement.lang = lang === 'tl' ? 'tl' : 'en';
+        var applyClasses = function () {
+          if (!document.body) return;
+          document.body.classList.toggle('theme-retro', theme === 'retro');
+          document.body.classList.toggle('mode-night', isNight);
+        };
+        if (document.body) applyClasses();
+        else document.addEventListener('DOMContentLoaded', applyClasses, { once: true });
+      } catch (e) {}
+    })();
+  </script>
   <style>
-<!-- ... existing code ... -->
-    /* =========================================================================
-       2. RESET & BASE
-    ========================================================================= */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-page: #f0f7f6;
+      --bg-card: #ffffff;
+      --bg-subtle: #e9f2f1;
+      --bg-hover: rgba(15, 118, 110, 0.08);
+      --text-main: #0f172a;
+      --text-muted: #52636d;
+      --border-color: #cbd5e1;
+      --primary: #0f766e;
+      --primary-hover: #0d9488;
+      --primary-soft: #ccfbf1;
+      --nav-bg: linear-gradient(135deg, #0f766e 0%, #0284c7 100%);
+      --nav-text: #ffffff;
+      --accent: #10b981;
+      --danger: #e11d48;
+      --warn: #d97706;
+      --cover-grad: linear-gradient(135deg, #0f766e 0%, #0284c7 55%, #38bdf8 100%);
+      --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius-card: 16px;
+      --radius-btn: 10px;
+      --border-style: solid;
+      --border-width: 1px;
+      --overlay-bg: rgba(15, 23, 42, 0.92);
+    }
+
+    body.theme-retro {
+      --bg-page: #fff6e5;
+      --bg-card: #fffdf8;
+      --bg-subtle: #ffedd5;
+      --bg-hover: rgba(234, 88, 12, 0.09);
+      --text-main: #3b2314;
+      --text-muted: #7a5438;
+      --border-color: #fdba74;
+      --primary: #ea580c;
+      --primary-hover: #c2410c;
+      --primary-soft: #ffedd5;
+      --nav-bg: linear-gradient(135deg, #ea580c 0%, #f59e0b 100%);
+      --nav-text: #ffffff;
+      --cover-grad: linear-gradient(135deg, #ea580c 0%, #f59e0b 55%, #fde047 100%);
+      --shadow-card: 0 2px 0 rgba(234, 88, 12, 0.16), 0 4px 12px rgba(122, 84, 56, 0.08);
+      --border-style: dashed;
+      --border-width: 2px;
+    }
+
+    body.mode-night {
+      --bg-page: #0b1120;
+      --bg-card: #131c2e;
+      --bg-subtle: #1e293b;
+      --bg-hover: rgba(56, 189, 248, 0.12);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-color: #293548;
+      --primary: #2dd4bf;
+      --primary-hover: #5eead4;
+      --primary-soft: rgba(45, 212, 191, 0.16);
+      --nav-bg: #111827;
+      --nav-text: #f1f5f9;
+      --cover-grad: linear-gradient(135deg, #115e59 0%, #0369a1 55%, #0ea5e9 100%);
+      --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    body.theme-retro.mode-night {
+      --bg-page: #1c1410;
+      --bg-card: #281e18;
+      --bg-subtle: #3a2b22;
+      --bg-hover: rgba(251, 146, 60, 0.12);
+      --text-main: #ffedd5;
+      --text-muted: #fdba74;
+      --border-color: #5c3d2e;
+      --primary: #fb923c;
+      --primary-hover: #fdba74;
+      --primary-soft: rgba(251, 146, 60, 0.18);
+      --nav-bg: #241913;
+      --nav-text: #ffedd5;
+      --cover-grad: linear-gradient(135deg, #7c2d12 0%, #c2410c 55%, #f59e0b 100%);
+      --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { min-height: 100%; }
     body {
-<!-- ... existing code ... -->
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .hidden { display: none !important; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 12px; }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .card-retro { border-style: var(--border-style); border-width: var(--border-width); }
+    .muted { color: var(--text-muted); }
+    .soft-pill {
+      background-color: var(--primary-soft); color: var(--primary);
+      padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .pill-warn { background: rgba(217, 119, 6, 0.16); color: var(--warn); padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+    .pill-danger { background: rgba(225, 29, 72, 0.16); color: var(--danger); padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+    .pill-live { background: rgba(16, 185, 129, 0.16); color: var(--accent); padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+    .btn-primary {
+      background-color: var(--primary); color: #ffffff; font-weight: 700; font-size: 13px;
+      padding: 8px 14px; border-radius: var(--radius-btn);
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+    body.mode-night .btn-primary { color: #0b1120; }
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+    .btn-primary:active:not(:disabled) { transform: scale(0.97); }
+    .btn-subtle {
+      background-color: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border-color);
+      font-weight: 600; font-size: 12px; padding: 7px 11px; border-radius: var(--radius-btn);
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .btn-subtle:hover:not(:disabled) { background-color: var(--bg-hover); }
+    .btn-danger-soft { background: rgba(225, 29, 72, 0.13); color: var(--danger); border: 1px solid rgba(225, 29, 72, 0.35); font-weight: 700; font-size: 12px; padding: 7px 11px; border-radius: var(--radius-btn); display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .btn-warn-soft { background: rgba(217, 119, 6, 0.15); color: var(--warn); border: 1px solid rgba(217, 119, 6, 0.4); font-weight: 700; font-size: 12px; padding: 7px 11px; border-radius: var(--radius-btn); display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .btn-live-soft { background: rgba(16, 185, 129, 0.15); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 700; font-size: 12px; padding: 7px 11px; border-radius: var(--radius-btn); display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .btn-danger-ghost { color: var(--danger); font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px; }
+    .btn-danger-ghost:hover { background: rgba(225, 29, 72, 0.12); }
+
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%; background-color: var(--primary); color: #ffffff;
+      border: 1px solid var(--border-color); display: inline-flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 800; flex-shrink: 0; overflow: hidden; user-select: none; position: relative;
+    }
+    body.mode-night .avatar { color: #0b1120; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar-sm { width: 28px; height: 28px; font-size: 11px; }
+    .avatar-md { width: 42px; height: 42px; font-size: 14px; }
+    .avatar-lg { width: 68px; height: 68px; font-size: 24px; border: 3px solid var(--bg-card); }
+    .avatar-xl { width: 108px; height: 108px; font-size: 36px; border: 4px solid var(--bg-card); box-shadow: var(--shadow-card); }
+    .avatar-speaking { box-shadow: 0 0 0 3px var(--accent), 0 0 0 6px rgba(16, 185, 129, 0.25); animation: pulseRing 1.1s infinite ease-in-out; }
+    .avatar-btn { position: relative; cursor: pointer; overflow: visible; }
+    .avatar-btn-inner { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .avatar-badge-edit { position: absolute; bottom: 0; right: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: #fff; border: 2px solid var(--bg-card); font-size: 13px; display: flex; align-items: center; justify-content: center; }
+    .online-dot { width: 10px; height: 10px; border-radius: 50%; background-color: var(--accent); border: 2px solid var(--bg-card); position: absolute; bottom: 0; right: 0; }
+
+    .topbar { position: sticky; top: 0; z-index: 40; background: var(--nav-bg); color: var(--nav-text); border-bottom: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 62px; padding: 6px 0; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 9px; color: var(--nav-text); text-align: left; }
+    .brand-logo { width: 38px; height: 38px; border-radius: 12px; background: #ffffff; color: #0f766e; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; letter-spacing: -0.5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18); }
+    body.theme-retro .brand-logo { color: #ea580c; }
+    .brand-title { font-weight: 900; font-size: 17px; letter-spacing: -0.3px; line-height: 1.1; }
+    .brand-sub { font-size: 10px; opacity: 0.92; font-weight: 600; }
+
+    .nav-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .nav-tab { position: relative; color: var(--nav-text); padding: 7px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .nav-tab:hover { background-color: rgba(255, 255, 255, 0.16); }
+    .nav-tab.active { background-color: rgba(255, 255, 255, 0.24); box-shadow: inset 0 -3px 0 #ffffff; }
+    .badge { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background-color: var(--danger); color: #ffffff; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .nav-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ctrl-pill { background: rgba(255, 255, 255, 0.94); color: #0f172a; font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; }
+    body.mode-night .ctrl-pill { background: #1e293b; color: #f1f5f9; border: 1px solid rgba(255, 255, 255, 0.14); }
+    .user-chip { background: rgba(255, 255, 255, 0.2); color: var(--nav-text); padding: 3px 10px 3px 4px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+
+    main { padding: 18px 0 88px; }
+    .home-grid { display: grid; grid-template-columns: 255px minmax(0, 1fr) 255px; gap: 18px; align-items: start; }
+    .sticky-col { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 14px; }
+    .feed-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .profile-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 18px; margin-top: 16px; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+    .top6-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .side-section { padding: 14px; }
+    .side-title { font-size: 13px; font-weight: 800; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .quick-link { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: left; }
+    .quick-link:hover { background-color: var(--bg-hover); }
+    .friend-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; text-align: left; }
+    .friend-row:hover { background-color: var(--bg-hover); }
+    .stats-3 { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+    .stat-num { font-weight: 800; font-size: 14px; }
+    .stat-lbl { font-size: 11px; color: var(--text-muted); }
+
+    .cover { background: var(--cover-grad); background-size: cover; background-position: center; }
+    .cover-banner { height: 195px; padding: 12px; position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+    .cover-img-layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 0; }
+    .cover-controls { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .composer { padding: 14px; }
+    .composer.drag-over { border: 2px dashed var(--primary) !important; box-shadow: 0 0 0 4px var(--primary-soft); }
+    .composer-top { display: flex; gap: 10px; align-items: flex-start; }
+    .composer textarea { width: 100%; resize: vertical; border: 1px solid var(--border-color); background-color: var(--bg-subtle); border-radius: 12px; padding: 10px 12px; font-size: 14px; min-height: 76px; }
+    .composer-drop-hint { margin-top: 8px; font-size: 11px; color: var(--text-muted); }
+    .composer-toolbar { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .composer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .preview-wrap { margin-top: 10px; padding: 10px; border-radius: 12px; background: var(--bg-subtle); border: 1px solid var(--border-color); }
+    .preview-header { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 8px; color: var(--text-muted); }
+    .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+    .preview-item { position: relative; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); background: #000; }
+    .preview-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .preview-remove { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .preview-remove:hover { background: var(--danger); }
+    .preview-add-more { aspect-ratio: 1 / 1; border-radius: 10px; border: 2px dashed var(--border-color); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--primary); background: var(--bg-card); gap: 2px; }
+
+    .post { padding: 14px; animation: popIn 0.2s ease-out; }
+    .post-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .post-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .post-author { font-weight: 700; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .post-meta { font-size: 11px; color: var(--text-muted); }
+    .post-body { margin-top: 10px; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+
+    .photo-grid { margin-top: 10px; display: grid; gap: 4px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); background: var(--bg-subtle); }
+    .photo-cell { position: relative; overflow: hidden; cursor: pointer; background: #111; }
+    .photo-cell img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s ease; }
+    .photo-cell:hover img { transform: scale(1.03); }
+    .photo-grid.count-1 { grid-template-columns: 1fr; }
+    .photo-grid.count-1 .photo-cell { max-height: 440px; }
+    .photo-grid.count-2 { grid-template-columns: 1fr 1fr; }
+    .photo-grid.count-2 .photo-cell { aspect-ratio: 4 / 3; }
+    .photo-grid.count-3 { grid-template-columns: 2fr 1fr; grid-template-rows: 175px 175px; }
+    .photo-grid.count-3 .photo-cell:first-child { grid-row: 1 / 3; grid-column: 1; }
+    .photo-grid.count-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 185px 185px; }
+    .photo-more-overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.58); color: #fff; font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+
+    .post-stats { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+    .post-actions { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .post-action-btn { padding: 7px 6px; border-radius: 8px; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px; }
+    .post-action-btn:hover { background-color: var(--bg-hover); }
+    .post-action-btn.liked { background-color: var(--primary-soft); color: var(--primary); font-weight: 700; }
+    .comments-wrap { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .comment-bubble { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 7px 10px; font-size: 12px; display: flex; align-items: flex-start; gap: 8px; }
+    .comment-form { display: flex; gap: 6px; margin-top: 2px; }
+    .comment-form input { flex: 1; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-subtle); padding: 6px 12px; font-size: 12px; }
+
+    /* MARKETPLACE */
+    .market-card { overflow: hidden; display: flex; flex-direction: column; position: relative; }
+    .market-card.is-sold { opacity: 0.78; }
+    .sold-ribbon {
+      position: absolute; top: 12px; right: 12px; z-index: 3;
+      background: var(--danger); color: #fff; font-size: 11px; font-weight: 900;
+      padding: 4px 10px; border-radius: 999px; letter-spacing: 0.5px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    .market-photos { display: grid; gap: 3px; background: #000; }
+    .market-photos.c1 { grid-template-columns: 1fr; }
+    .market-photos.c1 img { height: 200px; }
+    .market-photos.c2, .market-photos.c3 { grid-template-columns: 1fr 1fr; }
+    .market-photos.c2 img, .market-photos.c3 img { height: 140px; }
+    .market-photos img { width: 100%; object-fit: cover; display: block; cursor: pointer; }
+    .market-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .market-price { font-size: 18px; font-weight: 900; color: var(--primary); }
+
+    /* GROUPS */
+    .groups-layout { display: grid; grid-template-columns: 290px minmax(0, 1fr) 275px; gap: 16px; align-items: start; }
+    .room-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .room-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 12px; text-align: left; background: var(--bg-subtle); border: 1px solid var(--border-color); }
+    .room-item:hover { background: var(--bg-hover); }
+    .room-item.active { background: var(--primary-soft); border-color: var(--primary); }
+    .room-icon { width: 34px; height: 34px; border-radius: 10px; background: var(--primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .room-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+    .room-panel { display: flex; flex-direction: column; min-height: 580px; overflow: hidden; }
+    .room-header { padding: 12px 14px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .sync-pill { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(16, 185, 129, 0.16); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.35); display: inline-flex; align-items: center; gap: 5px; }
+
+    .voice-bar { padding: 10px 14px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px; }
+    .voice-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .voice-controls-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .voice-notice { font-size: 11px; font-weight: 700; padding: 6px 10px; border-radius: 10px; background: rgba(225, 29, 72, 0.13); color: var(--danger); border: 1px solid rgba(225, 29, 72, 0.3); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .voice-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 8px; }
+    .voice-tile { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; position: relative; }
+    .voice-tile.speaking { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25); }
+    .voice-tile.muted-host { border-color: rgba(225, 29, 72, 0.55); background: rgba(225, 29, 72, 0.06); }
+    .voice-tile-name { font-size: 11px; font-weight: 700; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .voice-tile-btn { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-subtle); }
+    .voice-tile-btn.is-muted { color: var(--danger); border-color: rgba(225, 29, 72, 0.45); background: rgba(225, 29, 72, 0.12); }
+
+    .room-messages { flex: 1; height: 340px; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg-page); }
+    .gmsg-row { display: flex; gap: 8px; align-items: flex-end; max-width: 88%; }
+    .gmsg-row.me { align-self: flex-end; flex-direction: row-reverse; }
+    .gmsg-bubble { padding: 8px 12px; border-radius: 14px; font-size: 13px; background: var(--bg-card); border: 1px solid var(--border-color); word-break: break-word; }
+    .gmsg-row.me .gmsg-bubble { background: var(--primary); color: #fff; border-color: var(--primary); }
+    body.mode-night .gmsg-row.me .gmsg-bubble { color: #0b1120; }
+    .gmsg-meta { font-size: 10px; color: var(--text-muted); margin-bottom: 2px; display: flex; gap: 6px; align-items: center; }
+    .gmsg-row.me .gmsg-meta { justify-content: flex-end; }
+    .gmsg-react-bar { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+    .gmsg-react-btn { font-size: 11px; padding: 2px 6px; border-radius: 999px; background: var(--bg-subtle); border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 3px; }
+    .gmsg-react-btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 700; }
+    .typing-bar { min-height: 22px; padding: 0 14px 4px; font-size: 11px; font-style: italic; color: var(--text-muted); background: var(--bg-page); }
+    .room-composer { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border-color); background: var(--bg-subtle); }
+    .room-composer input { flex: 1; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); padding: 8px 14px; font-size: 13px; }
+    .member-check-list { max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-color); }
+    .member-check-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 12px; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(15, 23, 42, 0.76); display: flex; align-items: center; justify-content: center; padding: 14px; animation: fadeIn 0.15s ease-out; }
+    .modal-card { width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .crop-dropzone { border: 2px dashed var(--border-color); border-radius: 14px; padding: 16px; background: var(--bg-subtle); display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; }
+    .crop-canvas { width: 210px; height: 210px; border-radius: 12px; border: 3px solid var(--primary); background: var(--bg-card); display: block; }
+    .slider-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 600; }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--primary); }
+
+    .lightbox { position: fixed; inset: 0; z-index: 110; background: var(--overlay-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+    .lightbox-top { position: absolute; top: 14px; left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; color: #fff; z-index: 112; }
+    .lightbox-counter { background: rgba(0, 0, 0, 0.6); padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .lightbox-close { width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); color: #fff; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .lightbox-img { max-width: 90vw; max-height: 82vh; border-radius: 10px; object-fit: contain; background: #000; }
+    .lightbox-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); color: #fff; font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center; z-index: 112; }
+    .lightbox-prev { left: 16px; }
+    .lightbox-next { right: 16px; }
+
+    .chat-launcher { position: fixed; bottom: 16px; right: 16px; z-index: 50; padding: 10px 16px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28); display: inline-flex; align-items: center; gap: 7px; }
+    body.mode-night .chat-launcher { color: #0b1120; }
+    .chat-box { position: fixed; bottom: 16px; right: 16px; width: 335px; max-width: 93vw; overflow: hidden; z-index: 55; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32); }
+    .chat-head { background: var(--nav-bg); color: var(--nav-text); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .chat-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); }
+    .chat-mode-tab { padding: 6px 8px; font-size: 11px; font-weight: 800; text-align: center; }
+    .chat-mode-tab.active { background: var(--bg-card); color: var(--primary); box-shadow: inset 0 -2px 0 var(--primary); }
+    .chat-friend-bar { display: flex; gap: 6px; padding: 8px; overflow-x: auto; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); }
+    .chat-pill { padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--bg-card); border: 1px solid var(--border-color); display: inline-flex; align-items: center; gap: 5px; }
+    .chat-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    body.mode-night .chat-pill.active { color: #0b1120; }
+    .chat-msgs { height: 225px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--bg-card); }
+    .msg-row { display: flex; }
+    .msg-row.me { justify-content: flex-end; }
+    .msg-bubble { max-width: 84%; padding: 7px 11px; border-radius: 14px; font-size: 12px; }
+    .msg-row.me .msg-bubble { background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+    body.mode-night .msg-row.me .msg-bubble { color: #0b1120; }
+    .msg-row.them .msg-bubble { background: var(--bg-subtle); color: var(--text-main); border-bottom-left-radius: 4px; }
+    .chat-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--border-color); background: var(--bg-subtle); }
+    .chat-form input { flex: 1; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); padding: 6px 11px; font-size: 12px; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 12px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); z-index: 130; animation: popIn 0.2s ease-out; }
+
+    @keyframes popIn { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px rgba(16, 185, 129, 0.22); }
+      50% { box-shadow: 0 0 0 3px var(--accent), 0 0 0 9px rgba(16, 185, 129, 0.08); }
+    }
+
+    @media (max-width: 1050px) { .groups-layout { grid-template-columns: 250px minmax(0, 1fr); } .groups-members-col { grid-column: 1 / -1; } }
+    @media (max-width: 960px) { .home-grid { grid-template-columns: 1fr; } .sticky-col { position: static; } .profile-grid { grid-template-columns: 1fr; } .groups-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .nav-tab span.tab-lbl { display: none; } .brand-sub { display: none; } .photo-grid.count-3 { grid-template-rows: 130px 130px; } .photo-grid.count-4 { grid-template-rows: 145px 145px; } }
+  </style>
 </head>
 <body class="mode-night">
 
-  <!-- ==================== TOP NAVIGATION BAR ==================== -->
-<!-- ... existing code ... -->
-        <button id="langToggleBtn" class="ctrl-pill" onclick="toggleLang()" type="button">
-          <span>&#127760;</span><span id="langBtnLabel">TL</span>
-        </button>
-        <button id="modeToggleBtn" class="ctrl-pill" onclick="cycleMode()" type="button">
-          <span id="modeIcon">&#9728;&#65039;</span><span id="modeBtnLabel">Day</span>
-        </button>
-        <button id="themeToggleBtn" class="ctrl-pill" onclick="toggleTheme()" type="button">
-          <span id="themeIcon">&#128992;</span><span id="themeBtnLabel">Sunset</span>
-        </button>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <button class="brand" onclick="switchTab('feed')" type="button">
+        <div class="brand-logo">GC</div>
+        <div>
+          <div class="brand-title">Global Connect</div>
+          <div class="brand-sub" id="themeTagline">Connecting People, Connecting the World</div>
+        </div>
+      </button>
+
+      <nav class="nav-tabs" aria-label="Main Navigation">
+        <button class="nav-tab active" data-tab="feed" onclick="switchTab('feed')" type="button"><span>&#127968;</span><span class="tab-lbl" data-i18n="navFeed">Feed</span></button>
+        <button class="nav-tab" data-tab="groups" onclick="switchTab('groups')" type="button"><span>&#127758;</span><span class="tab-lbl" data-i18n="navGroups">Groups</span><span id="groupsUnreadBadge" class="badge hidden">0</span></button>
+        <button class="nav-tab" data-tab="marketplace" onclick="switchTab('marketplace')" type="button"><span>&#128722;</span><span class="tab-lbl" data-i18n="navMarket">Market</span></button>
+        <button class="nav-tab" data-tab="profile" onclick="switchTab('profile')" type="button"><span>&#128100;</span><span class="tab-lbl" data-i18n="navProfile">Profile</span></button>
+        <button class="nav-tab" data-tab="friends" onclick="switchTab('friends')" type="button"><span>&#128101;</span><span class="tab-lbl" data-i18n="navFriends">Friends</span><span id="friendReqBadge" class="badge">2</span></button>
+        <button class="nav-tab" data-tab="testi" onclick="switchTab('testi')" type="button"><span>&#128140;</span><span class="tab-lbl" data-i18n="navTesti">Testi</span></button>
+      </nav>
+
+      <div class="nav-controls">
+        <button class="user-chip" onclick="switchTab('profile')" type="button" title="Profile"><span id="navUserAvatar" class="avatar avatar-sm">JD</span><span id="navUserName">Juan Dela Cruz</span></button>
+        <button id="langToggleBtn" class="ctrl-pill" onclick="toggleLang()" type="button"><span>&#127760;</span><span id="langBtnLabel">TL</span></button>
+        <button id="modeToggleBtn" class="ctrl-pill" onclick="cycleMode()" type="button"><span id="modeIcon">&#9728;&#65039;</span><span id="modeBtnLabel">Day</span></button>
+        <button id="themeToggleBtn" class="ctrl-pill" onclick="toggleTheme()" type="button"><span id="themeIcon">&#128992;</span><span id="themeBtnLabel">Sunset</span></button>
       </div>
     </div>
   </header>
 
-  <!-- ==================== MAIN CONTENT ==================== -->
   <main class="container">
-
-    <!-- ========== FEED VIEW ========== -->
+    <!-- FEED -->
     <section id="view-feed" class="home-grid">
       <aside class="sticky-col">
         <div class="card" style="overflow:hidden;">
@@ -46,7 +418,25 @@
             <h2 id="miniUserName" style="font-size:16px; font-weight:800; margin-top:8px;">Juan Dela Cruz</h2>
             <div id="miniMood" class="soft-pill" style="margin-top:4px;">&#128522; Feeling Happy</div>
             <p id="miniBio" class="muted" style="font-size:12px; margin-top:8px;"></p>
-<!-- ... existing code ... -->
+            <div class="stats-3">
+              <div><div id="statPosts" class="stat-num">0</div><div class="stat-lbl" data-i18n="statPosts">Posts</div></div>
+              <div><div id="statFriends" class="stat-num">0</div><div class="stat-lbl" data-i18n="statFriends">Friends</div></div>
+              <div><div id="statTestis" class="stat-num">0</div><div class="stat-lbl" data-i18n="statTestis">Testis</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card side-section">
+          <div class="muted" style="font-size:11px; font-weight:800; text-transform:uppercase; margin-bottom:6px;" data-i18n="quickLinks">Quick Links</div>
+          <button class="quick-link" onclick="switchTab('groups')" type="button"><span>&#127758;</span><span data-i18n="linkGroups">Global Group Chat</span></button>
+          <button class="quick-link" onclick="switchTab('marketplace')" type="button"><span>&#128722;</span><span data-i18n="marketTitle">Global Marketplace</span></button>
+          <button class="quick-link" onclick="switchTab('profile')" type="button"><span>&#128100;</span><span data-i18n="linkProfile">My Profile &amp; Photo</span></button>
+          <button class="quick-link" onclick="switchTab('friends')" type="button"><span>&#128101;</span><span data-i18n="linkFriends">Friends &amp; Requests</span></button>
+          <button class="quick-link" onclick="switchTab('testi')" type="button"><span>&#128140;</span><span data-i18n="linkTesti">Testi / Testimonials</span></button>
+          <button class="quick-link" onclick="resetDemoData()" type="button" style="color:var(--danger);"><span>&#128260;</span><span data-i18n="linkReset">Reset Demo Data</span></button>
+        </div>
+      </aside>
+
       <div class="feed-col">
         <div id="composerBox" class="card card-retro composer">
           <div class="composer-top">
@@ -54,63 +444,1051 @@
             <textarea id="postText" rows="3" placeholder="What's on your mind? Share a story or photos..."></textarea>
           </div>
           <div class="composer-drop-hint" data-i18n="dropHint">Tip: Drag &amp; drop multiple photos here (max 10).</div>
-<!-- ... existing code ... -->
-      <div class="card room-panel">
+          <input id="photoFileInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesSelected(this.files)" />
+
+          <div id="photoPreviewWrap" class="preview-wrap hidden">
+            <div class="preview-header">
+              <span id="photoPreviewCount">0 / 10 photos</span>
+              <button type="button" onclick="clearPendingPhotos()" style="color:var(--danger); font-weight:700;" data-i18n="clearAllPhotos">Clear all</button>
+            </div>
+            <div id="photoPreviewGrid" class="preview-grid"></div>
+          </div>
+
+          <div class="composer-toolbar">
+            <div class="composer-actions">
+              <select id="postMood" class="btn-subtle" aria-label="Mood"></select>
+              <button type="button" class="btn-subtle" onclick="triggerPhotoPicker()"><span>&#128444;&#65039;</span><span data-i18n="addPhotos">Add Photos</span></button>
+            </div>
+            <button type="button" class="btn-primary" onclick="createPost()" data-i18n="btnPost">Post</button>
+          </div>
+        </div>
+        <div id="feedContainer" style="display:flex; flex-direction:column; gap:14px;"></div>
+      </div>
+
+      <aside class="sticky-col">
+        <div class="card card-retro side-section">
+          <div class="side-title"><span>&#128064; <span data-i18n="viewersTitle">Who Viewed My Profile</span></span><span class="soft-pill">Global</span></div>
+          <div id="profileViewersList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+        <div class="card side-section">
+          <div class="side-title"><span style="display:flex; align-items:center; gap:6px;"><span style="width:9px; height:9px; border-radius:50%; background:var(--accent); display:inline-block;"></span><span data-i18n="onlineTitle">Online Friends</span></span></div>
+          <div id="onlineFriendsList" style="display:flex; flex-direction:column; gap:4px;"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- GROUPS -->
+    <section id="view-groups" class="hidden">
+      <div class="groups-layout">
+        <aside class="card side-section sticky-col">
+          <div class="side-title"><span>&#127758; <span data-i18n="roomsTitle">Group Chats</span></span><button class="btn-primary" style="padding:5px 10px; font-size:11px;" onclick="openCreateGroupModal()" type="button">+ <span data-i18n="btnCreateGroup">Create Group</span></button></div>
+          <div id="groupRoomsList" class="room-list"></div>
+        </aside>
+
+        <div class="card room-panel">
           <div class="room-header">
             <div style="min-width:0;">
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <h2 id="activeGroupName" style="font-size:16px; font-weight:800;">Global Group Chat</h2>
-                <span class="sync-pill">&#9679; Live Sync</span>
-                <span id="activeGroupHostBadge" class="soft-pill">Creator / Host</span>
-              </div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><h2 id="activeGroupName" style="font-size:16px; font-weight:800;">Global Group Chat</h2><span class="sync-pill">&#9679; Live Sync</span><span id="activeGroupHostBadge" class="soft-pill">Host</span></div>
               <p id="activeGroupDesc" class="muted" style="font-size:12px;"></p>
             </div>
-<!-- ... existing code ... -->
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button id="liveSimToggleBtn" class="btn-subtle" onclick="toggleLiveSim()" type="button">&#9889; <span id="liveSimLabel">Live Sim: ON</span></button>
+              <button id="leaveGroupBtn" class="btn-danger-soft hidden" onclick="leaveCurrentGroup()" type="button"><span data-i18n="leaveGroup">Leave Group</span></button>
+            </div>
+          </div>
+
+          <div class="voice-bar">
+            <div class="voice-bar-top">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong style="font-size:12px;">&#127911; <span data-i18n="voiceRoomTitle">Zoom Voice Room</span></strong>
+                <span id="voiceStatusPill" class="soft-pill">Disconnected</span>
+                <span id="lockUnmuteBadge" class="pill-danger hidden">&#128274; <span data-i18n="lockUnmuteActive">Host-only Unmute</span></span>
+              </div>
+              <div class="voice-controls-group">
+                <button id="joinAudioBtn" class="btn-live-soft" onclick="toggleJoinAudio()" type="button">&#128222; <span id="joinAudioLabel">Join Audio</span></button>
+                <button id="selfMuteBtn" class="btn-subtle" onclick="toggleSelfMute()" type="button">&#127908; <span id="selfMuteLabel">Mute Mic</span></button>
+                <button id="pulseVoiceBtn" class="btn-subtle" onclick="triggerVoicePulse('me')" type="button" title="Test Web Audio tone & speaking indicator">&#128266; <span data-i18n="testTone">Test Sound</span></button>
+              </div>
+            </div>
+            <div id="creatorAudioToolbar" class="voice-controls-group hidden">
+              <span class="muted" style="font-size:11px; font-weight:800;">&#128081; <span data-i18n="creatorControls">Creator Sound Controls:</span></span>
+              <button class="btn-danger-soft" style="padding:4px 9px; font-size:11px;" onclick="creatorMuteAll(true)" type="button">&#128263; <span data-i18n="muteAll">Mute All</span></button>
+              <button class="btn-live-soft" style="padding:4px 9px; font-size:11px;" onclick="creatorMuteAll(false)" type="button">&#128266; <span data-i18n="unmuteAll">Unmute All</span></button>
+              <button id="lockUnmuteBtn" class="btn-warn-soft" style="padding:4px 9px; font-size:11px;" onclick="toggleLockUnmute()" type="button">&#128274; <span id="lockUnmuteBtnLabel">Lock Unmute</span></button>
+            </div>
+            <div id="voiceMutedNotice" class="voice-notice hidden">
+              <span>&#128263; <strong data-i18n="mutedByHostNotice">Muted by host — your sound/mic is blocked by the creator.</strong></span>
+              <button id="requestUnmuteBtn" class="btn-subtle" style="padding:3px 8px; font-size:11px;" onclick="requestUnmuteFromHost()" type="button" data-i18n="askUnmute">Ask to Unmute</button>
+            </div>
+            <div id="voiceTilesGrid" class="voice-tiles"></div>
+          </div>
+
+          <div id="groupMessages" class="room-messages"></div>
+          <div id="groupTypingBar" class="typing-bar"></div>
           <form class="room-composer" onsubmit="sendGroupMessage(event)">
             <input id="groupMessageInput" type="text" placeholder="Chat live in Global Group Chat..." />
             <button class="btn-primary" type="submit" style="border-radius:999px; padding:8px 16px;" data-i18n="btnSend">Send</button>
           </form>
         </div>
-<!-- ... existing code ... -->
+
+        <aside class="card side-section groups-members-col">
+          <div class="side-title"><span>&#128101; <span data-i18n="membersTitle">Members</span> (<span id="groupMemberCount">0</span>)</span><button class="btn-subtle" style="padding:4px 8px; font-size:11px;" onclick="openManageMembersModal()" type="button">+ <span data-i18n="manageMembers">Add / Edit</span></button></div>
+          <div id="groupMembersList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- MARKETPLACE -->
+    <section id="view-marketplace" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card card-retro side-section">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800;">&#128722; <span data-i18n="marketTitle">Global Marketplace</span></h2>
+            <p class="muted" style="font-size:12px;" data-i18n="marketSub">Buy &amp; sell locally with friends. Direct chat with sellers anytime.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="marketSearch" type="text" placeholder="Search listings..." oninput="renderMarketplace()" style="border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:999px; padding:7px 12px; font-size:12px;" />
+            <select id="marketFilter" class="btn-subtle" onchange="renderMarketplace()">
+              <option value="all">All Listings</option>
+              <option value="available">Available Only</option>
+              <option value="sold">Sold</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="padding:12px; border-radius:12px; background:var(--bg-subtle); border:1px solid var(--border-color); display:flex; flex-direction:column; gap:8px;">
+          <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
+            <input id="marketTitleInput" type="text" placeholder="Product name (e.g. Frozen Tocino 1kg)" style="border:1px solid var(--border-color); background:var(--bg-card); border-radius:10px; padding:8px 10px; font-size:13px;" />
+            <input id="marketPriceInput" type="number" min="0" step="1" placeholder="Price (₱)" style="border:1px solid var(--border-color); background:var(--bg-card); border-radius:10px; padding:8px 10px; font-size:13px;" />
+          </div>
+          <textarea id="marketDescInput" rows="2" placeholder="Item details, pickup/delivery location, or payment options (GCash / Maya / COD)..." style="border:1px solid var(--border-color); background:var(--bg-card); border-radius:10px; padding:8px 10px; font-size:13px; resize:vertical;"></textarea>
+          <input id="marketPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handleMarketPhotosSelected(this.files)" />
+          <div id="marketPhotoPreview" class="preview-grid hidden"></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn-subtle" onclick="document.getElementById('marketPhotoInput').click()">&#128444;&#65039; <span data-i18n="addPhotos">Add Photos</span> (max 6)</button>
+            <button type="button" class="btn-primary" onclick="createMarketListing()" data-i18n="btnPostListing">Post Listing</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="marketGrid" class="cards-grid" style="grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));"></div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="view-profile" class="hidden">
+      <div class="card" style="overflow:hidden;">
+        <div id="profileCover" class="cover cover-banner">
+          <img id="profileCoverImg" class="cover-img-layer hidden" alt="Cover photo" />
+          <div class="cover-controls">
+            <input id="coverFileInput" type="file" accept="image/*" class="hidden" onchange="handleCoverFileSelected(this.files)" />
+            <button class="btn-subtle" onclick="document.getElementById('coverFileInput').click()" type="button"><span>&#128444;&#65039;</span><span data-i18n="uploadCover">Upload Cover</span></button>
+            <button id="clearCoverBtn" class="btn-subtle hidden" onclick="clearCoverPhoto()" type="button"><span>&#10005;</span><span data-i18n="removeCover">Remove Cover</span></button>
+          </div>
+          <div class="cover-controls">
+            <button onclick="setCoverStyle('default')" style="width:24px; height:24px; border-radius:50%; background:#0f766e; border:2px solid #fff;" title="Ocean Teal"></button>
+            <button onclick="setCoverStyle('sunset')" style="width:24px; height:24px; border-radius:50%; background:#ea580c; border:2px solid #fff;" title="Sunset"></button>
+            <button onclick="setCoverStyle('sky')" style="width:24px; height:24px; border-radius:50%; background:#0284c7; border:2px solid #fff;" title="Sky Blue"></button>
+            <button onclick="setCoverStyle('violet')" style="width:24px; height:24px; border-radius:50%; background:#6d28d9; border:2px solid #fff;" title="Violet"></button>
+          </div>
+        </div>
+        <div style="padding:0 20px 18px; margin-top:-52px; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px; position:relative; z-index:2;">
+          <div style="display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap;">
+            <button class="avatar avatar-xl avatar-btn" onclick="openAvatarModal()" type="button" title="Upload Profile Photo"><span id="profileAvatarInner" class="avatar-btn-inner">JD</span><span class="avatar-badge-edit">&#128247;</span></button>
+            <div style="padding-bottom:6px;"><h1 id="profileDisplayName" style="font-size:22px; font-weight:900;">Juan Dela Cruz</h1><p class="muted" style="font-size:12px;" data-i18n="memberMeta">Quezon City, PH • Global Connect Member</p></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-subtle" onclick="openAvatarModal()" type="button">&#128247; <span data-i18n="editPhoto">Edit Photo</span></button>
+            <button class="btn-primary" onclick="toggleProfileEditor()" type="button">&#9999;&#65039; <span data-i18n="editProfile">Edit Name &amp; Bio</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-grid">
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card card-retro side-section">
+            <h2 style="font-size:15px; font-weight:800; margin-bottom:8px;">&#128221; <span data-i18n="aboutMe">About Me</span></h2>
+            <p id="profileBioText" style="font-size:13px;"></p>
+            <div id="profileEditorBox" class="hidden" style="margin-top:12px; display:flex; flex-direction:column; gap:8px; padding-top:10px; border-top:1px solid var(--border-color);">
+              <label style="font-size:11px; font-weight:700;" data-i18n="displayNameLabel">Display Name</label>
+              <input id="profileNameInput" type="text" style="width:100%; border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:10px; padding:8px 10px; font-size:13px; font-weight:700;" />
+              <label style="font-size:11px; font-weight:700;" data-i18n="bioLabel">Bio</label>
+              <textarea id="bioInput" rows="3" style="width:100%; border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:10px; padding:8px 10px; font-size:13px;"></textarea>
+              <div style="display:flex; justify-content:flex-end; gap:8px;"><button class="btn-subtle" onclick="toggleProfileEditor()" type="button" data-i18n="btnCancel">Cancel</button><button class="btn-primary" onclick="saveProfileInfo()" type="button" data-i18n="btnSave">Save</button></div>
+            </div>
+          </div>
+          <div class="card side-section">
+            <div class="side-title"><span>&#11088; <span data-i18n="topFriends">Top Friends (6)</span></span></div>
+            <div id="topFriendsGrid" class="top6-grid"></div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card card-retro side-section">
+            <h2 style="font-size:15px; font-weight:800; margin-bottom:4px;">&#128140; <span data-i18n="profileTestiTitle">Wall Testimonials (Testi)</span></h2>
+            <p class="muted" style="font-size:12px; margin-bottom:10px;" data-i18n="profileTestiSub">Messages from your friends on your Global Connect wall.</p>
+            <div id="profileTestiPreview" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <button class="btn-subtle" style="margin-top:10px;" onclick="switchTab('testi')" type="button" data-i18n="goWriteTesti">Write a Testimonial &#8594;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FRIENDS -->
+    <section id="view-friends" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card side-section">
+        <h2 style="font-size:17px; font-weight:800; margin-bottom:12px; display:flex; align-items:center; gap:8px;"><span>&#129309;</span><span data-i18n="friendRequestsTitle">Friend Requests</span><span id="reqCountLabel" class="soft-pill">2</span></h2>
+        <div id="friendRequestsGrid" class="cards-grid"></div>
+      </div>
+      <div class="card side-section">
+        <h2 style="font-size:17px; font-weight:800; margin-bottom:12px;">&#128101; <span data-i18n="allFriendsTitle">All Friends</span></h2>
+        <div id="allFriendsGrid" class="cards-grid"></div>
+      </div>
+    </section>
+
+    <!-- TESTI -->
+    <section id="view-testi" class="hidden" style="max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:14px;">
       <div class="card card-retro side-section">
         <h2 style="font-size:18px; font-weight:800; margin-bottom:4px;">&#128140; <span data-i18n="testiTitle">Testimonials (Testi)</span></h2>
         <p class="muted" style="font-size:13px; margin-bottom:12px;" data-i18n="testiSub">Leave a testimonial on the Global Connect profile wall!</p>
         <input id="testiAuthor" type="text" placeholder="Your name (optional)" style="width:100%; border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:10px; padding:8px 10px; font-size:13px; margin-bottom:8px;" />
         <textarea id="testiText" rows="3" placeholder="Write your testimonial here..." style="width:100%; border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:10px; padding:8px 10px; font-size:13px; resize:vertical;"></textarea>
-        <div style="display:flex; justify-content:flex-end; margin-top:8px;">
-          <button class="btn-primary" onclick="addTestimonial()" type="button" data-i18n="btnPostTesti">Post Testi</button>
-        </div>
+        <div style="display:flex; justify-content:flex-end; margin-top:8px;"><button class="btn-primary" onclick="addTestimonial()" type="button" data-i18n="btnPostTesti">Post Testi</button></div>
       </div>
       <div id="testiList" style="display:flex; flex-direction:column; gap:10px;"></div>
     </section>
-
   </main>
-<!-- ... existing code ... -->
-    <form class="chat-form" onsubmit="sendMiniChatMessage(event)">
-      <input id="chatInput" type="text" placeholder="Type a message..." />
-      <button class="btn-primary" type="submit" style="border-radius:999px; padding:6px 12px; font-size:12px;" data-i18n="btnSend">Send</button>
-    </form>
+
+  <!-- AVATAR CROP MODAL -->
+  <div id="avatarModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target.id==='avatarModal')closeAvatarModal()">
+    <div class="card modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;"><h3 style="font-size:16px; font-weight:800;">&#128247; <span data-i18n="avatarModalTitle">Upload Profile Photo</span></h3><button onclick="closeAvatarModal()" type="button" style="font-size:20px; font-weight:700; padding:2px 6px;">&#10005;</button></div>
+      <input id="avatarFileInput" type="file" accept="image/*" class="hidden" onchange="handleAvatarFileSelected(this.files)" />
+      <div id="avatarDropzone" class="crop-dropzone" onclick="document.getElementById('avatarFileInput').click()"><canvas id="avatarCropCanvas" class="crop-canvas" width="400" height="400"></canvas><div class="muted" style="font-size:12px; text-align:center;" data-i18n="avatarDropHint">Click or drag &amp; drop an image (400×400 square crop)</div></div>
+      <div id="avatarControls" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="slider-row"><span data-i18n="zoomLabel">Zoom</span><input id="avatarZoom" type="range" min="1" max="3" step="0.05" value="1" oninput="drawAvatarCropPreview()" /></div>
+        <div class="slider-row"><span data-i18n="offsetXLabel">X Position</span><input id="avatarOffsetX" type="range" min="-150" max="150" step="2" value="0" oninput="drawAvatarCropPreview()" /></div>
+        <div class="slider-row"><span data-i18n="offsetYLabel">Y Position</span><input id="avatarOffsetY" type="range" min="-150" max="150" step="2" value="0" oninput="drawAvatarCropPreview()" /></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;"><button class="btn-subtle" onclick="resetAvatarToDefault()" type="button" style="color:var(--danger);" data-i18n="resetDefault">Reset to Default</button><div style="display:flex; gap:8px;"><button class="btn-subtle" onclick="closeAvatarModal()" type="button" data-i18n="btnCancel">Cancel</button><button class="btn-primary" onclick="saveCroppedAvatar()" type="button" data-i18n="savePhoto">Save Photo</button></div></div>
+    </div>
   </div>
 
-  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <!-- GROUP MODAL -->
+  <div id="groupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target.id==='groupModal')closeGroupModal()">
+    <div class="card modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;"><h3 id="groupModalTitle" style="font-size:16px; font-weight:800;">Create Group Chat</h3><button onclick="closeGroupModal()" type="button" style="font-size:20px; font-weight:700; padding:2px 6px;">&#10005;</button></div>
+      <div id="groupCreateFields" style="display:flex; flex-direction:column; gap:8px;">
+        <label style="font-size:11px; font-weight:700;" data-i18n="groupNameLabel">Group Name</label>
+        <input id="groupNameInput" type="text" placeholder="e.g. OPM Jamming, Gaming Squad..." style="width:100%; border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:10px; padding:8px 10px; font-size:13px;" />
+        <label style="font-size:11px; font-weight:700;" data-i18n="groupDescLabel">Description (optional)</label>
+        <input id="groupDescInput" type="text" placeholder="Group topic..." style="width:100%; border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:10px; padding:8px 10px; font-size:13px;" />
+      </div>
+      <input id="memberSearchInput" type="text" placeholder="Search friends..." oninput="renderMemberCheckList()" style="width:100%; border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:10px; padding:7px 10px; font-size:12px;" />
+      <div id="memberCheckList" class="member-check-list"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;"><button class="btn-subtle" onclick="closeGroupModal()" type="button" data-i18n="btnCancel">Cancel</button><button class="btn-primary" onclick="saveGroupModal()" type="button" data-i18n="btnSave">Save</button></div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" onclick="if(event.target.id==='lightbox')closeLightbox()">
+    <div class="lightbox-top"><div id="lightboxCounter" class="lightbox-counter">1 / 1</div><button class="lightbox-close" onclick="closeLightbox()" type="button" aria-label="Close">&#10005;</button></div>
+    <button id="lightboxPrev" class="lightbox-nav lightbox-prev" onclick="stepLightbox(-1)" type="button">&#8249;</button>
+    <img id="lightboxImg" class="lightbox-img" alt="Full view" />
+    <button id="lightboxNext" class="lightbox-nav lightbox-next" onclick="stepLightbox(1)" type="button">&#8250;</button>
+  </div>
+
+  <!-- MINI CHAT -->
+  <button id="chatLauncher" class="chat-launcher" onclick="toggleChatOpen(true)" type="button"><span>&#128172;</span><span data-i18n="miniChatBtn">Chat</span><span id="miniChatUnread" class="badge hidden">0</span></button>
+  <div id="chatWindow" class="card chat-box hidden">
+    <div class="chat-head">
+      <div style="display:flex; align-items:center; gap:8px; min-width:0;"><span id="chatAvatar" class="avatar avatar-sm">MS</span><div style="min-width:0;"><div id="chatFriendName" style="font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Maria Santos</div><div id="chatSubtitle" style="font-size:10px; opacity:0.88;" data-i18n="activeNow">Active now</div></div></div>
+      <button onclick="toggleChatOpen(false)" type="button" style="color:inherit; font-size:18px; font-weight:700; padding:2px 6px;">&#10005;</button>
+    </div>
+    <div class="chat-mode-tabs"><button id="chatModeDm" class="chat-mode-tab active" onclick="setMiniChatMode('dm')" type="button">DM</button><button id="chatModeGroup" class="chat-mode-tab" onclick="setMiniChatMode('group')" type="button" data-i18n="navGroups">Groups</button></div>
+    <div id="chatFriendBar" class="chat-friend-bar"></div>
+    <div id="chatMessages" class="chat-msgs"></div>
+    <form class="chat-form" onsubmit="sendMiniChatMessage(event)"><input id="chatInput" type="text" placeholder="Type a message..." /><button class="btn-primary" type="submit" style="border-radius:999px; padding:6px 12px; font-size:12px;" data-i18n="btnSend">Send</button></form>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
-<!-- ... existing code ... -->
-    const DEFAULT_STATE = {
-      lang: 'en',
-      theme: 'ocean',
-      mode: 'night',
-      coverStyle: 'default',
-<!-- ... existing code ... -->
+    const STORAGE_KEY = 'global_connect_v1_state';
+    const CHANNEL_NAME = 'global_connect_v1_live_channel';
+    const MAX_PHOTOS_PER_POST = 10;
+    const REACTIONS = ['👍', '❤️', '😂', '🔥'];
+
+    const I18N = {
+      tl: {
+        navFeed: 'Feed', navGroups: 'Groups', navMarket: 'Market', navProfile: 'Profile', navFriends: 'Friends', navTesti: 'Testi',
+        marketTitle: 'Global Marketplace', marketSub: 'Magbenta at bumili sa barkada. Direct chat sa seller anumang oras.',
+        btnPostListing: 'I-post ang Paninda', btnMarkSold: 'Mark Sold', btnMarkAvail: 'Mark Available', btnChatSeller: 'Chat Seller',
+        statPosts: 'Posts', statFriends: 'Friends', statTestis: 'Testis',
+        quickLinks: 'Quick Links', linkGroups: 'Global Group Chat', linkProfile: 'My Profile at Photo',
+        linkFriends: 'Mga Kaibigan', linkTesti: 'Testi / Testimonials', linkReset: 'Reset Demo Data',
+        composerPlaceholder: 'Anong nasa isip mo ngayon? Mag-share ng kwento o larawan...',
+        dropHint: 'Tip: Puwede kang mag-drag & drop ng maraming larawan dito (max 10).',
+        addPhotos: 'Mag-upload ng Larawan', clearAllPhotos: 'Alisin lahat', btnPost: 'Post', addMore: 'Dagdag',
+        viewersTitle: 'Who Viewed My Profile', onlineTitle: 'Online Friends',
+        memberMeta: 'Quezon City, PH • Global Connect Member',
+        uploadCover: 'Upload Cover', removeCover: 'Alisin Cover', editPhoto: 'Palitan ang Photo', editProfile: 'Edit Name at Bio',
+        aboutMe: 'About Me', displayNameLabel: 'Display Name', bioLabel: 'Bio', btnCancel: 'Cancel', btnSave: 'Save', savePhoto: 'Save Photo',
+        topFriends: 'Top Friends (6)', profileTestiTitle: 'Wall Testimonials (Testi)',
+        profileTestiSub: 'Mga mensahe mula sa barkada sa iyong Global Connect wall.', goWriteTesti: 'Magsulat ng Testi →',
+        friendRequestsTitle: 'Friend Requests', allFriendsTitle: 'Lahat ng Kaibigan', noRequests: 'Walang pending friend requests sa ngayon!',
+        testiTitle: 'Testimonials (Testi)', testiSub: 'Mag-iwan ng testimonial sa Global Connect profile wall!',
+        testiAuthorPh: 'Pangalan mo (optional)', testiTextPh: 'Isulat ang iyong testimonial dito...', btnPostTesti: 'I-post ang Testi',
+        avatarModalTitle: 'Upload Profile Photo', avatarDropHint: 'I-click o i-drag & drop ang larawan (400×400 square crop)',
+        zoomLabel: 'Zoom', offsetXLabel: 'X Position', offsetYLabel: 'Y Position', resetDefault: 'Reset to Default',
+        miniChatBtn: 'Chat', activeNow: 'Active now', chatPlaceholder: 'Mag-type ng message...', btnSend: 'Send',
+        commentPlaceholder: 'Mag-comment ka...', btnLike: 'Like', btnLiked: 'Liked', btnComment: 'Comment',
+        btnDelete: 'Delete', btnConfirm: 'Confirm', btnChat: 'Chat', mutual: 'mutual friends',
+        themeOcean: 'Connecting People, Connecting the World', themeRetro: 'Sunset Retro Edition',
+        modeDay: 'Day', modeNight: 'Night', modeAuto: 'Auto',
+        roomsTitle: 'Group Chats', btnCreateGroup: 'Create Group', groupNameLabel: 'Pangalan ng Group',
+        groupDescLabel: 'Deskripsyon (optional)', membersTitle: 'Members', manageMembers: 'Add / Edit',
+        leaveGroup: 'Leave Group', pinnedGlobal: 'Pinned', hostBadge: 'Creator / Host',
+        voiceRoomTitle: 'Zoom Voice Room', joinAudio: 'Join Audio', leaveAudio: 'Leave Audio',
+        muteMic: 'Mute Mic', unmuteMic: 'Unmute Mic', testTone: 'Test Sound',
+        creatorControls: 'Creator Sound Controls:', muteAll: 'Mute All', unmuteAll: 'Unmute All',
+        lockUnmute: 'Lock Unmute', unlockUnmute: 'Unlock Unmute', lockUnmuteActive: 'Host-only Unmute',
+        mutedByHostNotice: 'Na-mute ka ng creator — naka-block ang iyong sound/mic.',
+        askUnmute: 'Humingi ng Unmute', mutedByHostBadge: 'Muted by Creator', selfMutedBadge: 'Self-Muted',
+        speakingBadge: 'Speaking', connectedAudio: 'Connected', disconnectedAudio: 'Disconnected',
+        muteMemberBtn: 'Mute', unmuteMemberBtn: 'Unmute',
+        groupChatPlaceholder: 'Mag-usap live sa Global Group Chat...',
+        unmuteRequestToast: 'Nagpadala ng request para mag-unmute sa creator.',
+        hostMutedAllToast: 'Na-mute ng creator ang lahat ng members.',
+        hostUnmutedAllToast: 'Na-unmute ng creator ang lahat ng members.',
+        hostLockedToast: 'Naka-lock na ang unmute (Creator lang).',
+        hostUnlockedToast: 'Puwede nang mag-unmute ang members.',
+        maxPhotoToast: 'Hanggang 10 larawan lang bawat post!',
+        invalidFileToast: 'Mga image file lang ang puwedeng i-upload.',
+        quotaToast: 'Puno na ang storage; naka-save sa session na ito.',
+        postSuccess: 'Na-post na sa feed!', emptyPostToast: 'Mag-type muna ng status o mag-upload ng larawan!',
+        avatarSaved: 'Na-update na ang profile photo!', coverSaved: 'Na-update na ang cover photo!',
+        profileSaved: 'Na-update na ang name at bio!', postDeleted: 'Na-delete na ang post.', testiPosted: 'Na-post na ang iyong Testi!',
         moods: ['😊 Feeling Masaya', '🤤 Feeling Gutom', '🎮 Naglalaro', '☕ Nagkakape', '🎶 Soundtrip', '📸 Photo Dump']
       },
       en: {
-<!-- ... existing code ... -->
+        navFeed: 'Feed', navGroups: 'Groups', navMarket: 'Market', navProfile: 'Profile', navFriends: 'Friends', navTesti: 'Testi',
+        marketTitle: 'Global Marketplace', marketSub: 'Buy & sell locally with friends. Direct chat with sellers anytime.',
+        btnPostListing: 'Post Listing', btnMarkSold: 'Mark Sold', btnMarkAvail: 'Mark Available', btnChatSeller: 'Chat Seller',
+        statPosts: 'Posts', statFriends: 'Friends', statTestis: 'Testis',
+        quickLinks: 'Quick Links', linkGroups: 'Global Group Chat', linkProfile: 'My Profile & Photo',
+        linkFriends: 'Friends & Requests', linkTesti: 'Testi / Testimonials', linkReset: 'Reset Demo Data',
+        composerPlaceholder: "What's on your mind? Share a story or photos...",
+        dropHint: 'Tip: Drag & drop multiple photos here (max 10).',
+        addPhotos: 'Add Photos', clearAllPhotos: 'Clear all', btnPost: 'Post', addMore: 'Add',
+        viewersTitle: 'Who Viewed My Profile', onlineTitle: 'Online Friends',
+        memberMeta: 'Quezon City, PH • Global Connect Member',
+        uploadCover: 'Upload Cover', removeCover: 'Remove Cover', editPhoto: 'Edit Photo', editProfile: 'Edit Name & Bio',
+        aboutMe: 'About Me', displayNameLabel: 'Display Name', bioLabel: 'Bio', btnCancel: 'Cancel', btnSave: 'Save', savePhoto: 'Save Photo',
+        topFriends: 'Top Friends (6)', profileTestiTitle: 'Wall Testimonials (Testi)',
+        profileTestiSub: 'Messages from your friends on your Global Connect wall.', goWriteTesti: 'Write a Testimonial →',
+        friendRequestsTitle: 'Friend Requests', allFriendsTitle: 'All Friends', noRequests: 'No pending friend requests right now!',
+        testiTitle: 'Testimonials (Testi)', testiSub: 'Leave a testimonial on the Global Connect profile wall!',
+        testiAuthorPh: 'Your name (optional)', testiTextPh: 'Write your testimonial here...', btnPostTesti: 'Post Testi',
+        avatarModalTitle: 'Upload Profile Photo', avatarDropHint: 'Click or drag & drop an image (400×400 square crop)',
+        zoomLabel: 'Zoom', offsetXLabel: 'X Position', offsetYLabel: 'Y Position', resetDefault: 'Reset to Default',
+        miniChatBtn: 'Chat', activeNow: 'Active now', chatPlaceholder: 'Type a message...', btnSend: 'Send',
+        commentPlaceholder: 'Write a comment...', btnLike: 'Like', btnLiked: 'Liked', btnComment: 'Comment',
+        btnDelete: 'Delete', btnConfirm: 'Confirm', btnChat: 'Chat', mutual: 'mutual friends',
+        themeOcean: 'Connecting People, Connecting the World', themeRetro: 'Sunset Retro Edition',
+        modeDay: 'Day', modeNight: 'Night', modeAuto: 'Auto',
+        roomsTitle: 'Group Chats', btnCreateGroup: 'Create Group', groupNameLabel: 'Group Name',
+        groupDescLabel: 'Description (optional)', membersTitle: 'Members', manageMembers: 'Add / Edit',
+        leaveGroup: 'Leave Group', pinnedGlobal: 'Pinned', hostBadge: 'Creator / Host',
+        voiceRoomTitle: 'Zoom Voice Room', joinAudio: 'Join Audio', leaveAudio: 'Leave Audio',
+        muteMic: 'Mute Mic', unmuteMic: 'Unmute Mic', testTone: 'Test Sound',
+        creatorControls: 'Creator Sound Controls:', muteAll: 'Mute All', unmuteAll: 'Unmute All',
+        lockUnmute: 'Lock Unmute', unlockUnmute: 'Unlock Unmute', lockUnmuteActive: 'Host-only Unmute',
+        mutedByHostNotice: 'Muted by host — your sound/mic is blocked by the creator.',
+        askUnmute: 'Ask to Unmute', mutedByHostBadge: 'Muted by Creator', selfMutedBadge: 'Self-Muted',
+        speakingBadge: 'Speaking', connectedAudio: 'Connected', disconnectedAudio: 'Disconnected',
+        muteMemberBtn: 'Mute', unmuteMemberBtn: 'Unmute',
+        groupChatPlaceholder: 'Chat live in Global Group Chat...',
+        unmuteRequestToast: 'Sent an unmute request to the creator.',
+        hostMutedAllToast: 'Creator muted all participants.',
+        hostUnmutedAllToast: 'Creator unmuted all participants.',
+        hostLockedToast: 'Unmute locked (Host-only).',
+        hostUnlockedToast: 'Participants can unmute again.',
+        maxPhotoToast: 'Maximum of 10 photos per post!',
+        invalidFileToast: 'Only image files can be uploaded.',
+        quotaToast: 'Browser storage full; changes are kept for this session.',
+        postSuccess: 'Posted to your feed!', emptyPostToast: 'Write a status or add at least one photo first!',
+        avatarSaved: 'Profile photo updated!', coverSaved: 'Cover photo updated!',
+        profileSaved: 'Display name and bio updated!', postDeleted: 'Post deleted.', testiPosted: 'Your testimonial has been posted!',
+        moods: ['😊 Feeling Happy', '🤤 Feeling Hungry', '🎮 Gaming', '☕ Coffee Time', '🎶 Soundtrip', '📸 Photo Dump']
+      }
+    };
+
+    let audioCtx = null;
+    function playTone(freq, durationMs, type) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + durationMs / 1000);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + durationMs / 1000);
+      } catch (e) {}
+    }
+
+    function escapeHTML(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function getInitials(name) {
+      const parts = String(name || 'GC').trim().split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      return String(parts[0] || 'GC').slice(0, 2).toUpperCase();
+    }
+
+    function makeSvgCard(bg1, bg2, title, subtitle) {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="540" viewBox="0 0 800 540">' +
+        '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="' + bg1 + '"/><stop offset="100%" stop-color="' + bg2 + '"/></linearGradient></defs>' +
+        '<rect width="800" height="540" fill="url(#g)"/>' +
+        '<text x="400" y="255" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="56" fill="#fff">' + title + '</text>' +
+        '<text x="400" y="320" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="28" fill="rgba(255,255,255,0.9)">' + subtitle + '</text></svg>';
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    const DEFAULT_MARKET_ITEMS = [
+      {
+        id: 'm1', sellerId: 'f5', sellerName: 'Tita Liza', sellerColor: '#ea580c', isMe: false,
+        title: 'Homemade Sinigang Mix & Frozen Pack', price: 250,
+        desc: 'Fresh batch! Pickup in Sta. Mesa or book rider. GCash / Maya accepted.',
+        sold: false, photos: [makeSvgCard('#ea580c', '#f59e0b', 'Frozen Pack', '₱250 • Sta. Mesa')],
+        comments: []
+      }
+    ];
+
+    const DEFAULT_STATE = {
+      lang: 'en', theme: 'ocean', mode: 'night', coverStyle: 'default',
+      userName: 'Juan Dela Cruz', userAvatarDataUrl: '', coverPhotoDataUrl: '',
+      bio: '"Connecting People, Connecting the World. Coffee lover, story sharer, and community builder. Drop a testi!"',
+      friends: [
+        { id: 'f1', name: 'Maria Santos', color: '#0d9488', online: true, mutual: 12, statusTl: 'Nagkakape sa QC', statusEn: 'Having coffee in QC' },
+        { id: 'f2', name: 'Kuya Mark', color: '#0284c7', online: true, mutual: 8, statusTl: 'Ranked game muna', statusEn: 'Playing ranked' },
+        { id: 'f3', name: 'Bea Reyes', color: '#7c3aed', online: true, mutual: 15, statusTl: 'Soundtrip ng OPM', statusEn: 'Listening to OPM' },
+        { id: 'f4', name: 'Carlo Mendoza', color: '#059669', online: false, mutual: 5, statusTl: 'Out of office', statusEn: 'Out of office' },
+        { id: 'f5', name: 'Tita Liza', color: '#ea580c', online: true, mutual: 19, statusTl: 'Nagluluto ng Sinigang!', statusEn: 'Cooking Sinigang!' },
+        { id: 'f6', name: 'Jay-R Villanueva', color: '#475569', online: false, mutual: 10, statusTl: 'Pahinga muna', statusEn: 'Taking a break' }
+      ],
+      friendRequests: [
+        { id: 'r1', name: 'Ana Dizon', color: '#db2777', mutual: 6 },
+        { id: 'r2', name: 'Paolo Cruz', color: '#4f46e5', mutual: 14 }
+      ],
+      viewers: [
+        { name: 'Bea Reyes', color: '#7c3aed', time: '2m' },
+        { name: 'Maria Santos', color: '#0d9488', time: '14m' },
+        { name: 'Kuya Mark', color: '#0284c7', time: '1h' }
+      ],
+      posts: [
+        {
+          id: 'p1', author: 'Maria Santos', authorIsCurrentUser: false, color: '#0d9488', time: '15m ago', mood: '☕ Coffee Time',
+          contentTl: 'Weekend photo dump! Tara kape at kwentuhan tayo ulit. Puwede na kayong mag-upload ng multiple photos dito sa Global Connect!',
+          contentEn: 'Weekend photo dump! Coffee and catch-up soon. You can now upload multiple photos here on Global Connect too!',
+          photos: [makeSvgCard('#0f766e', '#0284c7', 'Morning Kape', 'Cafe Session'), makeSvgCard('#ea580c', '#f59e0b', 'Merienda Time', 'Fresh Pandecoco'), makeSvgCard('#059669', '#10b981', 'Rainy Afternoon', 'Good Vibes Only')],
+          likes: 24, liked: false, comments: [{ author: 'Kuya Mark', authorIsCurrentUser: false, color: '#0284c7', text: 'Count me in next week!' }]
+        },
+        {
+          id: 'p2', author: 'Tita Liza', authorIsCurrentUser: false, color: '#ea580c', time: '1h ago', mood: '🤤 Feeling Hungry',
+          contentTl: 'Mainit na Sinigang na Baboy para sa tanghalian! Daan kayo dito sa bahay.',
+          contentEn: 'Hot Pork Sinigang for lunch! Drop by the house.',
+          photos: [makeSvgCard('#be123c', '#f43f5e', 'Sinigang na Baboy', 'Sunday Lunch')],
+          likes: 38, liked: true, comments: []
+        }
+      ],
+      testimonials: [{ id: 't1', author: 'Bea Reyes', authorIsCurrentUser: false, color: '#7c3aed', date: 'Yesterday', textTl: 'Uy Juan! Salamat palagi sa good vibes. Best tropa ka forever!', textEn: 'Hey Juan! Thanks for always bringing good vibes. Best friend forever!' }],
+      marketItems: JSON.parse(JSON.stringify(DEFAULT_MARKET_ITEMS)),
+      chats: {},
+      groups: [{
+        id: 'global', name: 'Global Group Chat',
+        descTl: 'Pinned live room para sa lahat ng members. Puwede i-mute ng creator ang sounds!',
+        descEn: 'Pinned live room for all members. Creator can mute participant sounds!',
+        pinned: true, creatorId: 'me', memberIds: ['me', 'f1', 'f2', 'f3', 'f5'], unread: 0,
+        voice: { joinedMe: true, selfMuted: false, lockUnmute: false, hostMutedIds: [], speakingId: 'f1' },
+        messages: [
+          { id: 'gm1', senderId: 'f1', senderName: 'Maria Santos', color: '#0d9488', text: 'Welcome to Global Group Chat! Ready for the voice room?', time: 'Just now', reactions: { '👍': ['f2'] } },
+          { id: 'gm2', senderId: 'f2', senderName: 'Kuya Mark', color: '#0284c7', text: 'On standby! Creator, feel free to mute us if our background gets noisy 😂', time: 'Just now', reactions: { '😂': ['f1'] } }
+        ]
+      }],
+      activeGroupId: 'global', liveSimEnabled: true
+    };
+
+    let state = loadState(), pendingPhotos = [], pendingMarketPhotos = [], activeChatFriendId = 'f1', miniChatMode = 'dm';
+    let lightboxPhotos = [], lightboxIndex = 0, cropImageObj = null, groupModalMode = 'create';
+    let toastTimer = null, typingTimer = null, speakingClearTimer = null, broadcastCh = null;
+
+    function loadState() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const merged = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
+          if (!Array.isArray(merged.groups) || !merged.groups.length) merged.groups = JSON.parse(JSON.stringify(DEFAULT_STATE.groups));
+          if (!Array.isArray(merged.marketItems)) merged.marketItems = JSON.parse(JSON.stringify(DEFAULT_MARKET_ITEMS));
+          merged.groups = merged.groups.map(function (g) {
+            if (g.id === 'global' || /barkada\s*qc/i.test(g.name || '')) { g.id = 'global'; g.name = 'Global Group Chat'; g.pinned = true; }
+            if (!g.voice) g.voice = { joinedMe: true, selfMuted: false, lockUnmute: false, hostMutedIds: [], speakingId: null };
+            if (!Array.isArray(g.voice.hostMutedIds)) g.voice.hostMutedIds = [];
+            return g;
+          });
+          return merged;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState(broadcast) {
+      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { showToast(t('quotaToast')); }
+      if (broadcast !== false && broadcastCh) { try { broadcastCh.postMessage({ type: 'SYNC_STATE', state: state }); } catch (e) {} }
+    }
+
+    function setupBroadcastSync() {
+      try {
+        if ('BroadcastChannel' in window) {
+          broadcastCh = new BroadcastChannel(CHANNEL_NAME);
+          broadcastCh.onmessage = function (ev) {
+            if (ev && ev.data && ev.data.type === 'SYNC_STATE' && ev.data.state) { state = Object.assign({}, state, ev.data.state); applyVisualPrefs(); renderAll(); }
+          };
+        }
+      } catch (e) {}
+      window.addEventListener('storage', function (ev) {
+        if (ev.key === STORAGE_KEY && ev.newValue) {
+          try { state = Object.assign({}, state, JSON.parse(ev.newValue)); applyVisualPrefs(); renderAll(); } catch (e) {}
+        }
+      });
+    }
+
+    function resetDemoData() {
+      try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE)); pendingPhotos = []; pendingMarketPhotos = [];
+      saveState(true); applyVisualPrefs(); renderAll(); showToast('Demo data reset!');
+    }
+
+    function t(key) { const pack = I18N[state.lang] || I18N.en; return pack[key] !== undefined ? pack[key] : (I18N.en[key] || key); }
+    function showToast(msg) {
+      const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2700);
+    }
+
+    function switchTab(tab) {
+      ['feed', 'groups', 'marketplace', 'profile', 'friends', 'testi'].forEach(function (id) { document.getElementById('view-' + id).classList.toggle('hidden', id !== tab); });
+      document.querySelectorAll('.nav-tab').forEach(function (btn) { btn.classList.toggle('active', btn.getAttribute('data-tab') === tab); });
+      if (tab === 'groups') { const g = getActiveGroup(); if (g) { g.unread = 0; saveState(false); renderGroups(); } }
+      window.scrollTo(0, 0);
+    }
+
+    function toggleTheme() { state.theme = state.theme === 'ocean' ? 'retro' : 'ocean'; saveState(true); applyVisualPrefs(); renderAll(); }
+    function cycleMode() { const order = ['night', 'day', 'auto']; state.mode = order[(order.indexOf(state.mode) + 1) % order.length]; saveState(true); applyVisualPrefs(); }
+    function isNightEffective() { if (state.mode === 'night') return true; if (state.mode === 'day') return false; const h = new Date().getHours(); return h >= 19 || h < 6; }
+    function toggleLang() { state.lang = state.lang === 'en' ? 'tl' : 'en'; saveState(true); applyVisualPrefs(); renderAll(); }
+
     function applyVisualPrefs() {
-      const isRetro = state.theme === 'retro';
-      const night = isNightEffective();
-      document.documentElement.lang = state.lang === 'en' ? 'en' : 'tl';
+      const isRetro = state.theme === 'retro', night = isNightEffective();
+      document.documentElement.lang = state.lang === 'tl' ? 'tl' : 'en';
       document.body.classList.toggle('theme-retro', isRetro);
       document.body.classList.toggle('mode-night', night);
-<!-- ... existing code ... -->
+      document.getElementById('themeTagline').textContent = isRetro ? t('themeRetro') : t('themeOcean');
+      document.getElementById('themeIcon').innerHTML = isRetro ? '&#127754;' : '&#128992;';
+      document.getElementById('themeBtnLabel').textContent = isRetro ? 'Ocean' : 'Sunset';
+      document.getElementById('modeIcon').innerHTML = state.mode === 'auto' ? '&#128336;' : (night ? '&#9728;&#65039;' : '&#127769;');
+      document.getElementById('modeBtnLabel').textContent = state.mode === 'auto' ? t('modeAuto') : (night ? t('modeDay') : t('modeNight'));
+      document.getElementById('langBtnLabel').textContent = state.lang === 'en' ? 'TL' : 'EN';
+      document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+      document.getElementById('postText').placeholder = t('composerPlaceholder');
+      document.getElementById('testiAuthor').placeholder = t('testiAuthorPh');
+      document.getElementById('testiText').placeholder = t('testiTextPh');
+      document.getElementById('chatInput').placeholder = t('chatPlaceholder');
+      document.getElementById('groupMessageInput').placeholder = t('groupChatPlaceholder');
+      const moodSel = document.getElementById('postMood'), prevIdx = moodSel.selectedIndex >= 0 ? moodSel.selectedIndex : 0;
+      moodSel.innerHTML = t('moods').map(function (m) { return '<option value="' + escapeHTML(m) + '">' + escapeHTML(m) + '</option>'; }).join('');
+      moodSel.selectedIndex = Math.min(prevIdx, t('moods').length - 1);
+      applyCoverStyle();
+    }
+
+    const COVER_MAP = { default: '', sunset: 'linear-gradient(135deg, #ea580c 0%, #f59e0b 100%)', sky: 'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)', violet: 'linear-gradient(135deg, #6d28d9 0%, #a855f7 100%)' };
+    function setCoverStyle(style) { state.coverStyle = style; state.coverPhotoDataUrl = ''; saveState(true); applyCoverStyle(); }
+    function applyCoverStyle() {
+      const grad = COVER_MAP[state.coverStyle] || '', mini = document.getElementById('miniCover'), prof = document.getElementById('profileCover'), img = document.getElementById('profileCoverImg'), clr = document.getElementById('clearCoverBtn');
+      mini.style.background = grad; prof.style.background = grad;
+      if (state.coverPhotoDataUrl) {
+        img.src = state.coverPhotoDataUrl; img.classList.remove('hidden');
+        mini.style.backgroundImage = 'url("' + state.coverPhotoDataUrl + '")'; mini.style.backgroundSize = 'cover'; mini.style.backgroundPosition = 'center';
+        clr.classList.remove('hidden');
+      } else { img.classList.add('hidden'); img.removeAttribute('src'); mini.style.backgroundImage = ''; clr.classList.add('hidden'); }
+    }
+
+    function compressImageFile(file, maxWidth, quality, cb) {
+      try {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            try {
+              let w = img.width, h = img.height;
+              if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+              const c = document.createElement('canvas'); c.width = w; c.height = h;
+              c.getContext('2d').drawImage(img, 0, 0, w, h); cb(c.toDataURL('image/jpeg', quality));
+            } catch (err) { cb(ev.target.result); }
+          };
+          img.onerror = function () { cb(null); }; img.src = ev.target.result;
+        };
+        reader.onerror = function () { cb(null); }; reader.readAsDataURL(file);
+      } catch (e) { cb(null); }
+    }
+
+    function handleCoverFileSelected(fileList) {
+      if (!fileList || !fileList.length) return;
+      const f = fileList[0]; if (!f.type || f.type.indexOf('image/') !== 0) { showToast(t('invalidFileToast')); return; }
+      compressImageFile(f, 1200, 0.8, function (d) { if (!d) return; state.coverPhotoDataUrl = d; saveState(true); applyCoverStyle(); showToast(t('coverSaved')); });
+    }
+    function clearCoverPhoto() { state.coverPhotoDataUrl = ''; saveState(true); applyCoverStyle(); }
+
+    function openAvatarModal() {
+      document.getElementById('avatarZoom').value = '1'; document.getElementById('avatarOffsetX').value = '0'; document.getElementById('avatarOffsetY').value = '0'; cropImageObj = null;
+      if (state.userAvatarDataUrl) {
+        const img = new Image();
+        img.onload = function () { cropImageObj = img; document.getElementById('avatarControls').classList.remove('hidden'); drawAvatarCropPreview(); };
+        img.src = state.userAvatarDataUrl;
+      } else { document.getElementById('avatarControls').classList.add('hidden'); drawAvatarCropPreview(); }
+      document.getElementById('avatarModal').classList.remove('hidden');
+    }
+    function closeAvatarModal() { document.getElementById('avatarModal').classList.add('hidden'); }
+    function handleAvatarFileSelected(fileList) {
+      if (!fileList || !fileList.length) return;
+      const f = fileList[0]; if (!f.type || f.type.indexOf('image/') !== 0) { showToast(t('invalidFileToast')); return; }
+      compressImageFile(f, 900, 0.9, function (d) {
+        if (!d) return; const img = new Image();
+        img.onload = function () { cropImageObj = img; document.getElementById('avatarZoom').value = '1'; document.getElementById('avatarOffsetX').value = '0'; document.getElementById('avatarOffsetY').value = '0'; document.getElementById('avatarControls').classList.remove('hidden'); drawAvatarCropPreview(); };
+        img.src = d;
+      });
+    }
+    function drawAvatarCropPreview() {
+      const c = document.getElementById('avatarCropCanvas'), ctx = c.getContext('2d'), size = 400; ctx.clearRect(0, 0, size, size);
+      if (cropImageObj) {
+        const z = parseFloat(document.getElementById('avatarZoom').value || '1'), ox = parseFloat(document.getElementById('avatarOffsetX').value || '0'), oy = parseFloat(document.getElementById('avatarOffsetY').value || '0');
+        const scale = Math.max(size / cropImageObj.width, size / cropImageObj.height) * z, dw = cropImageObj.width * scale, dh = cropImageObj.height * scale;
+        ctx.fillStyle = '#111'; ctx.fillRect(0, 0, size, size); ctx.drawImage(cropImageObj, (size - dw) / 2 + ox, (size - dh) / 2 + oy, dw, dh);
+      } else {
+        ctx.fillStyle = state.theme === 'retro' ? '#ea580c' : '#0f766e'; ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 140px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(getInitials(state.userName), size / 2, size / 2);
+      }
+    }
+    function saveCroppedAvatar() {
+      if (!cropImageObj) { closeAvatarModal(); return; } drawAvatarCropPreview();
+      try { state.userAvatarDataUrl = document.getElementById('avatarCropCanvas').toDataURL('image/jpeg', 0.82); saveState(true); renderAll(); closeAvatarModal(); showToast(t('avatarSaved')); } catch (e) { closeAvatarModal(); }
+    }
+    function resetAvatarToDefault() { cropImageObj = null; state.userAvatarDataUrl = ''; document.getElementById('avatarControls').classList.add('hidden'); saveState(true); drawAvatarCropPreview(); renderAll(); closeAvatarModal(); }
+    function toggleProfileEditor() {
+      const box = document.getElementById('profileEditorBox');
+      if (box.classList.contains('hidden')) { document.getElementById('profileNameInput').value = state.userName; document.getElementById('bioInput').value = state.bio; }
+      box.classList.toggle('hidden');
+    }
+    function saveProfileInfo() {
+      const newName = document.getElementById('profileNameInput').value.trim(), newBio = document.getElementById('bioInput').value.trim();
+      if (newName) {
+        state.userName = newName;
+        state.posts.forEach(function (p) { if (p.authorIsCurrentUser) p.author = newName; (p.comments || []).forEach(function (c) { if (c.authorIsCurrentUser) c.author = newName; }); });
+        state.testimonials.forEach(function (tm) { if (tm.authorIsCurrentUser) tm.author = newName; });
+        state.marketItems.forEach(function (it) { if (it.isMe) it.sellerName = newName; });
+      }
+      if (newBio) state.bio = newBio;
+      saveState(true); toggleProfileEditor(); renderAll(); showToast(t('profileSaved'));
+    }
+
+    function triggerPhotoPicker() { const i = document.getElementById('photoFileInput'); i.value = ''; i.click(); }
+    function handlePhotoFilesSelected(fileList) {
+      if (!fileList || !fileList.length) return;
+      Array.prototype.slice.call(fileList).forEach(function (f) {
+        if (pendingPhotos.length >= MAX_PHOTOS_PER_POST) { showToast(t('maxPhotoToast')); return; }
+        if (!f.type || f.type.indexOf('image/') !== 0) { showToast(t('invalidFileToast')); return; }
+        compressImageFile(f, 900, 0.78, function (d) { if (d && pendingPhotos.length < MAX_PHOTOS_PER_POST) { pendingPhotos.push(d); renderPendingPreviews(); } });
+      });
+    }
+    function removePendingPhoto(idx) { pendingPhotos.splice(idx, 1); renderPendingPreviews(); }
+    function clearPendingPhotos() { pendingPhotos = []; renderPendingPreviews(); }
+    function renderPendingPreviews() {
+      const wrap = document.getElementById('photoPreviewWrap'), grid = document.getElementById('photoPreviewGrid');
+      if (!pendingPhotos.length) { wrap.classList.add('hidden'); grid.innerHTML = ''; return; }
+      wrap.classList.remove('hidden'); document.getElementById('photoPreviewCount').textContent = pendingPhotos.length + ' / ' + MAX_PHOTOS_PER_POST + ' photos';
+      let html = pendingPhotos.map(function (src, i) { return '<div class="preview-item"><img src="' + src + '" alt="Preview ' + (i + 1) + '" /><button type="button" class="preview-remove" onclick="removePendingPhoto(' + i + ')">&times;</button></div>'; }).join('');
+      if (pendingPhotos.length < MAX_PHOTOS_PER_POST) html += '<button type="button" class="preview-add-more" onclick="triggerPhotoPicker()"><span style="font-size:18px;">+</span><span>' + escapeHTML(t('addMore')) + '</span></button>';
+      grid.innerHTML = html;
+    }
+
+    function openLightbox(postId, index) {
+      const post = state.posts.find(function (p) { return p.id === postId; }); if (!post || !post.photos || !post.photos.length) return;
+      lightboxPhotos = post.photos; lightboxIndex = index || 0; updateLightboxView(); document.getElementById('lightbox').classList.remove('hidden');
+    }
+    function closeLightbox() { document.getElementById('lightbox').classList.add('hidden'); }
+    function stepLightbox(delta) { if (!lightboxPhotos.length) return; lightboxIndex = (lightboxIndex + delta + lightboxPhotos.length) % lightboxPhotos.length; updateLightboxView(); }
+    function updateLightboxView() {
+      document.getElementById('lightboxImg').src = lightboxPhotos[lightboxIndex];
+      document.getElementById('lightboxCounter').textContent = (lightboxIndex + 1) + ' / ' + lightboxPhotos.length;
+      const multi = lightboxPhotos.length > 1; document.getElementById('lightboxPrev').classList.toggle('hidden', !multi); document.getElementById('lightboxNext').classList.toggle('hidden', !multi);
+    }
+    document.addEventListener('keydown', function (e) {
+      if (!document.getElementById('lightbox').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeLightbox(); else if (e.key === 'ArrowLeft') stepLightbox(-1); else if (e.key === 'ArrowRight') stepLightbox(1);
+      } else if (e.key === 'Escape') { closeAvatarModal(); closeGroupModal(); }
+    });
+
+    function renderUserAvatarContent() { return state.userAvatarDataUrl ? '<img src="' + state.userAvatarDataUrl + '" alt="Avatar" />' : escapeHTML(getInitials(state.userName)); }
+    function createPost() {
+      const text = document.getElementById('postText').value.trim(), mood = document.getElementById('postMood').value;
+      if (!text && !pendingPhotos.length) { showToast(t('emptyPostToast')); return; }
+      state.posts.unshift({ id: 'p_' + Date.now(), author: state.userName, authorIsCurrentUser: true, color: '#0f766e', time: state.lang === 'en' ? 'Just now' : 'Ngayon lang', mood: mood, contentTl: text, contentEn: text, photos: pendingPhotos.slice(), likes: 0, liked: false, comments: [] });
+      pendingPhotos = []; document.getElementById('postText').value = ''; document.getElementById('miniMood').textContent = mood;
+      renderPendingPreviews(); saveState(true); renderAll(); showToast(t('postSuccess'));
+    }
+    function deletePost(postId) { state.posts = state.posts.filter(function (p) { return p.id !== postId; }); saveState(true); renderAll(); showToast(t('postDeleted')); }
+    function toggleLike(postId) { const p = state.posts.find(function (x) { return x.id === postId; }); if (!p) return; p.liked = !p.liked; p.likes += p.liked ? 1 : -1; saveState(true); renderFeed(); }
+    function addComment(e, postId) {
+      e.preventDefault(); const input = document.getElementById('comment-input-' + postId), text = input.value.trim(); if (!text) return;
+      const p = state.posts.find(function (x) { return x.id === postId; }); if (!p) return;
+      p.comments.push({ author: state.userName, authorIsCurrentUser: true, color: '#0f766e', text: text }); input.value = ''; saveState(true); renderFeed();
+    }
+    function addTestimonial() {
+      const a = document.getElementById('testiAuthor'), tx = document.getElementById('testiText'), customAuthor = a.value.trim(), text = tx.value.trim(); if (!text) return;
+      state.testimonials.unshift({ id: 't_' + Date.now(), author: customAuthor || state.userName, authorIsCurrentUser: !customAuthor, color: '#ea580c', date: state.lang === 'en' ? 'Just now' : 'Ngayon lang', textTl: text, textEn: text });
+      a.value = ''; tx.value = ''; saveState(true); renderAll(); showToast(t('testiPosted'));
+    }
+    function confirmRequest(id) {
+      const idx = state.friendRequests.findIndex(function (r) { return r.id === id; }); if (idx === -1) return;
+      const req = state.friendRequests.splice(idx, 1)[0];
+      state.friends.push({ id: 'f_' + Date.now(), name: req.name, color: req.color, online: true, mutual: req.mutual, statusTl: 'Bagong friend!', statusEn: 'New friend!' });
+      saveState(true); renderAll();
+    }
+    function deleteRequest(id) { state.friendRequests = state.friendRequests.filter(function (r) { return r.id !== id; }); saveState(true); renderAll(); }
+
+    /* MARKETPLACE LOGIC */
+    function handleMarketPhotosSelected(fileList) {
+      if (!fileList || !fileList.length) return;
+      Array.prototype.slice.call(fileList).forEach(function (f) {
+        if (pendingMarketPhotos.length >= 6) { showToast('Max 6 photos per listing.'); return; }
+        if (!f.type || f.type.indexOf('image/') !== 0) return;
+        compressImageFile(f, 800, 0.78, function (dataUrl) {
+          if (dataUrl && pendingMarketPhotos.length < 6) { pendingMarketPhotos.push(dataUrl); renderMarketPhotoPreviews(); }
+        });
+      });
+    }
+    function removeMarketPhoto(idx) { pendingMarketPhotos.splice(idx, 1); renderMarketPhotoPreviews(); }
+    function renderMarketPhotoPreviews() {
+      const grid = document.getElementById('marketPhotoPreview'); if (!grid) return;
+      if (!pendingMarketPhotos.length) { grid.classList.add('hidden'); grid.innerHTML = ''; return; }
+      grid.classList.remove('hidden');
+      grid.innerHTML = pendingMarketPhotos.map(function (src, i) {
+        return '<div class="preview-item"><img src="' + src + '" alt="Listing photo ' + (i + 1) + '" /><button type="button" class="preview-remove" onclick="removeMarketPhoto(' + i + ')">&times;</button></div>';
+      }).join('');
+    }
+    function createMarketListing() {
+      const title = document.getElementById('marketTitleInput').value.trim();
+      const price = parseFloat(document.getElementById('marketPriceInput').value || '0');
+      const desc = document.getElementById('marketDescInput').value.trim();
+      if (!title) { showToast('Enter a product name first.'); return; }
+      state.marketItems.unshift({
+        id: 'm_' + Date.now(), sellerId: 'me', sellerName: state.userName, sellerColor: '#0f766e', isMe: true,
+        title: title, price: isNaN(price) ? 0 : price, desc: desc, sold: false,
+        photos: pendingMarketPhotos.length ? pendingMarketPhotos.slice() : [makeSvgCard('#0f766e', '#0284c7', escapeHTML(title.slice(0, 14)), '₱' + (isNaN(price) ? 0 : price))],
+        comments: []
+      });
+      pendingMarketPhotos = [];
+      document.getElementById('marketTitleInput').value = '';
+      document.getElementById('marketPriceInput').value = '';
+      document.getElementById('marketDescInput').value = '';
+      renderMarketPhotoPreviews(); saveState(true); renderMarketplace(); showToast('Listing posted to Marketplace!');
+    }
+    function toggleMarketSold(itemId) {
+      const item = state.marketItems.find(function (x) { return x.id === itemId; }); if (!item) return;
+      item.sold = !item.sold; saveState(true); renderMarketplace(); showToast(item.sold ? 'Marked as SOLD.' : 'Marked as Available.');
+    }
+    function deleteMarketItem(itemId) {
+      state.marketItems = state.marketItems.filter(function (x) { return x.id !== itemId; });
+      saveState(true); renderMarketplace(); showToast('Listing deleted.');
+    }
+    function chatMarketSeller(itemId) {
+      const item = state.marketItems.find(function (x) { return x.id === itemId; }); if (!item) return;
+      if (item.isMe) { showToast('This is your own listing.'); return; }
+      if (!state.chats[item.sellerId]) state.chats[item.sellerId] = [];
+      state.chats[item.sellerId].push({ from: 'me', text: 'Hi! Is "' + item.title + '" (₱' + Number(item.price).toLocaleString() + ') still available?' });
+      saveState(true); openChatWith(item.sellerId);
+    }
+    function renderMarketplace() {
+      const q = ((document.getElementById('marketSearch') || {}).value || '').trim().toLowerCase();
+      const filter = (document.getElementById('marketFilter') || {}).value || 'all';
+      const grid = document.getElementById('marketGrid'); if (!grid) return;
+      const items = (state.marketItems || []).filter(function (it) {
+        if (filter === 'available' && it.sold) return false;
+        if (filter === 'sold' && !it.sold) return false;
+        if (q && (it.title + ' ' + it.desc + ' ' + it.sellerName).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+      if (!items.length) { grid.innerHTML = '<p class="muted" style="font-size:13px;">No listings found.</p>'; return; }
+      grid.innerHTML = items.map(function (it) {
+        const photos = it.photos || [], pCls = photos.length === 1 ? 'c1' : (photos.length === 2 ? 'c2' : 'c3');
+        const photoHtml = photos.length ? '<div class="market-photos ' + pCls + '">' + photos.slice(0, 4).map(function (src, idx) { return '<img src="' + src + '" alt="Product ' + (idx + 1) + '" />'; }).join('') + '</div>' : '';
+        return '<article class="card market-card ' + (it.sold ? 'is-sold' : '') + '">' + (it.sold ? '<span class="sold-ribbon">SOLD</span>' : '') + photoHtml +
+          '<div class="market-body"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><h3 style="font-size:15px;font-weight:800;">' + escapeHTML(it.title) + '</h3><span class="market-price">&#8369;' + Number(it.price || 0).toLocaleString() + '</span></div>' +
+          (it.desc ? '<p class="muted" style="font-size:12px;">' + escapeHTML(it.desc) + '</p>' : '') +
+          '<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:auto;"><span class="avatar avatar-sm" style="background:' + (it.sellerColor || '#0f766e') + ';">' + escapeHTML(getInitials(it.sellerName)) + '</span><strong>' + escapeHTML(it.sellerName) + '</strong></div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border-color);">' +
+          (it.isMe ? '<button type="button" class="' + (it.sold ? 'btn-live-soft' : 'btn-warn-soft') + '" style="flex:1;" onclick="toggleMarketSold(\'' + it.id + '\')">' + escapeHTML(it.sold ? t('btnMarkAvail') : t('btnMarkSold')) + '</button><button type="button" class="btn-danger-soft" onclick="deleteMarketItem(\'' + it.id + '\')">' + escapeHTML(t('btnDelete')) + '</button>'
+            : '<button type="button" class="btn-primary" style="flex:1;" onclick="chatMarketSeller(\'' + it.id + '\')">&#128172; ' + escapeHTML(t('btnChatSeller')) + '</button>') +
+          '</div></div></article>';
+      }).join('');
+    }
+
+    /* GROUPS & VOICE */
+    function getActiveGroup() { return state.groups.find(function (g) { return g.id === state.activeGroupId; }) || state.groups[0]; }
+    function getMemberInfo(mid) {
+      if (mid === 'me') return { id: 'me', name: state.userName, color: '#0f766e', isMe: true, online: true };
+      const f = state.friends.find(function (x) { return x.id === mid; });
+      return f ? { id: f.id, name: f.name, color: f.color, isMe: false, online: f.online } : { id: mid, name: 'Member', color: '#475569', isMe: false, online: false };
+    }
+    function isCreatorOfGroup(g) { return g && g.creatorId === 'me'; }
+    function isMutedByHost(g, mid) { return Boolean(g && g.voice && Array.isArray(g.voice.hostMutedIds) && g.voice.hostMutedIds.indexOf(mid) !== -1); }
+    function selectGroupRoom(gid) { state.activeGroupId = gid; const g = getActiveGroup(); if (g) g.unread = 0; saveState(false); renderGroups(); renderMiniChat(); }
+    function toggleLiveSim() { state.liveSimEnabled = !state.liveSimEnabled; saveState(true); renderGroups(); }
+    function toggleJoinAudio() { const g = getActiveGroup(); if (!g) return; g.voice.joinedMe = !g.voice.joinedMe; playTone(g.voice.joinedMe && !g.voice.selfMuted && !isMutedByHost(g, 'me') ? 580 : 320, 140, 'sine'); saveState(true); renderGroups(); }
+    function toggleSelfMute() {
+      const g = getActiveGroup(); if (!g) return;
+      if (isMutedByHost(g, 'me') && g.voice.lockUnmute) { playTone(220, 180, 'sawtooth'); showToast(t('mutedByHostNotice')); return; }
+      if (g.voice.selfMuted && isMutedByHost(g, 'me')) g.voice.hostMutedIds = g.voice.hostMutedIds.filter(function (id) { return id !== 'me'; });
+      g.voice.selfMuted = !g.voice.selfMuted;
+      if (!g.voice.selfMuted) triggerVoicePulse('me'); else playTone(300, 120, 'triangle');
+      saveState(true); renderGroups();
+    }
+    function creatorMuteMember(mid, mute) {
+      const g = getActiveGroup(); if (!g || !isCreatorOfGroup(g)) return;
+      const list = g.voice.hostMutedIds || [], exists = list.indexOf(mid) !== -1;
+      if (mute && !exists) list.push(mid);
+      if (!mute && exists) g.voice.hostMutedIds = list.filter(function (id) { return id !== mid; });
+      if (mute && g.voice.speakingId === mid) g.voice.speakingId = null;
+      playTone(mute ? 260 : 520, 130, 'sine'); saveState(true); renderGroups();
+    }
+    function creatorMuteAll(mute) {
+      const g = getActiveGroup(); if (!g || !isCreatorOfGroup(g)) return;
+      if (mute) { g.voice.hostMutedIds = g.memberIds.filter(function (id) { return id !== g.creatorId; }); g.voice.speakingId = null; playTone(240, 180, 'triangle'); showToast(t('hostMutedAllToast')); }
+      else { g.voice.hostMutedIds = []; g.voice.lockUnmute = false; playTone(540, 180, 'sine'); showToast(t('hostUnmutedAllToast')); }
+      saveState(true); renderGroups();
+    }
+    function toggleLockUnmute() {
+      const g = getActiveGroup(); if (!g || !isCreatorOfGroup(g)) return;
+      g.voice.lockUnmute = !g.voice.lockUnmute; playTone(g.voice.lockUnmute ? 210 : 600, 150, 'sine');
+      showToast(g.voice.lockUnmute ? t('hostLockedToast') : t('hostUnlockedToast')); saveState(true); renderGroups();
+    }
+    function requestUnmuteFromHost() {
+      const g = getActiveGroup(); if (!g) return;
+      g.messages.push({ id: 'gm_' + Date.now(), senderId: 'me', senderName: state.userName, color: '#0f766e', text: '🙋 ' + t('unmuteRequestToast'), time: state.lang === 'en' ? 'Just now' : 'Ngayon lang', reactions: {} });
+      saveState(true); renderGroups(); showToast(t('unmuteRequestToast'));
+    }
+    function triggerVoicePulse(mid) {
+      const g = getActiveGroup(); if (!g) return;
+      if (isMutedByHost(g, mid)) { playTone(190, 170, 'sawtooth'); showToast(t('mutedByHostNotice')); return; }
+      if (mid === 'me' && (!g.voice.joinedMe || g.voice.selfMuted)) { showToast(state.lang === 'en' ? 'Join audio and unmute your mic first.' : 'Mag-Join Audio at i-unmute muna ang mic mo.'); return; }
+      g.voice.speakingId = mid; playTone(mid === 'me' ? 660 : 480, 180, 'sine'); renderVoiceBar(g);
+      clearTimeout(speakingClearTimer); speakingClearTimer = setTimeout(function () { if (g.voice.speakingId === mid) { g.voice.speakingId = null; renderVoiceBar(g); } }, 1200);
+    }
+    function sendGroupMessage(e) {
+      e.preventDefault(); const input = document.getElementById('groupMessageInput'), text = input.value.trim(); if (!text) return;
+      const g = getActiveGroup(); if (!g) return;
+      g.messages.push({ id: 'gm_' + Date.now(), senderId: 'me', senderName: state.userName, color: '#0f766e', text: text, time: state.lang === 'en' ? 'Just now' : 'Ngayon lang', reactions: {} });
+      input.value = ''; saveState(true); renderGroups(); renderMiniChat(); scheduleSimulatedGroupReply(g.id);
+    }
+    function toggleGroupReaction(gid, msgId, emoji) {
+      const g = state.groups.find(function (x) { return x.id === gid; }); if (!g) return;
+      const msg = g.messages.find(function (m) { return m.id === msgId; }); if (!msg) return;
+      if (!msg.reactions) msg.reactions = {}; const list = msg.reactions[emoji] || [], idx = list.indexOf('me');
+      if (idx === -1) list.push('me'); else list.splice(idx, 1);
+      if (list.length) msg.reactions[emoji] = list; else delete msg.reactions[emoji];
+      saveState(true); renderGroups();
+    }
+    function scheduleSimulatedGroupReply(gid) {
+      if (!state.liveSimEnabled) return; const g = state.groups.find(function (x) { return x.id === gid; }); if (!g) return;
+      const cands = g.memberIds.filter(function (id) { return id !== 'me' && !isMutedByHost(g, id); }); if (!cands.length) return;
+      const spId = cands[Math.floor(Math.random() * cands.length)], info = getMemberInfo(spId), tb = document.getElementById('groupTypingBar');
+      if (tb && state.activeGroupId === gid) tb.textContent = info.name + (state.lang === 'en' ? ' is typing...' : ' ay nagta-type...');
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(function () {
+        const grp = state.groups.find(function (x) { return x.id === gid; }); if (!grp) return;
+        if (!isMutedByHost(grp, spId)) {
+          const pool = state.lang === 'en' ? ['Copy that in the voice room!', 'Sounds good!', 'Haha solid!', 'Let us keep it going!'] : ['Copy yan sa voice room!', 'Ayos yan!', 'Haha solid!', 'Tuloy ang kwentuhan!'];
+          grp.messages.push({ id: 'gm_' + Date.now(), senderId: spId, senderName: info.name, color: info.color, text: pool[Math.floor(Math.random() * pool.length)], time: state.lang === 'en' ? 'Just now' : 'Ngayon lang', reactions: {} });
+          grp.voice.speakingId = spId; playTone(500, 140, 'sine');
+          if (state.activeGroupId !== gid || document.getElementById('view-groups').classList.contains('hidden')) grp.unread = (grp.unread || 0) + 1;
+          saveState(true); renderGroups(); renderMiniChat();
+          setTimeout(function () { grp.voice.speakingId = null; renderVoiceBar(grp); }, 1100);
+        }
+        if (tb) tb.textContent = '';
+      }, 950);
+    }
+
+    function openCreateGroupModal() {
+      groupModalMode = 'create'; document.getElementById('groupModalTitle').textContent = t('btnCreateGroup');
+      document.getElementById('groupCreateFields').classList.remove('hidden'); document.getElementById('groupNameInput').value = ''; document.getElementById('groupDescInput').value = ''; document.getElementById('memberSearchInput').value = '';
+      renderMemberCheckList(['me']); document.getElementById('groupModal').classList.remove('hidden');
+    }
+    function openManageMembersModal() {
+      const g = getActiveGroup(); if (!g) return; groupModalMode = 'members';
+      document.getElementById('groupModalTitle').textContent = t('manageMembers') + ' — ' + g.name;
+      document.getElementById('groupCreateFields').classList.add('hidden'); document.getElementById('memberSearchInput').value = '';
+      renderMemberCheckList(g.memberIds.slice()); document.getElementById('groupModal').classList.remove('hidden');
+    }
+    function closeGroupModal() { document.getElementById('groupModal').classList.add('hidden'); }
+    function renderMemberCheckList(pre) {
+      const q = (document.getElementById('memberSearchInput').value || '').trim().toLowerCase(), box = document.getElementById('memberCheckList');
+      const set = new Set(pre || Array.prototype.slice.call(box.querySelectorAll('input[type="checkbox"]:checked')).map(function (c) { return c.value; }));
+      const people = [{ id: 'me', name: state.userName + ' (You)', color: '#0f766e' }].concat(state.friends).filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) !== -1; });
+      box.innerHTML = people.map(function (p) {
+        return '<label class="member-check-row"><span style="display:flex;align-items:center;gap:8px;"><span class="avatar avatar-sm" style="background:' + p.color + ';">' + escapeHTML(getInitials(p.name)) + '</span><strong>' + escapeHTML(p.name) + '</strong></span><input type="checkbox" value="' + p.id + '" ' + ((set.has(p.id) || p.id === 'me') ? 'checked' : '') + ' ' + (p.id === 'me' ? 'disabled' : '') + ' /></label>';
+      }).join('');
+    }
+    function saveGroupModal() {
+      const ids = Array.from(new Set(['me'].concat(Array.prototype.slice.call(document.querySelectorAll('#memberCheckList input[type="checkbox"]:checked')).map(function (c) { return c.value; }))));
+      if (groupModalMode === 'create') {
+        const name = document.getElementById('groupNameInput').value.trim(); if (!name) { showToast(t('groupNameLabel')); return; }
+        const desc = document.getElementById('groupDescInput').value.trim();
+        const ng = { id: 'grp_' + Date.now(), name: name, descTl: desc || 'Custom group chat', descEn: desc || 'Custom group chat', pinned: false, creatorId: 'me', memberIds: ids, unread: 0, voice: { joinedMe: true, selfMuted: false, lockUnmute: false, hostMutedIds: [], speakingId: null }, messages: [{ id: 'gm_' + Date.now(), senderId: 'me', senderName: state.userName, color: '#0f766e', text: 'Created group "' + name + '"!', time: 'Just now', reactions: {} }] };
+        state.groups.push(ng); state.activeGroupId = ng.id;
+      } else {
+        const g = getActiveGroup(); if (g) { g.memberIds = ids; g.voice.hostMutedIds = (g.voice.hostMutedIds || []).filter(function (id) { return ids.indexOf(id) !== -1; }); }
+      }
+      closeGroupModal(); saveState(true); renderGroups(); renderMiniChat();
+    }
+    function leaveCurrentGroup() { const g = getActiveGroup(); if (!g || g.pinned) return; state.groups = state.groups.filter(function (x) { return x.id !== g.id; }); state.activeGroupId = 'global'; saveState(true); renderGroups(); renderMiniChat(); }
+
+    function renderVoiceBar(g) {
+      const v = g.voice || { joinedMe: true, selfMuted: false, lockUnmute: false, hostMutedIds: [], speakingId: null }, isCreator = isCreatorOfGroup(g), meHM = isMutedByHost(g, 'me');
+      document.getElementById('voiceStatusPill').textContent = v.joinedMe ? t('connectedAudio') : t('disconnectedAudio');
+      document.getElementById('lockUnmuteBadge').classList.toggle('hidden', !v.lockUnmute);
+      document.getElementById('joinAudioLabel').textContent = v.joinedMe ? t('leaveAudio') : t('joinAudio');
+      const eff = meHM || v.selfMuted; document.getElementById('selfMuteBtn').className = eff ? 'btn-danger-soft' : 'btn-subtle';
+      document.getElementById('selfMuteLabel').textContent = eff ? t('unmuteMic') : t('muteMic');
+      document.getElementById('creatorAudioToolbar').classList.toggle('hidden', !isCreator);
+      document.getElementById('lockUnmuteBtnLabel').textContent = v.lockUnmute ? t('unlockUnmute') : t('lockUnmute');
+      document.getElementById('voiceMutedNotice').classList.toggle('hidden', !meHM);
+      document.getElementById('requestUnmuteBtn').classList.toggle('hidden', !v.lockUnmute);
+      document.getElementById('voiceTilesGrid').innerHTML = g.memberIds.map(function (mid) {
+        const info = getMemberInfo(mid), hm = isMutedByHost(g, mid), sm = mid === 'me' && v.selfMuted, sp = v.speakingId === mid && !hm && !sm && (mid !== 'me' || v.joinedMe);
+        let pill = '<span class="pill-live">&#127908; OK</span>';
+        if (hm) pill = '<span class="pill-danger">&#128263; ' + escapeHTML(t('mutedByHostBadge')) + '</span>';
+        else if (sm) pill = '<span class="pill-warn">&#128263; ' + escapeHTML(t('selfMutedBadge')) + '</span>';
+        else if (sp) pill = '<span class="pill-live">&#128266; ' + escapeHTML(t('speakingBadge')) + '</span>';
+        const btn = (isCreator && mid !== 'me') ? '<button type="button" class="voice-tile-btn ' + (hm ? 'is-muted' : '') + '" onclick="creatorMuteMember(\'' + mid + '\',' + (!hm) + ')">' + (hm ? '&#128266; ' + escapeHTML(t('unmuteMemberBtn')) : '&#128263; ' + escapeHTML(t('muteMemberBtn'))) + '</button>' : '';
+        return '<div class="voice-tile ' + (sp ? 'speaking' : '') + ' ' + (hm ? 'muted-host' : '') + '"><div class="avatar avatar-md ' + (sp ? 'avatar-speaking' : '') + '" ' + (info.isMe ? '' : 'style="background:' + info.color + ';"') + ' onclick="triggerVoicePulse(\'' + mid + '\')" style="cursor:pointer;">' + (info.isMe ? renderUserAvatarContent() : escapeHTML(getInitials(info.name))) + '</div><div class="voice-tile-name">' + escapeHTML(info.name) + '</div>' + pill + btn + '</div>';
+      }).join('');
+    }
+
+    function renderGroups() {
+      const g = getActiveGroup(); if (!g) return;
+      let total = 0; state.groups.forEach(function (x) { total += (x.unread || 0); });
+      const b = document.getElementById('groupsUnreadBadge'); b.textContent = total; b.classList.toggle('hidden', total === 0);
+      document.getElementById('groupRoomsList').innerHTML = state.groups.map(function (room) {
+        return '<button type="button" class="room-item ' + (room.id === g.id ? 'active' : '') + '" onclick="selectGroupRoom(\'' + room.id + '\')"><div style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="room-icon">' + (room.pinned ? '&#127758;' : '&#128101;') + '</span><div style="min-width:0;"><div style="font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHTML(room.name) + '</div><div class="muted" style="font-size:10px;">' + room.memberIds.length + ' ' + escapeHTML(t('membersTitle').toLowerCase()) + (room.pinned ? ' • ' + escapeHTML(t('pinnedGlobal')) : '') + '</div></div></div>' + (room.unread > 0 ? '<span class="room-badge">' + room.unread + '</span>' : '') + '</button>';
+      }).join('');
+      document.getElementById('activeGroupName').textContent = g.name;
+      document.getElementById('activeGroupDesc').textContent = state.lang === 'en' ? (g.descEn || g.descTl) : (g.descTl || g.descEn);
+      document.getElementById('activeGroupHostBadge').textContent = isCreatorOfGroup(g) ? t('hostBadge') : 'Member';
+      document.getElementById('liveSimLabel').textContent = 'Live Sim: ' + (state.liveSimEnabled ? 'ON' : 'OFF');
+      document.getElementById('leaveGroupBtn').classList.toggle('hidden', Boolean(g.pinned));
+      renderVoiceBar(g);
+      const msgBox = document.getElementById('groupMessages');
+      msgBox.innerHTML = (g.messages || []).map(function (m) {
+        const isMe = m.senderId === 'me', info = getMemberInfo(m.senderId), rx = m.reactions || {};
+        const rh = REACTIONS.map(function (emo) {
+          const u = rx[emo] || []; if (!u.length && !isMe && emo !== '👍') return '';
+          return '<button type="button" class="gmsg-react-btn ' + (u.indexOf('me') !== -1 ? 'active' : '') + '" onclick="toggleGroupReaction(\'' + g.id + '\',\'' + m.id + '\',\'' + emo + '\')">' + emo + (u.length ? ' ' + u.length : '') + '</button>';
+        }).join('');
+        return '<div class="gmsg-row ' + (isMe ? 'me' : '') + '"><span class="avatar avatar-sm" ' + (isMe ? '' : 'style="background:' + info.color + ';"') + '>' + (isMe ? renderUserAvatarContent() : escapeHTML(getInitials(info.name))) + '</span><div><div class="gmsg-meta"><strong>' + escapeHTML(isMe ? state.userName : info.name) + '</strong><span>' + escapeHTML(m.time) + '</span></div><div class="gmsg-bubble">' + escapeHTML(m.text) + '</div><div class="gmsg-react-bar">' + rh + '</div></div></div>';
+      }).join('');
+      msgBox.scrollTop = msgBox.scrollHeight;
+      document.getElementById('groupMemberCount').textContent = g.memberIds.length;
+      document.getElementById('groupMembersList').innerHTML = g.memberIds.map(function (mid) {
+        const info = getMemberInfo(mid), hm = isMutedByHost(g, mid), isH = g.creatorId === mid;
+        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);"><div style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="avatar avatar-sm" ' + (info.isMe ? '' : 'style="background:' + info.color + ';"') + '>' + (info.isMe ? renderUserAvatarContent() : escapeHTML(getInitials(info.name))) + '</span><div style="min-width:0;"><div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHTML(info.name) + '</div><div style="font-size:10px;">' + (isH ? '<span class="soft-pill">Host</span> ' : '') + (hm ? '<span class="pill-danger">Muted</span>' : '<span class="muted">Audio OK</span>') + '</div></div></div>' + (isCreatorOfGroup(g) && mid !== 'me' ? '<button type="button" class="btn-subtle" style="padding:3px 7px;font-size:10px;" onclick="creatorMuteMember(\'' + mid + '\',' + (!hm) + ')">' + (hm ? 'Unmute' : 'Mute') + '</button>' : '') + '</div>';
+      }).join('');
+    }
+
+    function toggleChatOpen(open) { document.getElementById('chatWindow').classList.toggle('hidden', !open); document.getElementById('chatLauncher').classList.toggle('hidden', open); if (open) renderMiniChat(); }
+    function setMiniChatMode(mode) { miniChatMode = mode; renderMiniChat(); }
+    function openChatWith(fid) { miniChatMode = 'dm'; activeChatFriendId = fid; if (!state.chats[fid]) state.chats[fid] = [{ from: 'them', text: state.lang === 'en' ? 'Hey! What is up?' : 'Uy kumusta na!' }]; toggleChatOpen(true); }
+    function sendMiniChatMessage(e) {
+      e.preventDefault(); const input = document.getElementById('chatInput'), text = input.value.trim(); if (!text) return;
+      if (miniChatMode === 'group') { document.getElementById('groupMessageInput').value = text; sendGroupMessage(e); return; }
+      if (!state.chats[activeChatFriendId]) state.chats[activeChatFriendId] = [];
+      state.chats[activeChatFriendId].push({ from: 'me', text: text }); input.value = ''; saveState(true); renderMiniChat();
+    }
+    function renderMiniChat() {
+      document.getElementById('chatModeDm').classList.toggle('active', miniChatMode === 'dm');
+      document.getElementById('chatModeGroup').classList.toggle('active', miniChatMode === 'group');
+      const bar = document.getElementById('chatFriendBar'), box = document.getElementById('chatMessages');
+      if (miniChatMode === 'group') {
+        const g = getActiveGroup(); if (!g) return;
+        document.getElementById('chatAvatar').textContent = '🌐'; document.getElementById('chatFriendName').textContent = g.name;
+        document.getElementById('chatSubtitle').textContent = g.memberIds.length + ' ' + t('membersTitle').toLowerCase();
+        bar.innerHTML = state.groups.map(function (r) { return '<button type="button" class="chat-pill ' + (r.id === g.id ? 'active' : '') + '" onclick="selectGroupRoom(\'' + r.id + '\')">' + escapeHTML(r.name) + '</button>'; }).join('');
+        box.innerHTML = (g.messages || []).slice(-18).map(function (m) { const isMe = m.senderId === 'me'; return '<div class="msg-row ' + (isMe ? 'me' : 'them') + '"><div class="msg-bubble">' + (!isMe ? '<div style="font-size:10px;font-weight:800;opacity:0.75;">' + escapeHTML(m.senderName) + '</div>' : '') + escapeHTML(m.text) + '</div></div>'; }).join('');
+        box.scrollTop = box.scrollHeight; return;
+      }
+      const online = state.friends.filter(function (f) { return f.online; }), f = state.friends.find(function (x) { return x.id === activeChatFriendId; }) || online[0] || state.friends[0]; if (!f) return;
+      activeChatFriendId = f.id; document.getElementById('chatAvatar').textContent = getInitials(f.name); document.getElementById('chatFriendName').textContent = f.name; document.getElementById('chatSubtitle').textContent = t('activeNow');
+      bar.innerHTML = online.map(function (fr) { return '<button type="button" class="chat-pill ' + (fr.id === f.id ? 'active' : '') + '" onclick="activeChatFriendId=\'' + fr.id + '\';renderMiniChat();">' + escapeHTML(fr.name.split(' ')[0]) + '</button>'; }).join('');
+      const msgs = state.chats[f.id] || [{ from: 'them', text: state.lang === 'en' ? 'Hey! What is up?' : 'Uy kumusta na!' }];
+      box.innerHTML = msgs.map(function (m) { return '<div class="msg-row ' + m.from + '"><div class="msg-bubble">' + escapeHTML(m.text) + '</div></div>'; }).join(''); box.scrollTop = box.scrollHeight;
+    }
+
+    function renderPostPhotos(post) {
+      const photos = post.photos || []; if (!photos.length) return '';
+      const count = photos.length, cls = count === 1 ? 'count-1' : count === 2 ? 'count-2' : count === 3 ? 'count-3' : 'count-4', extra = count - 4;
+      return '<div class="photo-grid ' + cls + '">' + photos.slice(0, 4).map(function (src, i) { return '<div class="photo-cell" onclick="openLightbox(\'' + post.id + '\',' + i + ')"><img src="' + src + '" alt="Photo ' + (i + 1) + '" />' + (i === 3 && extra > 0 ? '<div class="photo-more-overlay">+' + extra + '</div>' : '') + '</div>'; }).join('') + '</div>';
+    }
+    function renderFeed() {
+      const isEn = state.lang === 'en';
+      document.getElementById('feedContainer').innerHTML = state.posts.map(function (post) {
+        const body = isEn ? (post.contentEn || post.contentTl) : (post.contentTl || post.contentEn);
+        const ch = (post.comments || []).map(function (c) { return '<div class="comment-bubble"><span class="avatar avatar-sm" ' + (c.authorIsCurrentUser ? '' : 'style="background:' + (c.color || '#475569') + ';"') + '>' + (c.authorIsCurrentUser ? renderUserAvatarContent() : escapeHTML(getInitials(c.author))) + '</span><div><strong>' + escapeHTML(c.author) + ':</strong> ' + escapeHTML(c.text) + '</div></div>'; }).join('');
+        return '<article class="card post"><div class="post-header"><div class="post-header-left"><div class="avatar" ' + (post.authorIsCurrentUser ? '' : 'style="background:' + post.color + ';"') + '>' + (post.authorIsCurrentUser ? renderUserAvatarContent() : escapeHTML(getInitials(post.author))) + '</div><div><div class="post-author"><span>' + escapeHTML(post.author) + '</span><span class="soft-pill">' + escapeHTML(post.mood) + '</span></div><div class="post-meta">' + escapeHTML(post.time) + ' • Public</div></div></div>' + (post.authorIsCurrentUser ? '<button type="button" class="btn-danger-ghost" onclick="deletePost(\'' + post.id + '\')">' + escapeHTML(t('btnDelete')) + '</button>' : '') + '</div>' + (body ? '<p class="post-body">' + escapeHTML(body) + '</p>' : '') + renderPostPhotos(post) + '<div class="post-stats"><span>&#128077; ' + post.likes + ' likes</span><span>' + (post.comments ? post.comments.length : 0) + ' comments</span></div><div class="post-actions"><button class="post-action-btn ' + (post.liked ? 'liked' : '') + '" onclick="toggleLike(\'' + post.id + '\')" type="button">' + (post.liked ? '&#10084;&#65039; ' + escapeHTML(t('btnLiked')) : '&#128077; ' + escapeHTML(t('btnLike'))) + '</button><button class="post-action-btn" onclick="document.getElementById(\'comment-input-' + post.id + '\').focus()" type="button">&#128172; ' + escapeHTML(t('btnComment')) + '</button><button class="post-action-btn" onclick="showToast(\'Shared!\')" type="button">&#128257; Share</button></div><div class="comments-wrap">' + ch + '<form class="comment-form" onsubmit="addComment(event,\'' + post.id + '\')"><input id="comment-input-' + post.id + '" type="text" placeholder="' + escapeHTML(t('commentPlaceholder')) + '" /><button class="btn-primary" type="submit" style="border-radius:999px;padding:6px 12px;font-size:12px;">' + escapeHTML(t('btnSend')) + '</button></form></div></article>';
+      }).join('');
+    }
+    function renderSidebars() {
+      const av = renderUserAvatarContent();
+      document.getElementById('navUserName').textContent = state.userName; document.getElementById('navUserAvatar').innerHTML = av;
+      document.getElementById('miniUserName').textContent = state.userName; document.getElementById('miniAvatar').innerHTML = av; document.getElementById('composerAvatar').innerHTML = av;
+      document.getElementById('miniBio').textContent = state.bio; document.getElementById('statPosts').textContent = state.posts.length; document.getElementById('statFriends').textContent = state.friends.length; document.getElementById('statTestis').textContent = state.testimonials.length;
+      document.getElementById('profileViewersList').innerHTML = state.viewers.map(function (v) { return '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar avatar-sm" style="background:' + v.color + ';">' + escapeHTML(getInitials(v.name)) + '</span><strong>' + escapeHTML(v.name) + '</strong></div><span class="muted" style="font-size:11px;">' + escapeHTML(v.time) + '</span></div>'; }).join('');
+      document.getElementById('onlineFriendsList').innerHTML = state.friends.filter(function (f) { return f.online; }).map(function (f) { return '<button class="friend-row" onclick="openChatWith(\'' + f.id + '\')" type="button"><div style="position:relative;"><span class="avatar avatar-sm" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span><span class="online-dot"></span></div><div><div style="font-size:12px;font-weight:700;">' + escapeHTML(f.name) + '</div><div class="muted" style="font-size:10px;">' + escapeHTML(state.lang === 'en' ? f.statusEn : f.statusTl) + '</div></div></button>'; }).join('');
+    }
+    function renderProfile() {
+      document.getElementById('profileDisplayName').textContent = state.userName; document.getElementById('profileAvatarInner').innerHTML = renderUserAvatarContent(); document.getElementById('profileBioText').textContent = state.bio;
+      document.getElementById('topFriendsGrid').innerHTML = state.friends.slice(0, 6).map(function (f) { return '<button class="btn-subtle" style="flex-direction:column;padding:10px 6px;" onclick="openChatWith(\'' + f.id + '\')" type="button"><span class="avatar" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span><span style="font-size:11px;font-weight:700;">' + escapeHTML(f.name.split(' ')[0]) + '</span></button>'; }).join('');
+      document.getElementById('profileTestiPreview').innerHTML = state.testimonials.slice(0, 2).map(function (tm) { return '<div style="padding:10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);font-size:12px;"><strong>' + escapeHTML(tm.author) + ':</strong> <em>"' + escapeHTML(state.lang === 'en' ? tm.textEn : tm.textTl) + '"</em></div>'; }).join('');
+    }
+    function renderTestimonials() {
+      document.getElementById('testiList').innerHTML = state.testimonials.map(function (tm) { return '<div class="card side-section"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><span class="avatar avatar-sm" ' + (tm.authorIsCurrentUser ? '' : 'style="background:' + (tm.color || '#ea580c') + ';"') + '>' + (tm.authorIsCurrentUser ? renderUserAvatarContent() : escapeHTML(getInitials(tm.author))) + '</span><div><div style="font-size:13px;font-weight:700;">' + escapeHTML(tm.author) + '</div><div class="muted" style="font-size:11px;">' + escapeHTML(tm.date) + '</div></div></div><p style="font-size:13px;font-style:italic;">"' + escapeHTML(state.lang === 'en' ? tm.textEn : tm.textTl) + '"</p></div>'; }).join('');
+    }
+    function renderFriends() {
+      const n = state.friendRequests.length, b = document.getElementById('friendReqBadge'); b.textContent = n; b.classList.toggle('hidden', n === 0); document.getElementById('reqCountLabel').textContent = n;
+      document.getElementById('friendRequestsGrid').innerHTML = n ? state.friendRequests.map(function (r) { return '<div style="padding:12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-color);display:flex;flex-direction:column;gap:10px;"><div style="display:flex;align-items:center;gap:10px;"><span class="avatar" style="background:' + r.color + ';">' + escapeHTML(getInitials(r.name)) + '</span><div><div style="font-size:13px;font-weight:700;">' + escapeHTML(r.name) + '</div><div class="muted" style="font-size:11px;">' + r.mutual + ' ' + escapeHTML(t('mutual')) + '</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"><button class="btn-primary" onclick="confirmRequest(\'' + r.id + '\')" type="button">' + escapeHTML(t('btnConfirm')) + '</button><button class="btn-subtle" onclick="deleteRequest(\'' + r.id + '\')" type="button">' + escapeHTML(t('btnDelete')) + '</button></div></div>'; }).join('') : '<p class="muted" style="font-size:13px;">' + escapeHTML(t('noRequests')) + '</p>';
+      document.getElementById('allFriendsGrid').innerHTML = state.friends.map(function (f) { return '<div style="padding:12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;gap:8px;"><div style="display:flex;align-items:center;gap:10px;min-width:0;"><div style="position:relative;"><span class="avatar" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span>' + (f.online ? '<span class="online-dot"></span>' : '') + '</div><div><div style="font-size:13px;font-weight:700;">' + escapeHTML(f.name) + '</div><div class="muted" style="font-size:11px;">' + f.mutual + ' ' + escapeHTML(t('mutual')) + '</div></div></div><button class="btn-subtle" onclick="openChatWith(\'' + f.id + '\')" type="button">' + escapeHTML(t('btnChat')) + '</button></div>'; }).join('');
+    }
+    function renderAll() { renderFeed(); renderSidebars(); renderProfile(); renderTestimonials(); renderFriends(); renderGroups(); renderMarketplace(); renderPendingPreviews(); renderMarketPhotoPreviews(); if (!document.getElementById('chatWindow').classList.contains('hidden')) renderMiniChat(); }
+    function bindDropZone(el, onFiles) {
+      ['dragenter', 'dragover'].forEach(function (n) { el.addEventListener(n, function (e) { e.preventDefault(); e.stopPropagation(); el.classList.add('drag-over'); }); });
+      ['dragleave', 'drop'].forEach(function (n) { el.addEventListener(n, function (e) { e.preventDefault(); e.stopPropagation(); el.classList.remove('drag-over'); }); });
+      el.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) onFiles(e.dataTransfer.files); });
+    }
+    bindDropZone(document.getElementById('composerBox'), handlePhotoFilesSelected);
+    bindDropZone(document.getElementById('avatarDropzone'), handleAvatarFileSelected);
+    setupBroadcastSync(); applyVisualPrefs(); renderAll();
+  </script>
+</body>
+</html>
