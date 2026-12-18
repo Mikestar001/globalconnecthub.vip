@@ -1111,17 +1111,82 @@
       renderAll();
       showToast(message);
     }
-    function handleAuthSubmit(e) {
+    async function handleAuthSubmit(e) {
       e.preventDefault();
-      const email = document.getElementById('authEmail').value.trim().toLowerCase();
-      const pass = document.getElementById('authPass').value;
+      const emailEl = document.getElementById('authEmail') || document.getElementById('authUser');
+      const passEl = document.getElementById('authPass');
+      const nameEl = document.getElementById('authName');
+
+      if (!emailEl || !passEl) {
+        showAuthError('Login form inputs are missing. Check authEmail and authPass IDs.');
+        return;
+      }
+
+      const identifier = emailEl.value.trim().toLowerCase();
+      const pass = passEl.value;
+      const errEl = document.getElementById('authError');
+      if (errEl) errEl.classList.add('hidden');
+
+      if (!identifier || !pass) {
+        showAuthError('Enter your username/email and password.');
+        return;
+      }
+
+      if (!window.supabaseClient) {
+        showAuthError('Supabase client is not initialized.');
+        return;
+      }
+
       if (authMode === 'signup') {
-        const name = document.getElementById('authName').value.trim() || email.split('@')[0];
-        if (state.accounts.some(function (a) { return a.email === email; })) {
+        const name = (nameEl && nameEl.value.trim()) || identifier.split('@')[0];
+        const { data: existing } = await window.supabaseClient
+          .from('gc_users')
+          .select('id')
+          .or(`username.eq.${identifier},email.eq.${identifier}`)
+          .maybeSingle();
+
+        if (existing) {
           showAuthError('Account already exists. Switch to Log In.');
           return;
         }
-        state.accounts.push({ name: name, email: email, pass: pass, role: 'member' });
+
+        const { error } = await window.supabaseClient
+          .from('gc_users')
+          .insert([{
+            username: identifier.includes('@') ? null : identifier,
+            email: identifier.includes('@') ? identifier : null,
+            display_name: name,
+            password: pass,
+            role: 'member'
+          }]);
+
+        if (error) {
+          showAuthError('Sign up failed: ' + error.message);
+          return;
+        }
+
+        finishLogin(name, 'Account created! Welcome, ' + name, 'member');
+        return;
+      }
+
+      const { data, error } = await window.supabaseClient
+        .from('gc_users')
+        .select('*')
+        .or(`username.eq.${identifier},email.eq.${identifier}`)
+        .eq('password', pass)
+        .maybeSingle();
+
+      if (error || !data) {
+        showAuthError('Invalid username/email or password.');
+        return;
+      }
+
+      finishLogin(
+        data.display_name || data.name || data.username || identifier,
+        'Welcome back, ' + (data.username || identifier) + '!',
+        data.role || 'member'
+      );
+    }
         finishLogin(name, 'Account created! Welcome to the wall, ' + name, 'member');
       } else {
         const found = state.accounts.find(function (a) { return a.email === email && a.pass === pass; });
