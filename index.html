@@ -1180,14 +1180,6 @@
             state.isAdmin = keepAdmin;
             applyVisualPrefs(); updateAuthGateUI(); renderAll();
           } catch (e) {}
-        }
-      });
-    }
-
-   
-     
-    }
-
     function t(key) { const pack = I18N[state.lang] || I18N.en; return pack[key] !== undefined ? pack[key] : (I18N.en[key] || key); }
     function showToast(msg) {
       const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden');
