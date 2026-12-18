@@ -1283,14 +1283,14 @@
       });
     }
 
-    function resetDemoData() {
+   
       try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
       const keepAdmin = state.isAdmin;
       state = JSON.parse(JSON.stringify(DEFAULT_STATE));
       state.isLoggedIn = true;
       state.isAdmin = keepAdmin;
       pendingPhotos = []; pendingMarketPhotos = []; pendingAlbumPhotos = [];
-      saveState(true); applyVisualPrefs(); updateAuthGateUI(); renderAll(); showToast('Demo data reset!');
+      saveState(true); applyVisualPrefs(); updateAuthGateUI(); renderAll(); showToast();
     }
 
     function t(key) { const pack = I18N[state.lang] || I18N.en; return pack[key] !== undefined ? pack[key] : (I18N.en[key] || key); }
