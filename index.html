@@ -6,14 +6,78 @@
   <meta name="description" content="Global Connect — Connecting People, Connecting the World. Feed, Groups, Marketplace, Profile, Friends & Photo Albums." />
   <meta name="theme-color" content="#0b1120" />
   <title>Global Connect — Connecting People, Connecting the World</title>
-  <script src="https://meet.jit.si/external_api.js"></script><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌐</text></svg>" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     (function () {
       try {
         var raw = window.localStorage.getItem('global_connect_v1_state');
         var saved = raw ? JSON.parse(raw) : null;
-        var lang = saved && saved.lang ? saved.lang : 'en';
+        var lang = saved && saved.lang ? saved.lang : 'en';<!-- Trigger button -->
+<button id="open-profile-settings" type="button">Edit Profile</button>
+
+<!-- Settings Modal -->
+<div id="profile-settings-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; color:#111; width:100%; max-width:420px; border-radius:12px; padding:20px; box-shadow:0 12px 32px rgba(0,0,0,0.25);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 style="margin:0;">Personal Profile Settings</h3>
+      <button id="close-profile-settings" type="button" style="border:none; background:none; font-size:20px; cursor:pointer;">&times;</button>
+    </div>
+
+    <form id="profile-settings-form" style="display:flex; flex-direction:column; gap:12px;">
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:13px;">
+        Profile Name
+        <input id="gc-edit-name" type="text" maxlength="60" placeholder="e.g., Ezekiel Bituin" required style="padding:8px 10px; border:1px solid #ccc; border-radius:6px;" />
+      </label>
+<!-- Birthdate + Hide/Show toggle -->
+<div style="display:flex; flex-direction:column; gap:6px; font-size:13px;">
+  <label for="gc-edit-birthdate">Birthdate</label>
+  <input id="gc-edit-birthdate" type="date" style="padding:8px 10px; border:1px solid #ccc; border-radius:6px;" />
+  <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#555; cursor:pointer;">
+    <input id="gc-show-birthdate" type="checkbox" checked />
+    Ipakita ang birthday sa About Me
+  </label>
+</div>
+
+<!-- School + Hide/Show toggle -->
+<div style="display:flex; flex-direction:column; gap:6px; font-size:13px;">
+  <label for="gc-edit-school">School</label>
+  <input id="gc-edit-school" type="text" maxlength="100" placeholder="Hal. Polytechnic University of the Philippines" style="padding:8px 10px; border:1px solid #ccc; border-radius:6px;" />
+  <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#555; cursor:pointer;">
+    <input id="gc-show-school" type="checkbox" checked />
+    Ipakita ang school sa About Me
+  </label>
+</div>
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:13px;">
+        Tagline
+        <input id="gc-edit-tagline" type="text" maxlength="120" placeholder="Connecting people, connecting the world" style="padding:8px 10px; border:1px solid #ccc; border-radius:6px;" />
+      </label>
+
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:13px;">
+        Current Feeling
+        <select id="gc-edit-feeling" style="padding:8px 10px; border:1px solid #ccc; border-radius:6px;">
+          <option value="">None</option>
+          <option value="Happy">Happy</option>
+          <option value="Blessed">Blessed</option>
+          <option value="Excited">Excited</option>
+          <option value="Motivated">Motivated</option>
+          <option value="Grateful">Grateful</option>
+          <option value="Relaxed">Relaxed</option>
+          <option value="Focused">Focused</option>
+        </select>
+      </label>
+
+      <label style="display:flex; flex-direction:column; gap:4px; font-size:13px;">
+        Birthdate
+        <input id="gc-edit-birthdate" type="date" style="padding:8px 10px; border:1px solid #ccc; border-radius:6px;" />
+      </label>
+
+      <div id="gc-settings-status" style="font-size:13px; min-height:18px;"></div>
+
+      <button id="gc-save-profile" type="submit" style="padding:10px; border:none; border-radius:6px; background:#0d6efd; color:#fff; font-weight:600; cursor:pointer;">
+        Save Changes
+      </button>
+    </form>
+  </div>
+</div>
         var theme = saved && saved.theme ? saved.theme : 'ocean';
         var mode = saved && saved.mode ? saved.mode : 'night';
         var isNight = mode === 'night' ? true : (mode === 'day' ? false : (function () {
@@ -443,15 +507,15 @@
 
       <form id="authForm" onsubmit="handleAuthSubmit(event)" style="display:flex; flex-direction:column; gap:8px;">
         <input id="authName" class="auth-input hidden" type="text" placeholder="Full Name (e.g. Juan Dela Cruz)" />
-        <input id="" class="auth-input" type="text" placeholder=" or Username" required />
+        <input id="authEmail" class="auth-input" type="email" placeholder="Email or Username" required />
         <input id="authPass" class="auth-input" type="password" placeholder="Password" required />
         <button id="authSubmitBtn" class="btn-primary" type="submit" style="margin-top:4px;">Log In</button>
       </form>
 
-      <button class="btn-live-soft" type="button" onclick="()">
-  
+      <button class="btn-live-soft" type="button" onclick="demoQuickLogin()">
+        &#9889; Quick Demo Login (Juan Dela Cruz)
       </button>
-      <p class="muted" style="font-size:11px; text-align:center;"> <strong>@globalconnect</strong> / <strong>123456</strong> &bull; Admin: <strong>@globalconnect</strong> / <strong>admin123</strong></p>
+      <p class="muted" style="font-size:11px; text-align:center;">Demo: <strong>demo@globalconnect.com</strong> / <strong>123456</strong> &bull; Admin: <strong>admin@globalconnect.com</strong> / <strong>admin123</strong></p>
       <p id="authError" class="pill-danger hidden" style="justify-content:center; padding:6px;"></p>
     </div>
   </div>
@@ -512,7 +576,7 @@
           <button class="quick-link" onclick="switchTab('profile')" type="button"><span>&#128100;</span><span data-i18n="linkProfile">My Profile &amp; Photo</span></button>
           <button class="quick-link" onclick="switchTab('friends')" type="button"><span>&#128101;</span><span data-i18n="linkFriends">Friends &amp; Requests</span></button>
           <button class="quick-link" onclick="switchTab('albums')" type="button"><span>&#128248;</span><span data-i18n="linkAlbums">Photo Albums</span></button>
-          <button class="quick-link" onclick=" type="button" style="color:var(--danger);"><span>&#128260;</span><span data-i18n=/span></button>
+          <button class="quick-link" onclick="resetDemoData()" type="button" style="color:var(--danger);"><span>&#128260;</span><span data-i18n="linkReset">Reset Demo Data</span></button>
         </div>
       </aside>
 
@@ -830,7 +894,7 @@
         btnPostListing: 'I-post ang Paninda', btnMarkSold: 'Mark Sold', btnMarkAvail: 'Mark Available', btnChatSeller: 'Chat Seller',
         statPosts: 'Posts', statFriends: 'Friends', statAlbums: 'Albums',
         quickLinks: 'Quick Links', linkGroups: 'Global Group Chat', linkProfile: 'My Profile at Photo',
-        linkFriends: 'Mga Kaibigan', linkAlbums: 'Photo Albums',
+        linkFriends: 'Mga Kaibigan', linkAlbums: 'Photo Albums', linkReset: 'Reset Demo Data',
         composerPlaceholder: 'Anong nasa isip mo ngayon? Mag-share ng kwento o larawan...',
         dropHint: 'Tip: Puwede kang mag-drag & drop ng maraming larawan dito (max 10).',
         addPhotos: 'Mag-upload ng Larawan', clearAllPhotos: 'Alisin lahat', btnPost: 'Post', addMore: 'Dagdag',
@@ -881,7 +945,7 @@
         btnPostListing: 'Post Listing', btnMarkSold: 'Mark Sold', btnMarkAvail: 'Mark Available', btnChatSeller: 'Chat Seller',
         statPosts: 'Posts', statFriends: 'Friends', statAlbums: 'Albums',
         quickLinks: 'Quick Links', linkGroups: 'Global Group Chat', linkProfile: 'My Profile & Photo',
-        linkFriends: 'Friends & Requests', linkAlbums: 'Photo Albums',
+        linkFriends: 'Friends & Requests', linkAlbums: 'Photo Albums', linkReset: 'Reset Demo Data',
         composerPlaceholder: "What's on your mind? Share a story or photos...",
         dropHint: 'Tip: Drag & drop multiple photos here (max 10).',
         addPhotos: 'Add Photos', clearAllPhotos: 'Clear all', btnPost: 'Post', addMore: 'Add',
@@ -1111,82 +1175,17 @@
       renderAll();
       showToast(message);
     }
-    async function handleAuthSubmit(e) {
+    function handleAuthSubmit(e) {
       e.preventDefault();
-      const emailEl = document.getElementById('authEmail') || document.getElementById('authUser');
-      const passEl = document.getElementById('authPass');
-      const nameEl = document.getElementById('authName');
-
-      if (!emailEl || !passEl) {
-        showAuthError('Login form inputs are missing. Check authEmail and authPass IDs.');
-        return;
-      }
-
-      const identifier = emailEl.value.trim().toLowerCase();
-      const pass = passEl.value;
-      const errEl = document.getElementById('authError');
-      if (errEl) errEl.classList.add('hidden');
-
-      if (!identifier || !pass) {
-        showAuthError('Enter your username/email and password.');
-        return;
-      }
-
-      if (!window.supabaseClient) {
-        showAuthError('Supabase client is not initialized.');
-        return;
-      }
-
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('authPass').value;
       if (authMode === 'signup') {
-        const name = (nameEl && nameEl.value.trim()) || identifier.split('@')[0];
-        const { data: existing } = await window.supabaseClient
-          .from('gc_users')
-          .select('id')
-          .or(`username.eq.${identifier},email.eq.${identifier}`)
-          .maybeSingle();
-
-        if (existing) {
+        const name = document.getElementById('authName').value.trim() || email.split('@')[0];
+        if (state.accounts.some(function (a) { return a.email === email; })) {
           showAuthError('Account already exists. Switch to Log In.');
           return;
         }
-
-        const { error } = await window.supabaseClient
-          .from('gc_users')
-          .insert([{
-            username: identifier.includes('@') ? null : identifier,
-            email: identifier.includes('@') ? identifier : null,
-            display_name: name,
-            password: pass,
-            role: 'member'
-          }]);
-
-        if (error) {
-          showAuthError('Sign up failed: ' + error.message);
-          return;
-        }
-
-        finishLogin(name, 'Account created! Welcome, ' + name, 'member');
-        return;
-      }
-
-      const { data, error } = await window.supabaseClient
-        .from('gc_users')
-        .select('*')
-        .or(`username.eq.${identifier},email.eq.${identifier}`)
-        .eq('password', pass)
-        .maybeSingle();
-
-      if (error || !data) {
-        showAuthError('Invalid username/email or password.');
-        return;
-      }
-
-      finishLogin(
-        data.display_name || data.name || data.username || identifier,
-        'Welcome back, ' + (data.username || identifier) + '!',
-        data.role || 'member'
-      );
-    }
+        state.accounts.push({ name: name, email: email, pass: pass, role: 'member' });
         finishLogin(name, 'Account created! Welcome to the wall, ' + name, 'member');
       } else {
         const found = state.accounts.find(function (a) { return a.email === email && a.pass === pass; });
@@ -1244,9 +1243,20 @@
             state.isLoggedIn = keepLogin;
             state.isAdmin = keepAdmin;
             applyVisualPrefs(); updateAuthGateUI(); renderAll();
-         } catch (e) {}
-      }
-    });
+          } catch (e) {}
+        }
+      });
+    }
+
+    function resetDemoData() {
+      try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      const keepAdmin = state.isAdmin;
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      state.isLoggedIn = true;
+      state.isAdmin = keepAdmin;
+      pendingPhotos = []; pendingMarketPhotos = []; pendingAlbumPhotos = [];
+      saveState(true); applyVisualPrefs(); updateAuthGateUI(); renderAll(); showToast('Demo data reset!');
+    }
 
     function t(key) { const pack = I18N[state.lang] || I18N.en; return pack[key] !== undefined ? pack[key] : (I18N.en[key] || key); }
     function showToast(msg) {
@@ -1900,8 +1910,7 @@
     }
     bindDropZone(document.getElementById('composerBox'), handlePhotoFilesSelected);
     bindDropZone(document.getElementById('avatarDropzone'), handleAvatarFileSelected);
-   setupBroadcastSync(); applyVisualPrefs(); updateAuthGateUI(); renderAll();
-  }
+    setupBroadcastSync(); applyVisualPrefs(); updateAuthGateUI(); renderAll();
   </script>
 </body>
 </html>
