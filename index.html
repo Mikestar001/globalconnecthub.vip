@@ -145,6 +145,33 @@
       padding: 10px 12px; font-size: 13px;
     }
 
+    .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #0ea5e9;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 900;
+      margin-left: 3px;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+    .admin-pill {
+      background: #e11d48;
+      color: #ffffff;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
     .card {
       background-color: var(--bg-card);
       border: 1px solid var(--border-color);
@@ -281,7 +308,7 @@
     .post-action-btn:hover { background-color: var(--bg-hover); }
     .post-action-btn.liked { background-color: var(--primary-soft); color: var(--primary); font-weight: 700; }
     .comments-wrap { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
-    .comment-bubble { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 7px 10px; font-size: 12px; display: flex; align-items: flex-start; gap: 8px; }
+    .comment-bubble { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 7px 10px; font-size: 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .comment-form { display: flex; gap: 6px; margin-top: 2px; }
     .comment-form input { flex: 1; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-subtle); padding: 6px 12px; font-size: 12px; }
 
@@ -422,7 +449,7 @@
       <button class="btn-live-soft" type="button" onclick="demoQuickLogin()">
         &#9889; Quick Demo Login (Juan Dela Cruz)
       </button>
-      <p class="muted" style="font-size:11px; text-align:center;">Demo: <strong>demo@globalconnect.com</strong> / <strong>123456</strong></p>
+      <p class="muted" style="font-size:11px; text-align:center;">Demo: <strong>demo@globalconnect.com</strong> / <strong>123456</strong> &bull; Admin: <strong>admin@globalconnect.com</strong> / <strong>admin123</strong></p>
       <p id="authError" class="pill-danger hidden" style="justify-content:center; padding:6px;"></p>
     </div>
   </div>
@@ -444,10 +471,11 @@
         <button class="nav-tab" data-tab="profile" onclick="switchTab('profile')" type="button"><span>&#128100;</span><span class="tab-lbl" data-i18n="navProfile">Profile</span></button>
         <button class="nav-tab" data-tab="friends" onclick="switchTab('friends')" type="button"><span>&#128101;</span><span class="tab-lbl" data-i18n="navFriends">Friends</span><span id="friendReqBadge" class="badge">2</span></button>
         <button class="nav-tab" data-tab="albums" onclick="switchTab('albums')" type="button"><span>&#128248;</span><span class="tab-lbl" data-i18n="navAlbums">Albums</span></button>
+        <button id="navAdminBtn" class="nav-tab hidden" data-tab="admin" onclick="switchTab('admin')" type="button"><span>&#128737;&#65039;</span><span class="tab-lbl">Admin</span></button>
       </nav>
 
       <div class="nav-controls">
-        <button class="user-chip" onclick="switchTab('profile')" type="button" title="Profile"><span id="navUserAvatar" class="avatar avatar-sm">JD</span><span id="navUserName">Juan Dela Cruz</span></button>
+        <button class="user-chip" onclick="switchTab('profile')" type="button" title="Profile"><span id="navUserAvatar" class="avatar avatar-sm">JD</span><span id="navUserName">Juan Dela Cruz</span><span id="navAdminPill" class="admin-pill hidden">ADMIN</span></button>
         <button id="langToggleBtn" class="ctrl-pill" onclick="toggleLang()" type="button"><span>&#127760;</span><span id="langBtnLabel">TL</span></button>
         <button id="modeToggleBtn" class="ctrl-pill" onclick="cycleMode()" type="button"><span id="modeIcon">&#9728;&#65039;</span><span id="modeBtnLabel">Day</span></button>
         <button id="themeToggleBtn" class="ctrl-pill" onclick="toggleTheme()" type="button"><span id="themeIcon">&#128992;</span><span id="themeBtnLabel">Sunset</span></button>
@@ -713,6 +741,24 @@
 
       <div id="albumsGrid" class="cards-grid" style="grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));"></div>
     </section>
+
+    <!-- ADMIN PANEL -->
+    <section id="view-admin" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card card-retro side-section">
+        <h2 style="font-size:18px; font-weight:800;">&#128737;&#65039; Admin Control Panel</h2>
+        <p class="muted" style="font-size:12px;">Manage members, assign verified badges, and moderate posts, comments, listings, and albums.</p>
+      </div>
+
+      <div class="card side-section">
+        <h3 style="font-size:15px; font-weight:800; margin-bottom:10px;">&#128101; Members &amp; Verified Badges</h3>
+        <div id="adminMembersList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <div class="card side-section">
+        <h3 style="font-size:15px; font-weight:800; margin-bottom:10px;">&#128221; Posts &amp; Comments Moderation</h3>
+        <div id="adminPostsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </section>
   </main>
 
   <!-- AVATAR CROP MODAL -->
@@ -908,6 +954,10 @@
       return String(parts[0] || 'GC').slice(0, 2).toUpperCase();
     }
 
+    function renderBadge(isVerified) {
+      return isVerified ? '<span class="verified-badge" title="Verified Member">&#10003;</span>' : '';
+    }
+
     function makeSvgCard(bg1, bg2, title, subtitle) {
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="540" viewBox="0 0 800 540">' +
         '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="' + bg1 + '"/><stop offset="100%" stop-color="' + bg2 + '"/></linearGradient></defs>' +
@@ -929,19 +979,20 @@
 
     const DEFAULT_STATE = {
       lang: 'en', theme: 'ocean', mode: 'night', coverStyle: 'default',
-      isLoggedIn: false,
-      accounts: [{ name: 'Global Connect Admin', email: 'admin@globalconnect.com', pass: '151953', role: 'admin' },
-  { name: 'Juan Dela Cruz', email: 'demo@globalconnect.com', pass: '123456', role: 'member' }
-],],
+      isLoggedIn: false, isAdmin: false,
+      accounts: [
+        { name: 'Global Connect Admin', email: 'admin@globalconnect.com', pass: 'admin123', role: 'admin' },
+        { name: 'Juan Dela Cruz', email: 'demo@globalconnect.com', pass: '123456', role: 'member' }
+      ],
       userName: 'Juan Dela Cruz', userAvatarDataUrl: '', coverPhotoDataUrl: '',
-      bio: '"Connecting People, Connecting the World"',
+      bio: '"Connecting People, Connecting the World. Coffee lover, story sharer, and community builder."',
       friends: [
-        { id: 'f1', name: 'Maria Santos', color: '#0d9488', online: true, mutual: 12, statusTl: 'Nagkakape sa QC', statusEn: 'Having coffee in QC' },
-        { id: 'f2', name: 'Kuya Mark', color: '#0284c7', online: true, mutual: 8, statusTl: 'Ranked game muna', statusEn: 'Playing ranked' },
-        { id: 'f3', name: 'Bea Reyes', color: '#7c3aed', online: true, mutual: 15, statusTl: 'Soundtrip ng OPM', statusEn: 'Listening to OPM' },
-        { id: 'f4', name: 'Carlo Mendoza', color: '#059669', online: false, mutual: 5, statusTl: 'Out of office', statusEn: 'Out of office' },
-        { id: 'f5', name: 'Tita Liza', color: '#ea580c', online: true, mutual: 19, statusTl: 'Nagluluto ng Sinigang!', statusEn: 'Cooking Sinigang!' },
-        { id: 'f6', name: 'Jay-R Villanueva', color: '#475569', online: false, mutual: 10, statusTl: 'Pahinga muna', statusEn: 'Taking a break' }
+        { id: 'f1', name: 'Maria Santos', color: '#0d9488', online: true, mutual: 12, verified: true, statusTl: 'Nagkakape sa QC', statusEn: 'Having coffee in QC' },
+        { id: 'f2', name: 'Kuya Mark', color: '#0284c7', online: true, mutual: 8, verified: false, statusTl: 'Ranked game muna', statusEn: 'Playing ranked' },
+        { id: 'f3', name: 'Bea Reyes', color: '#7c3aed', online: true, mutual: 15, verified: false, statusTl: 'Soundtrip ng OPM', statusEn: 'Listening to OPM' },
+        { id: 'f4', name: 'Carlo Mendoza', color: '#059669', online: false, mutual: 5, verified: false, statusTl: 'Out of office', statusEn: 'Out of office' },
+        { id: 'f5', name: 'Tita Liza', color: '#ea580c', online: true, mutual: 19, verified: true, statusTl: 'Nagluluto ng Sinigang!', statusEn: 'Cooking Sinigang!' },
+        { id: 'f6', name: 'Jay-R Villanueva', color: '#475569', online: false, mutual: 10, verified: false, statusTl: 'Pahinga muna', statusEn: 'Taking a break' }
       ],
       friendRequests: [
         { id: 'r1', name: 'Ana Dizon', color: '#db2777', mutual: 6 },
@@ -954,14 +1005,14 @@
       ],
       posts: [
         {
-          id: 'p1', author: 'Maria Santos', authorIsCurrentUser: false, color: '#0d9488', time: '15m ago', mood: '☕ Coffee Time',
+          id: 'p1', author: 'Maria Santos', authorIsCurrentUser: false, verified: true, color: '#0d9488', time: '15m ago', mood: '☕ Coffee Time',
           contentTl: 'Weekend photo dump! Tara kape at kwentuhan tayo ulit. Puwede na kayong mag-upload ng multiple photos dito sa Global Connect!',
           contentEn: 'Weekend photo dump! Coffee and catch-up soon. You can now upload multiple photos here on Global Connect too!',
           photos: [makeSvgCard('#0f766e', '#0284c7', 'Morning Kape', 'Cafe Session'), makeSvgCard('#ea580c', '#f59e0b', 'Merienda Time', 'Fresh Pandecoco'), makeSvgCard('#059669', '#10b981', 'Rainy Afternoon', 'Good Vibes Only')],
           likes: 24, liked: false, comments: [{ author: 'Kuya Mark', authorIsCurrentUser: false, color: '#0284c7', text: 'Count me in next week!' }]
         },
         {
-          id: 'p2', author: 'Tita Liza', authorIsCurrentUser: false, color: '#ea580c', time: '1h ago', mood: '🤤 Feeling Hungry',
+          id: 'p2', author: 'Tita Liza', authorIsCurrentUser: false, verified: true, color: '#ea580c', time: '1h ago', mood: '🤤 Feeling Hungry',
           contentTl: 'Mainit na Sinigang na Baboy para sa tanghalian! Daan kayo dito sa bahay.',
           contentEn: 'Hot Pork Sinigang for lunch! Drop by the house.',
           photos: [makeSvgCard('#be123c', '#f43f5e', 'Sinigang na Baboy', 'Sunday Lunch')],
@@ -1009,7 +1060,11 @@
           if (!Array.isArray(merged.marketItems)) merged.marketItems = JSON.parse(JSON.stringify(DEFAULT_MARKET_ITEMS));
           if (!Array.isArray(merged.albums)) merged.albums = JSON.parse(JSON.stringify(DEFAULT_STATE.albums));
           if (!Array.isArray(merged.accounts) || !merged.accounts.length) merged.accounts = JSON.parse(JSON.stringify(DEFAULT_STATE.accounts));
+          if (!merged.accounts.some(function (a) { return a.role === 'admin'; })) {
+            merged.accounts.unshift({ name: 'Global Connect Admin', email: 'admin@globalconnect.com', pass: 'admin123', role: 'admin' });
+          }
           merged.isLoggedIn = false; // always show Login Wall first on page load
+          merged.isAdmin = false;
           merged.groups = merged.groups.map(function (g) {
             if (g.id === 'global' || /barkada\s*qc/i.test(g.name || '')) { g.id = 'global'; g.name = 'Global Group Chat'; g.pinned = true; }
             if (!g.voice) g.voice = { joinedMe: true, selfMuted: false, lockUnmute: false, hostMutedIds: [], speakingId: null };
@@ -1042,9 +1097,10 @@
       el.textContent = msg;
       el.classList.remove('hidden');
     }
-    function finishLogin(name, message) {
+    function finishLogin(name, message, role) {
       state.userName = name;
       state.isLoggedIn = true;
+      state.isAdmin = role === 'admin';
       document.getElementById('authPass').value = '';
       document.getElementById('authError').classList.add('hidden');
       saveState(true);
@@ -1063,22 +1119,23 @@
           showAuthError('Account already exists. Switch to Log In.');
           return;
         }
-        state.accounts.push({ name: name, email: email, pass: pass });
-        finishLogin(name, 'Account created! Welcome to the wall, ' + name);
+        state.accounts.push({ name: name, email: email, pass: pass, role: 'member' });
+        finishLogin(name, 'Account created! Welcome to the wall, ' + name, 'member');
       } else {
         const found = state.accounts.find(function (a) { return a.email === email && a.pass === pass; });
         if (!found) {
           showAuthError('Invalid email or password. Try demo@globalconnect.com / 123456.');
           return;
         }
-        finishLogin(found.name, 'Welcome back, ' + found.name + '!');
+        finishLogin(found.name, 'Welcome back, ' + found.name + '!', found.role || 'member');
       }
     }
     function demoQuickLogin() {
-      finishLogin('Juan Dela Cruz', 'Logged in as Juan Dela Cruz');
+      finishLogin('Juan Dela Cruz', 'Logged in as Juan Dela Cruz', 'member');
     }
     function logoutUser() {
       state.isLoggedIn = false;
+      state.isAdmin = false;
       closeAvatarModal();
       closeGroupModal();
       closeLightbox();
@@ -1102,8 +1159,10 @@
           broadcastCh.onmessage = function (ev) {
             if (ev && ev.data && ev.data.type === 'SYNC_STATE' && ev.data.state) {
               const keepLogin = state.isLoggedIn;
+              const keepAdmin = state.isAdmin;
               state = Object.assign({}, state, ev.data.state);
               state.isLoggedIn = keepLogin;
+              state.isAdmin = keepAdmin;
               applyVisualPrefs(); updateAuthGateUI(); renderAll();
             }
           };
@@ -1113,8 +1172,10 @@
         if (ev.key === STORAGE_KEY && ev.newValue) {
           try {
             const keepLogin = state.isLoggedIn;
+            const keepAdmin = state.isAdmin;
             state = Object.assign({}, state, JSON.parse(ev.newValue));
             state.isLoggedIn = keepLogin;
+            state.isAdmin = keepAdmin;
             applyVisualPrefs(); updateAuthGateUI(); renderAll();
           } catch (e) {}
         }
@@ -1123,8 +1184,10 @@
 
     function resetDemoData() {
       try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      const keepAdmin = state.isAdmin;
       state = JSON.parse(JSON.stringify(DEFAULT_STATE));
       state.isLoggedIn = true;
+      state.isAdmin = keepAdmin;
       pendingPhotos = []; pendingMarketPhotos = []; pendingAlbumPhotos = [];
       saveState(true); applyVisualPrefs(); updateAuthGateUI(); renderAll(); showToast('Demo data reset!');
     }
@@ -1136,7 +1199,11 @@
     }
 
     function switchTab(tab) {
-      ['feed', 'groups', 'marketplace', 'profile', 'friends', 'albums'].forEach(function (id) { document.getElementById('view-' + id).classList.toggle('hidden', id !== tab); });
+      if (tab === 'admin' && !state.isAdmin) tab = 'feed';
+      ['feed', 'groups', 'marketplace', 'profile', 'friends', 'albums', 'admin'].forEach(function (id) {
+        const el = document.getElementById('view-' + id);
+        if (el) el.classList.toggle('hidden', id !== tab);
+      });
       document.querySelectorAll('.nav-tab').forEach(function (btn) { btn.classList.toggle('active', btn.getAttribute('data-tab') === tab); });
       if (tab === 'groups') { const g = getActiveGroup(); if (g) { g.unread = 0; saveState(false); renderGroups(); } }
       window.scrollTo(0, 0);
@@ -1298,11 +1365,17 @@
     function createPost() {
       const text = document.getElementById('postText').value.trim(), mood = document.getElementById('postMood').value;
       if (!text && !pendingPhotos.length) { showToast(t('emptyPostToast')); return; }
-      state.posts.unshift({ id: 'p_' + Date.now(), author: state.userName, authorIsCurrentUser: true, color: '#0f766e', time: state.lang === 'en' ? 'Just now' : 'Ngayon lang', mood: mood, contentTl: text, contentEn: text, photos: pendingPhotos.slice(), likes: 0, liked: false, comments: [] });
+      state.posts.unshift({ id: 'p_' + Date.now(), author: state.userName, authorIsCurrentUser: true, verified: state.isAdmin, color: '#0f766e', time: state.lang === 'en' ? 'Just now' : 'Ngayon lang', mood: mood, contentTl: text, contentEn: text, photos: pendingPhotos.slice(), likes: 0, liked: false, comments: [] });
       pendingPhotos = []; document.getElementById('postText').value = ''; document.getElementById('miniMood').textContent = mood;
       renderPendingPreviews(); saveState(true); renderAll(); showToast(t('postSuccess'));
     }
     function deletePost(postId) { state.posts = state.posts.filter(function (p) { return p.id !== postId; }); saveState(true); renderAll(); showToast(t('postDeleted')); }
+    function deleteComment(postId, commentIndex) {
+      const p = state.posts.find(function (x) { return x.id === postId; });
+      if (!p || !Array.isArray(p.comments)) return;
+      p.comments.splice(commentIndex, 1);
+      saveState(true); renderAll(); showToast('Comment deleted.');
+    }
     function toggleLike(postId) { const p = state.posts.find(function (x) { return x.id === postId; }); if (!p) return; p.liked = !p.liked; p.likes += p.liked ? 1 : -1; saveState(true); renderFeed(); }
     function addComment(e, postId) {
       e.preventDefault(); const input = document.getElementById('comment-input-' + postId), text = input.value.trim(); if (!text) return;
@@ -1312,10 +1385,72 @@
     function confirmRequest(id) {
       const idx = state.friendRequests.findIndex(function (r) { return r.id === id; }); if (idx === -1) return;
       const req = state.friendRequests.splice(idx, 1)[0];
-      state.friends.push({ id: 'f_' + Date.now(), name: req.name, color: req.color, online: true, mutual: req.mutual, statusTl: 'Bagong friend!', statusEn: 'New friend!' });
+      state.friends.push({ id: 'f_' + Date.now(), name: req.name, color: req.color, online: true, mutual: req.mutual, verified: false, statusTl: 'Bagong friend!', statusEn: 'New friend!' });
       saveState(true); renderAll();
     }
     function deleteRequest(id) { state.friendRequests = state.friendRequests.filter(function (r) { return r.id !== id; }); saveState(true); renderAll(); }
+
+    /* ADMIN CONTROLS */
+    function toggleVerifiedBadge(friendId) {
+      if (!state.isAdmin) return;
+      const f = state.friends.find(function (x) { return x.id === friendId; });
+      if (!f) return;
+      f.verified = !f.verified;
+      state.posts.forEach(function (p) { if (p.author === f.name) p.verified = f.verified; });
+      saveState(true); renderAll();
+      showToast(f.name + (f.verified ? ' is now Verified!' : ' verified badge removed.'));
+    }
+    function adminDeleteMember(friendId) {
+      if (!state.isAdmin) return;
+      const f = state.friends.find(function (x) { return x.id === friendId; });
+      if (!f) return;
+      state.friends = state.friends.filter(function (x) { return x.id !== friendId; });
+      state.groups.forEach(function (g) { g.memberIds = g.memberIds.filter(function (id) { return id !== friendId; }); });
+      saveState(true); renderAll();
+      showToast('Deleted member: ' + f.name);
+    }
+    function renderAdminPanel() {
+      const navBtn = document.getElementById('navAdminBtn');
+      if (navBtn) navBtn.classList.toggle('hidden', !state.isAdmin);
+      const adminPill = document.getElementById('navAdminPill');
+      if (adminPill) adminPill.classList.toggle('hidden', !state.isAdmin);
+      if (!state.isAdmin) return;
+
+      const memBox = document.getElementById('adminMembersList');
+      if (memBox) {
+        memBox.innerHTML = state.friends.map(function (f) {
+          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);">' +
+            '<div style="display:flex;align-items:center;gap:8px;">' +
+              '<span class="avatar avatar-sm" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span>' +
+              '<strong>' + escapeHTML(f.name) + '</strong>' + renderBadge(f.verified) +
+            '</div>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<button type="button" class="' + (f.verified ? 'btn-warn-soft' : 'btn-live-soft') + '" onclick="toggleVerifiedBadge(\'' + f.id + '\')">' +
+                (f.verified ? 'Remove Badge' : '✓ Give Verified') +
+              '</button>' +
+              '<button type="button" class="btn-danger-soft" onclick="adminDeleteMember(\'' + f.id + '\')">Delete Member</button>' +
+            '</div></div>';
+        }).join('') || '<p class="muted" style="font-size:12px;">No members left.</p>';
+      }
+
+      const postBox = document.getElementById('adminPostsList');
+      if (postBox) {
+        postBox.innerHTML = state.posts.map(function (p) {
+          const text = (p.contentEn || p.contentTl || '(Photo post)').slice(0, 70);
+          const comms = (p.comments || []).map(function (c, idx) {
+            return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;margin-top:4px;border-radius:8px;background:var(--bg-card);font-size:11px;">' +
+              '<span><strong>' + escapeHTML(c.author) + ':</strong> ' + escapeHTML(c.text) + '</span>' +
+              '<button type="button" class="btn-danger-ghost" style="padding:2px 6px;" onclick="deleteComment(\'' + p.id + '\',' + idx + ')">Delete Comment</button>' +
+            '</div>';
+          }).join('');
+          return '<div style="padding:10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+              '<span style="font-size:12px;"><strong>' + escapeHTML(p.author) + ':</strong> ' + escapeHTML(text) + '</span>' +
+              '<button type="button" class="btn-danger-soft" style="padding:4px 8px;font-size:11px;" onclick="deletePost(\'' + p.id + '\')">Delete Post</button>' +
+            '</div>' + comms + '</div>';
+        }).join('') || '<p class="muted" style="font-size:12px;">No posts to moderate.</p>';
+      }
+    }
 
     /* PHOTO ALBUMS */
     function handleAlbumPhotosSelected(fileList) {
@@ -1324,25 +1459,17 @@
         if (pendingAlbumPhotos.length >= 12) { showToast('Max 12 photos at a time.'); return; }
         if (!f.type || f.type.indexOf('image/') !== 0) { showToast(t('invalidFileToast')); return; }
         compressImageFile(f, 900, 0.78, function (dataUrl) {
-          if (dataUrl && pendingAlbumPhotos.length < 12) {
-            pendingAlbumPhotos.push(dataUrl);
-            renderAlbumPendingPreviews();
-          }
+          if (dataUrl && pendingAlbumPhotos.length < 12) { pendingAlbumPhotos.push(dataUrl); renderAlbumPendingPreviews(); }
         });
       });
     }
-    function removePendingAlbumPhoto(idx) {
-      pendingAlbumPhotos.splice(idx, 1);
-      renderAlbumPendingPreviews();
-    }
+    function removePendingAlbumPhoto(idx) { pendingAlbumPhotos.splice(idx, 1); renderAlbumPendingPreviews(); }
     function renderAlbumPendingPreviews() {
-      const grid = document.getElementById('albumPendingPreview');
-      if (!grid) return;
+      const grid = document.getElementById('albumPendingPreview'); if (!grid) return;
       if (!pendingAlbumPhotos.length) { grid.classList.add('hidden'); grid.innerHTML = ''; return; }
       grid.classList.remove('hidden');
       grid.innerHTML = pendingAlbumPhotos.map(function (src, i) {
-        return '<div class="preview-item"><img src="' + src + '" alt="Album photo ' + (i + 1) + '" />' +
-          '<button type="button" class="preview-remove" onclick="removePendingAlbumPhoto(' + i + ')">&times;</button></div>';
+        return '<div class="preview-item"><img src="' + src + '" alt="Album photo ' + (i + 1) + '" /><button type="button" class="preview-remove" onclick="removePendingAlbumPhoto(' + i + ')">&times;</button></div>';
       }).join('');
     }
     function createAlbum() {
@@ -1351,27 +1478,17 @@
       if (!title) { showToast('Enter an album title first.'); return; }
       if (!pendingAlbumPhotos.length) { showToast('Add at least one photo to your album.'); return; }
       if (!Array.isArray(state.albums)) state.albums = [];
-      state.albums.unshift({
-        id: 'alb_' + Date.now(),
-        title: title,
-        desc: desc,
-        date: new Date().toLocaleDateString(),
-        photos: pendingAlbumPhotos.slice()
-      });
+      state.albums.unshift({ id: 'alb_' + Date.now(), title: title, desc: desc, date: new Date().toLocaleDateString(), photos: pendingAlbumPhotos.slice() });
       pendingAlbumPhotos = [];
       document.getElementById('albumTitleInput').value = '';
       document.getElementById('albumDescInput').value = '';
-      renderAlbumPendingPreviews();
-      saveState(true);
-      renderAll();
-      showToast('Album created!');
+      renderAlbumPendingPreviews(); saveState(true); renderAll(); showToast('Album created!');
     }
     function triggerAddPhotosToAlbum(albumId) {
       appendTargetAlbumId = albumId;
       const input = document.getElementById('albumAppendPhotoInput');
       if (!input) return;
-      input.value = '';
-      input.click();
+      input.value = ''; input.click();
     }
     function handleAppendAlbumPhotos(fileList) {
       if (!appendTargetAlbumId || !fileList || !fileList.length) return;
@@ -1379,21 +1496,14 @@
       if (!album) { appendTargetAlbumId = null; return; }
       if (!Array.isArray(album.photos)) album.photos = [];
       const files = Array.prototype.slice.call(fileList);
-      let remaining = files.length;
-      let added = 0;
+      let remaining = files.length, added = 0;
       files.forEach(function (f) {
-        if (!f.type || f.type.indexOf('image/') !== 0) {
-          remaining--;
-          showToast(t('invalidFileToast'));
-          return;
-        }
+        if (!f.type || f.type.indexOf('image/') !== 0) { remaining--; showToast(t('invalidFileToast')); return; }
         compressImageFile(f, 900, 0.78, function (dataUrl) {
           if (dataUrl) { album.photos.push(dataUrl); added++; }
           remaining--;
           if (remaining === 0 && added > 0) {
-            appendTargetAlbumId = null;
-            saveState(true);
-            renderAll();
+            appendTargetAlbumId = null; saveState(true); renderAll();
             showToast(added + ' photo' + (added > 1 ? 's' : '') + ' added to "' + album.title + '"!');
           }
         });
@@ -1402,47 +1512,25 @@
     function openAlbumLightbox(albumId, index) {
       const alb = (state.albums || []).find(function (a) { return a.id === albumId; });
       if (!alb || !alb.photos || !alb.photos.length) return;
-      lightboxPhotos = alb.photos;
-      lightboxIndex = index || 0;
-      updateLightboxView();
-      document.getElementById('lightbox').classList.remove('hidden');
+      lightboxPhotos = alb.photos; lightboxIndex = index || 0; updateLightboxView(); document.getElementById('lightbox').classList.remove('hidden');
     }
-    function deleteAlbum(albumId) {
-      state.albums = (state.albums || []).filter(function (a) { return a.id !== albumId; });
-      saveState(true);
-      renderAll();
-      showToast('Album deleted.');
-    }
+    function deleteAlbum(albumId) { state.albums = (state.albums || []).filter(function (a) { return a.id !== albumId; }); saveState(true); renderAll(); showToast('Album deleted.'); }
     function renderAlbums() {
-      const grid = document.getElementById('albumsGrid');
-      if (!grid) return;
+      const grid = document.getElementById('albumsGrid'); if (!grid) return;
       const albums = state.albums || [];
-      if (!albums.length) {
-        grid.innerHTML = '<p class="muted" style="font-size:13px;">No photo albums yet. Create one above!</p>';
-        return;
-      }
+      if (!albums.length) { grid.innerHTML = '<p class="muted" style="font-size:13px;">No photo albums yet. Create one above!</p>'; return; }
       grid.innerHTML = albums.map(function (a) {
-        const photos = a.photos || [];
-        const cls = photos.length === 1 ? 'c1' : (photos.length === 2 ? 'c2' : 'c3');
-        const thumbs = photos.slice(0, 4).map(function (src, i) {
-          return '<img src="' + src + '" alt="' + escapeHTML(a.title) + '" onclick="openAlbumLightbox(\'' + a.id + '\',' + i + ')" />';
-        }).join('');
-        return '<article class="card market-card">' +
-          '<div class="market-photos ' + cls + '">' + thumbs + '</div>' +
-          '<div class="market-body">' +
-            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
-              '<h3 style="font-size:15px;font-weight:800;">' + escapeHTML(a.title) + '</h3>' +
-              '<span class="soft-pill">' + photos.length + ' photos</span>' +
-            '</div>' +
-            (a.desc ? '<p class="muted" style="font-size:12px;">' + escapeHTML(a.desc) + '</p>' : '') +
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px;border-top:1px solid var(--border-color);">' +
-              '<span class="muted" style="font-size:11px;">' + escapeHTML(a.date || '') + '</span>' +
-              '<div style="display:flex;align-items:center;gap:6px;">' +
-                '<button type="button" class="btn-subtle" style="padding:5px 9px;font-size:11px;" onclick="triggerAddPhotosToAlbum(\'' + a.id + '\')">+ Add Photos</button>' +
-                '<button type="button" class="btn-danger-ghost" onclick="deleteAlbum(\'' + a.id + '\')">' + escapeHTML(t('btnDelete')) + '</button>' +
-              '</div>' +
-            '</div>' +
-          '</div></article>';
+        const photos = a.photos || [], cls = photos.length === 1 ? 'c1' : (photos.length === 2 ? 'c2' : 'c3');
+        const thumbs = photos.slice(0, 4).map(function (src, i) { return '<img src="' + src + '" alt="' + escapeHTML(a.title) + '" onclick="openAlbumLightbox(\'' + a.id + '\',' + i + ')" />'; }).join('');
+        return '<article class="card market-card"><div class="market-photos ' + cls + '">' + thumbs + '</div><div class="market-body">' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><h3 style="font-size:15px;font-weight:800;">' + escapeHTML(a.title) + '</h3><span class="soft-pill">' + photos.length + ' photos</span></div>' +
+          (a.desc ? '<p class="muted" style="font-size:12px;">' + escapeHTML(a.desc) + '</p>' : '') +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px;border-top:1px solid var(--border-color);">' +
+            '<span class="muted" style="font-size:11px;">' + escapeHTML(a.date || '') + '</span>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<button type="button" class="btn-subtle" style="padding:5px 9px;font-size:11px;" onclick="triggerAddPhotosToAlbum(\'' + a.id + '\')">+ Add Photos</button>' +
+              '<button type="button" class="btn-danger-ghost" onclick="deleteAlbum(\'' + a.id + '\')">' + escapeHTML(t('btnDelete')) + '</button>' +
+            '</div></div></div></article>';
       }).join('');
     }
 
@@ -1452,9 +1540,7 @@
       Array.prototype.slice.call(fileList).forEach(function (f) {
         if (pendingMarketPhotos.length >= 6) { showToast('Max 6 photos per listing.'); return; }
         if (!f.type || f.type.indexOf('image/') !== 0) return;
-        compressImageFile(f, 800, 0.78, function (dataUrl) {
-          if (dataUrl && pendingMarketPhotos.length < 6) { pendingMarketPhotos.push(dataUrl); renderMarketPhotoPreviews(); }
-        });
+        compressImageFile(f, 800, 0.78, function (dataUrl) { if (dataUrl && pendingMarketPhotos.length < 6) { pendingMarketPhotos.push(dataUrl); renderMarketPhotoPreviews(); } });
       });
     }
     function removeMarketPhoto(idx) { pendingMarketPhotos.splice(idx, 1); renderMarketPhotoPreviews(); }
@@ -1462,35 +1548,17 @@
       const grid = document.getElementById('marketPhotoPreview'); if (!grid) return;
       if (!pendingMarketPhotos.length) { grid.classList.add('hidden'); grid.innerHTML = ''; return; }
       grid.classList.remove('hidden');
-      grid.innerHTML = pendingMarketPhotos.map(function (src, i) {
-        return '<div class="preview-item"><img src="' + src + '" alt="Listing photo ' + (i + 1) + '" /><button type="button" class="preview-remove" onclick="removeMarketPhoto(' + i + ')">&times;</button></div>';
-      }).join('');
+      grid.innerHTML = pendingMarketPhotos.map(function (src, i) { return '<div class="preview-item"><img src="' + src + '" alt="Listing photo ' + (i + 1) + '" /><button type="button" class="preview-remove" onclick="removeMarketPhoto(' + i + ')">&times;</button></div>'; }).join('');
     }
     function createMarketListing() {
-      const title = document.getElementById('marketTitleInput').value.trim();
-      const price = parseFloat(document.getElementById('marketPriceInput').value || '0');
-      const desc = document.getElementById('marketDescInput').value.trim();
+      const title = document.getElementById('marketTitleInput').value.trim(), price = parseFloat(document.getElementById('marketPriceInput').value || '0'), desc = document.getElementById('marketDescInput').value.trim();
       if (!title) { showToast('Enter a product name first.'); return; }
-      state.marketItems.unshift({
-        id: 'm_' + Date.now(), sellerId: 'me', sellerName: state.userName, sellerColor: '#0f766e', isMe: true,
-        title: title, price: isNaN(price) ? 0 : price, desc: desc, sold: false,
-        photos: pendingMarketPhotos.length ? pendingMarketPhotos.slice() : [makeSvgCard('#0f766e', '#0284c7', escapeHTML(title.slice(0, 14)), '₱' + (isNaN(price) ? 0 : price))],
-        comments: []
-      });
-      pendingMarketPhotos = [];
-      document.getElementById('marketTitleInput').value = '';
-      document.getElementById('marketPriceInput').value = '';
-      document.getElementById('marketDescInput').value = '';
+      state.marketItems.unshift({ id: 'm_' + Date.now(), sellerId: 'me', sellerName: state.userName, sellerColor: '#0f766e', isMe: true, title: title, price: isNaN(price) ? 0 : price, desc: desc, sold: false, photos: pendingMarketPhotos.length ? pendingMarketPhotos.slice() : [makeSvgCard('#0f766e', '#0284c7', escapeHTML(title.slice(0, 14)), '₱' + (isNaN(price) ? 0 : price))], comments: [] });
+      pendingMarketPhotos = []; document.getElementById('marketTitleInput').value = ''; document.getElementById('marketPriceInput').value = ''; document.getElementById('marketDescInput').value = '';
       renderMarketPhotoPreviews(); saveState(true); renderMarketplace(); showToast('Listing posted to Marketplace!');
     }
-    function toggleMarketSold(itemId) {
-      const item = state.marketItems.find(function (x) { return x.id === itemId; }); if (!item) return;
-      item.sold = !item.sold; saveState(true); renderMarketplace(); showToast(item.sold ? 'Marked as SOLD.' : 'Marked as Available.');
-    }
-    function deleteMarketItem(itemId) {
-      state.marketItems = state.marketItems.filter(function (x) { return x.id !== itemId; });
-      saveState(true); renderMarketplace(); showToast('Listing deleted.');
-    }
+    function toggleMarketSold(itemId) { const item = state.marketItems.find(function (x) { return x.id === itemId; }); if (!item) return; item.sold = !item.sold; saveState(true); renderMarketplace(); showToast(item.sold ? 'Marked as SOLD.' : 'Marked as Available.'); }
+    function deleteMarketItem(itemId) { state.marketItems = state.marketItems.filter(function (x) { return x.id !== itemId; }); saveState(true); renderMarketplace(); showToast('Listing deleted.'); }
     function chatMarketSeller(itemId) {
       const item = state.marketItems.find(function (x) { return x.id === itemId; }); if (!item) return;
       if (item.isMe) { showToast('This is your own listing.'); return; }
@@ -1518,7 +1586,7 @@
           '<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:auto;"><span class="avatar avatar-sm" style="background:' + (it.sellerColor || '#0f766e') + ';">' + escapeHTML(getInitials(it.sellerName)) + '</span><strong>' + escapeHTML(it.sellerName) + '</strong></div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border-color);">' +
           (it.isMe ? '<button type="button" class="' + (it.sold ? 'btn-live-soft' : 'btn-warn-soft') + '" style="flex:1;" onclick="toggleMarketSold(\'' + it.id + '\')">' + escapeHTML(it.sold ? t('btnMarkAvail') : t('btnMarkSold')) + '</button><button type="button" class="btn-danger-soft" onclick="deleteMarketItem(\'' + it.id + '\')">' + escapeHTML(t('btnDelete')) + '</button>'
-            : '<button type="button" class="btn-primary" style="flex:1;" onclick="chatMarketSeller(\'' + it.id + '\')">&#128172; ' + escapeHTML(t('btnChatSeller')) + '</button>') +
+            : '<button type="button" class="btn-primary" style="flex:1;" onclick="chatMarketSeller(\'' + it.id + '\')">&#128172; ' + escapeHTML(t('btnChatSeller')) + '</button>' + (state.isAdmin ? '<button type="button" class="btn-danger-soft" onclick="deleteMarketItem(\'' + it.id + '\')">' + escapeHTML(t('btnDelete')) + '</button>' : '')) +
           '</div></div></article>';
       }).join('');
     }
@@ -1526,11 +1594,11 @@
     /* GROUPS & VOICE */
     function getActiveGroup() { return state.groups.find(function (g) { return g.id === state.activeGroupId; }) || state.groups[0]; }
     function getMemberInfo(mid) {
-      if (mid === 'me') return { id: 'me', name: state.userName, color: '#0f766e', isMe: true, online: true };
+      if (mid === 'me') return { id: 'me', name: state.userName, color: '#0f766e', isMe: true, online: true, verified: state.isAdmin };
       const f = state.friends.find(function (x) { return x.id === mid; });
-      return f ? { id: f.id, name: f.name, color: f.color, isMe: false, online: f.online } : { id: mid, name: 'Member', color: '#475569', isMe: false, online: false };
+      return f ? { id: f.id, name: f.name, color: f.color, isMe: false, online: f.online, verified: Boolean(f.verified) } : { id: mid, name: 'Member', color: '#475569', isMe: false, online: false, verified: false };
     }
-    function isCreatorOfGroup(g) { return g && g.creatorId === 'me'; }
+    function isCreatorOfGroup(g) { return g && (g.creatorId === 'me' || state.isAdmin); }
     function isMutedByHost(g, mid) { return Boolean(g && g.voice && Array.isArray(g.voice.hostMutedIds) && g.voice.hostMutedIds.indexOf(mid) !== -1); }
     function selectGroupRoom(gid) { state.activeGroupId = gid; const g = getActiveGroup(); if (g) g.unread = 0; saveState(false); renderGroups(); renderMiniChat(); }
     function toggleLiveSim() { state.liveSimEnabled = !state.liveSimEnabled; saveState(true); renderGroups(); }
@@ -1690,7 +1758,7 @@
       document.getElementById('groupMemberCount').textContent = g.memberIds.length;
       document.getElementById('groupMembersList').innerHTML = g.memberIds.map(function (mid) {
         const info = getMemberInfo(mid), hm = isMutedByHost(g, mid), isH = g.creatorId === mid;
-        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);"><div style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="avatar avatar-sm" ' + (info.isMe ? '' : 'style="background:' + info.color + ';"') + '>' + (info.isMe ? renderUserAvatarContent() : escapeHTML(getInitials(info.name))) + '</span><div style="min-width:0;"><div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHTML(info.name) + '</div><div style="font-size:10px;">' + (isH ? '<span class="soft-pill">Host</span> ' : '') + (hm ? '<span class="pill-danger">Muted</span>' : '<span class="muted">Audio OK</span>') + '</div></div></div>' + (isCreatorOfGroup(g) && mid !== 'me' ? '<button type="button" class="btn-subtle" style="padding:3px 7px;font-size:10px;" onclick="creatorMuteMember(\'' + mid + '\',' + (!hm) + ')">' + (hm ? 'Unmute' : 'Mute') + '</button>' : '') + '</div>';
+        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);"><div style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="avatar avatar-sm" ' + (info.isMe ? '' : 'style="background:' + info.color + ';"') + '>' + (info.isMe ? renderUserAvatarContent() : escapeHTML(getInitials(info.name))) + '</span><div style="min-width:0;"><div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHTML(info.name) + renderBadge(info.verified) + '</div><div style="font-size:10px;">' + (isH ? '<span class="soft-pill">Host</span> ' : '') + (hm ? '<span class="pill-danger">Muted</span>' : '<span class="muted">Audio OK</span>') + '</div></div></div>' + (isCreatorOfGroup(g) && mid !== 'me' ? '<button type="button" class="btn-subtle" style="padding:3px 7px;font-size:10px;" onclick="creatorMuteMember(\'' + mid + '\',' + (!hm) + ')">' + (hm ? 'Unmute' : 'Mute') + '</button>' : '') + '</div>';
       }).join('');
     }
 
@@ -1731,22 +1799,28 @@
       const isEn = state.lang === 'en';
       document.getElementById('feedContainer').innerHTML = state.posts.map(function (post) {
         const body = isEn ? (post.contentEn || post.contentTl) : (post.contentTl || post.contentEn);
-        const ch = (post.comments || []).map(function (c) { return '<div class="comment-bubble"><span class="avatar avatar-sm" ' + (c.authorIsCurrentUser ? '' : 'style="background:' + (c.color || '#475569') + ';"') + '>' + (c.authorIsCurrentUser ? renderUserAvatarContent() : escapeHTML(getInitials(c.author))) + '</span><div><strong>' + escapeHTML(c.author) + ':</strong> ' + escapeHTML(c.text) + '</div></div>'; }).join('');
-        return '<article class="card post"><div class="post-header"><div class="post-header-left"><div class="avatar" ' + (post.authorIsCurrentUser ? '' : 'style="background:' + post.color + ';"') + '>' + (post.authorIsCurrentUser ? renderUserAvatarContent() : escapeHTML(getInitials(post.author))) + '</div><div><div class="post-author"><span>' + escapeHTML(post.author) + '</span><span class="soft-pill">' + escapeHTML(post.mood) + '</span></div><div class="post-meta">' + escapeHTML(post.time) + ' • Public</div></div></div>' + (post.authorIsCurrentUser ? '<button type="button" class="btn-danger-ghost" onclick="deletePost(\'' + post.id + '\')">' + escapeHTML(t('btnDelete')) + '</button>' : '') + '</div>' + (body ? '<p class="post-body">' + escapeHTML(body) + '</p>' : '') + renderPostPhotos(post) + '<div class="post-stats"><span>&#128077; ' + post.likes + ' likes</span><span>' + (post.comments ? post.comments.length : 0) + ' comments</span></div><div class="post-actions"><button class="post-action-btn ' + (post.liked ? 'liked' : '') + '" onclick="toggleLike(\'' + post.id + '\')" type="button">' + (post.liked ? '&#10084;&#65039; ' + escapeHTML(t('btnLiked')) : '&#128077; ' + escapeHTML(t('btnLike'))) + '</button><button class="post-action-btn" onclick="document.getElementById(\'comment-input-' + post.id + '\').focus()" type="button">&#128172; ' + escapeHTML(t('btnComment')) + '</button><button class="post-action-btn" onclick="showToast(\'Shared!\')" type="button">&#128257; Share</button></div><div class="comments-wrap">' + ch + '<form class="comment-form" onsubmit="addComment(event,\'' + post.id + '\')"><input id="comment-input-' + post.id + '" type="text" placeholder="' + escapeHTML(t('commentPlaceholder')) + '" /><button class="btn-primary" type="submit" style="border-radius:999px;padding:6px 12px;font-size:12px;">' + escapeHTML(t('btnSend')) + '</button></form></div></article>';
+        const canDeletePost = post.authorIsCurrentUser || state.isAdmin;
+        const ch = (post.comments || []).map(function (c, idx) {
+          const canDelComment = c.authorIsCurrentUser || state.isAdmin;
+          return '<div class="comment-bubble"><div style="display:flex;align-items:flex-start;gap:8px;min-width:0;"><span class="avatar avatar-sm" ' + (c.authorIsCurrentUser ? '' : 'style="background:' + (c.color || '#475569') + ';"') + '>' + (c.authorIsCurrentUser ? renderUserAvatarContent() : escapeHTML(getInitials(c.author))) + '</span><div><strong>' + escapeHTML(c.author) + ':</strong> ' + escapeHTML(c.text) + '</div></div>' + (canDelComment ? '<button type="button" class="btn-danger-ghost" style="padding:2px 6px;font-size:11px;" onclick="deleteComment(\'' + post.id + '\',' + idx + ')">&times;</button>' : '') + '</div>';
+        }).join('');
+        return '<article class="card post"><div class="post-header"><div class="post-header-left"><div class="avatar" ' + (post.authorIsCurrentUser ? '' : 'style="background:' + post.color + ';"') + '>' + (post.authorIsCurrentUser ? renderUserAvatarContent() : escapeHTML(getInitials(post.author))) + '</div><div><div class="post-author"><span>' + escapeHTML(post.author) + '</span>' + renderBadge(post.verified || (post.authorIsCurrentUser && state.isAdmin)) + '<span class="soft-pill">' + escapeHTML(post.mood) + '</span></div><div class="post-meta">' + escapeHTML(post.time) + ' • Public</div></div></div>' + (canDeletePost ? '<button type="button" class="btn-danger-ghost" onclick="deletePost(\'' + post.id + '\')">' + escapeHTML(t('btnDelete')) + '</button>' : '') + '</div>' + (body ? '<p class="post-body">' + escapeHTML(body) + '</p>' : '') + renderPostPhotos(post) + '<div class="post-stats"><span>&#128077; ' + post.likes + ' likes</span><span>' + (post.comments ? post.comments.length : 0) + ' comments</span></div><div class="post-actions"><button class="post-action-btn ' + (post.liked ? 'liked' : '') + '" onclick="toggleLike(\'' + post.id + '\')" type="button">' + (post.liked ? '&#10084;&#65039; ' + escapeHTML(t('btnLiked')) : '&#128077; ' + escapeHTML(t('btnLike'))) + '</button><button class="post-action-btn" onclick="document.getElementById(\'comment-input-' + post.id + '\').focus()" type="button">&#128172; ' + escapeHTML(t('btnComment')) + '</button><button class="post-action-btn" onclick="showToast(\'Shared!\')" type="button">&#128257; Share</button></div><div class="comments-wrap">' + ch + '<form class="comment-form" onsubmit="addComment(event,\'' + post.id + '\')"><input id="comment-input-' + post.id + '" type="text" placeholder="' + escapeHTML(t('commentPlaceholder')) + '" /><button class="btn-primary" type="submit" style="border-radius:999px;padding:6px 12px;font-size:12px;">' + escapeHTML(t('btnSend')) + '</button></form></div></article>';
       }).join('');
     }
     function renderSidebars() {
       const av = renderUserAvatarContent();
       document.getElementById('navUserName').textContent = state.userName; document.getElementById('navUserAvatar').innerHTML = av;
-      document.getElementById('miniUserName').textContent = state.userName; document.getElementById('miniAvatar').innerHTML = av; document.getElementById('composerAvatar').innerHTML = av;
+      document.getElementById('miniUserName').innerHTML = escapeHTML(state.userName) + renderBadge(state.isAdmin);
+      document.getElementById('miniAvatar').innerHTML = av; document.getElementById('composerAvatar').innerHTML = av;
       document.getElementById('miniBio').textContent = state.bio; document.getElementById('statPosts').textContent = state.posts.length; document.getElementById('statFriends').textContent = state.friends.length;
       document.getElementById('statAlbums').textContent = (state.albums || []).length;
       document.getElementById('profileViewersList').innerHTML = state.viewers.map(function (v) { return '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar avatar-sm" style="background:' + v.color + ';">' + escapeHTML(getInitials(v.name)) + '</span><strong>' + escapeHTML(v.name) + '</strong></div><span class="muted" style="font-size:11px;">' + escapeHTML(v.time) + '</span></div>'; }).join('');
-      document.getElementById('onlineFriendsList').innerHTML = state.friends.filter(function (f) { return f.online; }).map(function (f) { return '<button class="friend-row" onclick="openChatWith(\'' + f.id + '\')" type="button"><div style="position:relative;"><span class="avatar avatar-sm" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span><span class="online-dot"></span></div><div><div style="font-size:12px;font-weight:700;">' + escapeHTML(f.name) + '</div><div class="muted" style="font-size:10px;">' + escapeHTML(state.lang === 'en' ? f.statusEn : f.statusTl) + '</div></div></button>'; }).join('');
+      document.getElementById('onlineFriendsList').innerHTML = state.friends.filter(function (f) { return f.online; }).map(function (f) { return '<button class="friend-row" onclick="openChatWith(\'' + f.id + '\')" type="button"><div style="position:relative;"><span class="avatar avatar-sm" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span><span class="online-dot"></span></div><div><div style="font-size:12px;font-weight:700;display:flex;align-items:center;">' + escapeHTML(f.name) + renderBadge(f.verified) + '</div><div class="muted" style="font-size:10px;">' + escapeHTML(state.lang === 'en' ? f.statusEn : f.statusTl) + '</div></div></button>'; }).join('');
     }
     function renderProfile() {
-      document.getElementById('profileDisplayName').textContent = state.userName; document.getElementById('profileAvatarInner').innerHTML = renderUserAvatarContent(); document.getElementById('profileBioText').textContent = state.bio;
-      document.getElementById('topFriendsGrid').innerHTML = state.friends.slice(0, 6).map(function (f) { return '<button class="btn-subtle" style="flex-direction:column;padding:10px 6px;" onclick="openChatWith(\'' + f.id + '\')" type="button"><span class="avatar" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span><span style="font-size:11px;font-weight:700;">' + escapeHTML(f.name.split(' ')[0]) + '</span></button>'; }).join('');
+      document.getElementById('profileDisplayName').innerHTML = escapeHTML(state.userName) + renderBadge(state.isAdmin);
+      document.getElementById('profileAvatarInner').innerHTML = renderUserAvatarContent(); document.getElementById('profileBioText').textContent = state.bio;
+      document.getElementById('topFriendsGrid').innerHTML = state.friends.slice(0, 6).map(function (f) { return '<button class="btn-subtle" style="flex-direction:column;padding:10px 6px;" onclick="openChatWith(\'' + f.id + '\')" type="button"><span class="avatar" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span><span style="font-size:11px;font-weight:700;">' + escapeHTML(f.name.split(' ')[0]) + renderBadge(f.verified) + '</span></button>'; }).join('');
       const prevAlbums = document.getElementById('profileAlbumsPreview');
       if (prevAlbums) {
         prevAlbums.innerHTML = (state.albums || []).slice(0, 6).map(function (a) {
@@ -1760,9 +1834,9 @@
     function renderFriends() {
       const n = state.friendRequests.length, b = document.getElementById('friendReqBadge'); b.textContent = n; b.classList.toggle('hidden', n === 0); document.getElementById('reqCountLabel').textContent = n;
       document.getElementById('friendRequestsGrid').innerHTML = n ? state.friendRequests.map(function (r) { return '<div style="padding:12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-color);display:flex;flex-direction:column;gap:10px;"><div style="display:flex;align-items:center;gap:10px;"><span class="avatar" style="background:' + r.color + ';">' + escapeHTML(getInitials(r.name)) + '</span><div><div style="font-size:13px;font-weight:700;">' + escapeHTML(r.name) + '</div><div class="muted" style="font-size:11px;">' + r.mutual + ' ' + escapeHTML(t('mutual')) + '</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"><button class="btn-primary" onclick="confirmRequest(\'' + r.id + '\')" type="button">' + escapeHTML(t('btnConfirm')) + '</button><button class="btn-subtle" onclick="deleteRequest(\'' + r.id + '\')" type="button">' + escapeHTML(t('btnDelete')) + '</button></div></div>'; }).join('') : '<p class="muted" style="font-size:13px;">' + escapeHTML(t('noRequests')) + '</p>';
-      document.getElementById('allFriendsGrid').innerHTML = state.friends.map(function (f) { return '<div style="padding:12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;gap:8px;"><div style="display:flex;align-items:center;gap:10px;min-width:0;"><div style="position:relative;"><span class="avatar" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span>' + (f.online ? '<span class="online-dot"></span>' : '') + '</div><div><div style="font-size:13px;font-weight:700;">' + escapeHTML(f.name) + '</div><div class="muted" style="font-size:11px;">' + f.mutual + ' ' + escapeHTML(t('mutual')) + '</div></div></div><button class="btn-subtle" onclick="openChatWith(\'' + f.id + '\')" type="button">' + escapeHTML(t('btnChat')) + '</button></div>'; }).join('');
+      document.getElementById('allFriendsGrid').innerHTML = state.friends.map(function (f) { return '<div style="padding:12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;gap:8px;"><div style="display:flex;align-items:center;gap:10px;min-width:0;"><div style="position:relative;"><span class="avatar" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span>' + (f.online ? '<span class="online-dot"></span>' : '') + '</div><div><div style="font-size:13px;font-weight:700;display:flex;align-items:center;">' + escapeHTML(f.name) + renderBadge(f.verified) + '</div><div class="muted" style="font-size:11px;">' + f.mutual + ' ' + escapeHTML(t('mutual')) + '</div></div></div><button class="btn-subtle" onclick="openChatWith(\'' + f.id + '\')" type="button">' + escapeHTML(t('btnChat')) + '</button></div>'; }).join('');
     }
-    function renderAll() { renderFeed(); renderSidebars(); renderProfile(); renderFriends(); renderGroups(); renderMarketplace(); renderAlbums(); renderPendingPreviews(); renderMarketPhotoPreviews(); renderAlbumPendingPreviews(); if (!document.getElementById('chatWindow').classList.contains('hidden')) renderMiniChat(); }
+    function renderAll() { renderFeed(); renderSidebars(); renderProfile(); renderFriends(); renderGroups(); renderMarketplace(); renderAlbums(); renderAdminPanel(); renderPendingPreviews(); renderMarketPhotoPreviews(); renderAlbumPendingPreviews(); if (!document.getElementById('chatWindow').classList.contains('hidden')) renderMiniChat(); }
     function bindDropZone(el, onFiles) {
       ['dragenter', 'dragover'].forEach(function (n) { el.addEventListener(n, function (e) { e.preventDefault(); e.stopPropagation(); el.classList.add('drag-over'); }); });
       ['dragleave', 'drop'].forEach(function (n) { el.addEventListener(n, function (e) { e.preventDefault(); e.stopPropagation(); el.classList.remove('drag-over'); }); });
