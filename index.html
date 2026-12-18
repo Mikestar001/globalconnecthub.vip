@@ -1186,7 +1186,7 @@
       clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2700);
     }
 
-    function switchTab(tab) {
+    function switchTab(tab) 
       if (tab === 'admin' && !state.isAdmin) tab = 'feed';
       ['feed', 'groups', 'marketplace', 'profile', 'friends', 'albums', 'admin'].forEach(function (id) {
         const el = document.getElementById('view-' + id);
