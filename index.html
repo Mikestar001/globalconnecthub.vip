@@ -128,6 +128,23 @@
     .hidden { display: none !important; }
     .container { max-width: 1200px; margin: 0 auto; padding: 0 12px; }
 
+    /* AUTH GATE */
+    .auth-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: var(--bg-page);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .auth-card {
+      width: 100%; max-width: 400px; padding: 24px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .auth-input {
+      width: 100%; border: 1px solid var(--border-color);
+      background: var(--bg-subtle); border-radius: 10px;
+      padding: 10px 12px; font-size: 13px;
+    }
+
     .card {
       background-color: var(--bg-card);
       border: 1px solid var(--border-color);
@@ -363,7 +380,7 @@
     .msg-row.them .msg-bubble { background: var(--bg-subtle); color: var(--text-main); border-bottom-left-radius: 4px; }
     .chat-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--border-color); background: var(--bg-subtle); }
     .chat-form input { flex: 1; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); padding: 6px 11px; font-size: 12px; }
-    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 12px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); z-index: 130; animation: popIn 0.2s ease-out; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 12px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); z-index: 250; animation: popIn 0.2s ease-out; }
 
     @keyframes popIn { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -378,6 +395,37 @@
   </style>
 </head>
 <body class="mode-night">
+
+  <!-- LOGIN / SIGN-UP GATE -->
+  <div id="authGate" class="auth-overlay">
+    <div class="card card-retro auth-card">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="brand-logo" style="flex-shrink:0;">GC</div>
+        <div>
+          <h2 style="font-size:18px; font-weight:900;">Global Connect</h2>
+          <p class="muted" style="font-size:11px;">Connecting People, Connecting the World</p>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <button id="authTabLogin" class="btn-primary" type="button" onclick="setAuthMode('login')">Log In</button>
+        <button id="authTabSignup" class="btn-subtle" type="button" onclick="setAuthMode('signup')">Sign Up</button>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" style="display:flex; flex-direction:column; gap:8px;">
+        <input id="authName" class="auth-input hidden" type="text" placeholder="Full Name (e.g. Juan Dela Cruz)" />
+        <input id="authEmail" class="auth-input" type="email" placeholder="Email or Username" required />
+        <input id="authPass" class="auth-input" type="password" placeholder="Password" required />
+        <button id="authSubmitBtn" class="btn-primary" type="submit" style="margin-top:4px;">Log In</button>
+      </form>
+
+      <button class="btn-live-soft" type="button" onclick="demoQuickLogin()">
+        &#9889; Quick Demo Login (Juan Dela Cruz)
+      </button>
+      <p class="muted" style="font-size:11px; text-align:center;">Demo: <strong>demo@globalconnect.com</strong> / <strong>123456</strong></p>
+      <p id="authError" class="pill-danger hidden" style="justify-content:center; padding:6px;"></p>
+    </div>
+  </div>
 
   <header class="topbar">
     <div class="container topbar-inner">
@@ -403,6 +451,7 @@
         <button id="langToggleBtn" class="ctrl-pill" onclick="toggleLang()" type="button"><span>&#127760;</span><span id="langBtnLabel">TL</span></button>
         <button id="modeToggleBtn" class="ctrl-pill" onclick="cycleMode()" type="button"><span id="modeIcon">&#9728;&#65039;</span><span id="modeBtnLabel">Day</span></button>
         <button id="themeToggleBtn" class="ctrl-pill" onclick="toggleTheme()" type="button"><span id="themeIcon">&#128992;</span><span id="themeBtnLabel">Sunset</span></button>
+        <button class="ctrl-pill" onclick="logoutUser()" type="button" title="Log Out"><span>&#128682;</span><span>Log Out</span></button>
       </div>
     </div>
   </header>
@@ -777,7 +826,7 @@
         quickLinks: 'Quick Links', linkGroups: 'Global Group Chat', linkProfile: 'My Profile & Photo',
         linkFriends: 'Friends & Requests', linkTesti: 'Testi / Testimonials', linkReset: 'Reset Demo Data',
         composerPlaceholder: "What's on your mind? Share a story or photos...",
-        dropHint: 'Tip: Drag & drop multiple photos here (max 30).',
+        dropHint: 'Tip: Drag & drop multiple photos here (max 10).',
         addPhotos: 'Add Photos', clearAllPhotos: 'Clear all', btnPost: 'Post', addMore: 'Add',
         viewersTitle: 'Who Viewed My Profile', onlineTitle: 'Online Friends',
         memberMeta: 'Quezon City, PH • Global Connect Member',
@@ -871,8 +920,10 @@
 
     const DEFAULT_STATE = {
       lang: 'en', theme: 'ocean', mode: 'night', coverStyle: 'default',
+      isLoggedIn: false,
+      accounts: [{ name: 'Juan Dela Cruz', email: 'demo@globalconnect.com', pass: '123456' }],
       userName: 'Juan Dela Cruz', userAvatarDataUrl: '', coverPhotoDataUrl: '',
-      bio: '"Connecting People, Connecting the World.!"',
+      bio: '"Connecting People, Connecting the World. Coffee lover, story sharer, and community builder. Drop a testi!"',
       friends: [
         { id: 'f1', name: 'Maria Santos', color: '#0d9488', online: true, mutual: 12, statusTl: 'Nagkakape sa QC', statusEn: 'Having coffee in QC' },
         { id: 'f2', name: 'Kuya Mark', color: '#0284c7', online: true, mutual: 8, statusTl: 'Ranked game muna', statusEn: 'Playing ranked' },
@@ -924,7 +975,7 @@
     };
 
     let state = loadState(), pendingPhotos = [], pendingMarketPhotos = [], activeChatFriendId = 'f1', miniChatMode = 'dm';
-    let lightboxPhotos = [], lightboxIndex = 0, cropImageObj = null, groupModalMode = 'create';
+    let lightboxPhotos = [], lightboxIndex = 0, cropImageObj = null, groupModalMode = 'create', authMode = 'login';
     let toastTimer = null, typingTimer = null, speakingClearTimer = null, broadcastCh = null;
 
     function loadState() {
@@ -935,6 +986,8 @@
           const merged = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
           if (!Array.isArray(merged.groups) || !merged.groups.length) merged.groups = JSON.parse(JSON.stringify(DEFAULT_STATE.groups));
           if (!Array.isArray(merged.marketItems)) merged.marketItems = JSON.parse(JSON.stringify(DEFAULT_MARKET_ITEMS));
+          if (!Array.isArray(merged.accounts) || !merged.accounts.length) merged.accounts = JSON.parse(JSON.stringify(DEFAULT_STATE.accounts));
+          if (typeof merged.isLoggedIn !== 'boolean') merged.isLoggedIn = false;
           merged.groups = merged.groups.map(function (g) {
             if (g.id === 'global' || /barkada\s*qc/i.test(g.name || '')) { g.id = 'global'; g.name = 'Global Group Chat'; g.pinned = true; }
             if (!g.voice) g.voice = { joinedMe: true, selfMuted: false, lockUnmute: false, hostMutedIds: [], speakingId: null };
@@ -952,26 +1005,87 @@
       if (broadcast !== false && broadcastCh) { try { broadcastCh.postMessage({ type: 'SYNC_STATE', state: state }); } catch (e) {} }
     }
 
+    /* AUTH LOGIC */
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      document.getElementById('authName').classList.toggle('hidden', !isSignup);
+      document.getElementById('authSubmitBtn').textContent = isSignup ? 'Create Account' : 'Log In';
+      document.getElementById('authTabLogin').className = isSignup ? 'btn-subtle' : 'btn-primary';
+      document.getElementById('authTabSignup').className = isSignup ? 'btn-primary' : 'btn-subtle';
+      document.getElementById('authError').classList.add('hidden');
+    }
+    function showAuthError(msg) {
+      const el = document.getElementById('authError');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('authPass').value;
+      if (authMode === 'signup') {
+        const name = document.getElementById('authName').value.trim() || email.split('@')[0];
+        if (state.accounts.some(function (a) { return a.email === email; })) {
+          showAuthError('Account already exists. Switch to Log In.');
+          return;
+        }
+        state.accounts.push({ name: name, email: email, pass: pass });
+        state.userName = name;
+        state.isLoggedIn = true;
+        saveState(true); updateAuthGateUI(); renderAll();
+        showToast('Account created! Welcome, ' + name);
+      } else {
+        const found = state.accounts.find(function (a) { return a.email === email && a.pass === pass; });
+        if (!found) {
+          showAuthError('Invalid email or password. Try demo@globalconnect.com / 123456.');
+          return;
+        }
+        state.userName = found.name;
+        state.isLoggedIn = true;
+        saveState(true); updateAuthGateUI(); renderAll();
+        showToast('Welcome back, ' + found.name + '!');
+      }
+    }
+    function demoQuickLogin() {
+      state.userName = 'Juan Dela Cruz';
+      state.isLoggedIn = true;
+      saveState(true); updateAuthGateUI(); renderAll();
+      showToast('Logged in as Juan Dela Cruz');
+    }
+    function logoutUser() {
+      state.isLoggedIn = false;
+      saveState(true); updateAuthGateUI();
+    }
+    function updateAuthGateUI() {
+      document.getElementById('authGate').classList.toggle('hidden', state.isLoggedIn);
+    }
+
     function setupBroadcastSync() {
       try {
         if ('BroadcastChannel' in window) {
           broadcastCh = new BroadcastChannel(CHANNEL_NAME);
           broadcastCh.onmessage = function (ev) {
-            if (ev && ev.data && ev.data.type === 'SYNC_STATE' && ev.data.state) { state = Object.assign({}, state, ev.data.state); applyVisualPrefs(); renderAll(); }
+            if (ev && ev.data && ev.data.type === 'SYNC_STATE' && ev.data.state) {
+              state = Object.assign({}, state, ev.data.state);
+              applyVisualPrefs(); updateAuthGateUI(); renderAll();
+            }
           };
         }
       } catch (e) {}
       window.addEventListener('storage', function (ev) {
         if (ev.key === STORAGE_KEY && ev.newValue) {
-          try { state = Object.assign({}, state, JSON.parse(ev.newValue)); applyVisualPrefs(); renderAll(); } catch (e) {}
+          try { state = Object.assign({}, state, JSON.parse(ev.newValue)); applyVisualPrefs(); updateAuthGateUI(); renderAll(); } catch (e) {}
         }
       });
     }
 
     function resetDemoData() {
       try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-      state = JSON.parse(JSON.stringify(DEFAULT_STATE)); pendingPhotos = []; pendingMarketPhotos = [];
-      saveState(true); applyVisualPrefs(); renderAll(); showToast('Demo data reset!');
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      state.isLoggedIn = true;
+      pendingPhotos = []; pendingMarketPhotos = [];
+      saveState(true); applyVisualPrefs(); updateAuthGateUI(); renderAll(); showToast('Demo data reset!');
     }
 
     function t(key) { const pack = I18N[state.lang] || I18N.en; return pack[key] !== undefined ? pack[key] : (I18N.en[key] || key); }
@@ -1488,7 +1602,7 @@
     }
     bindDropZone(document.getElementById('composerBox'), handlePhotoFilesSelected);
     bindDropZone(document.getElementById('avatarDropzone'), handleAvatarFileSelected);
-    setupBroadcastSync(); applyVisualPrefs(); renderAll();
+    setupBroadcastSync(); applyVisualPrefs(); updateAuthGateUI(); renderAll();
   </script>
 </body>
 </html>
