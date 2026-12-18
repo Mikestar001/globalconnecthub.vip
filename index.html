@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Global Connect — Connecting People, Connecting the World. Feed, Groups, Marketplace, Profile, Friends & Testi!" />
+  <meta name="description" content="Global Connect — Connecting People, Connecting the World. Feed, Groups, Marketplace, Profile, Friends & Photo Albums." />
   <meta name="theme-color" content="#0b1120" />
   <title>Global Connect — Connecting People, Connecting the World</title>
   <script>
@@ -128,7 +128,7 @@
     .hidden { display: none !important; }
     .container { max-width: 1200px; margin: 0 auto; padding: 0 12px; }
 
-    /* AUTH GATE */
+    /* AUTH GATE (LOGIN WALL) */
     .auth-overlay {
       position: fixed; inset: 0; z-index: 200;
       background: var(--bg-page);
@@ -285,7 +285,7 @@
     .comment-form { display: flex; gap: 6px; margin-top: 2px; }
     .comment-form input { flex: 1; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-subtle); padding: 6px 12px; font-size: 12px; }
 
-    /* MARKETPLACE */
+    /* MARKETPLACE & ALBUM CARDS */
     .market-card { overflow: hidden; display: flex; flex-direction: column; position: relative; }
     .market-card.is-sold { opacity: 0.78; }
     .sold-ribbon {
@@ -396,7 +396,7 @@
 </head>
 <body class="mode-night">
 
-  <!-- LOGIN / SIGN-UP GATE -->
+  <!-- LOGIN / SIGN-UP WALL -->
   <div id="authGate" class="auth-overlay">
     <div class="card card-retro auth-card">
       <div style="display:flex; align-items:center; gap:10px;">
@@ -413,7 +413,7 @@
       </div>
 
       <form id="authForm" onsubmit="handleAuthSubmit(event)" style="display:flex; flex-direction:column; gap:8px;">
-        <input id="authName" class="auth-input hidden" type="text" placeholder="Full Name (e.g. Global Hub Connect)" />
+        <input id="authName" class="auth-input hidden" type="text" placeholder="Full Name (e.g. Juan Dela Cruz)" />
         <input id="authEmail" class="auth-input" type="email" placeholder="Email or Username" required />
         <input id="authPass" class="auth-input" type="password" placeholder="Password" required />
         <button id="authSubmitBtn" class="btn-primary" type="submit" style="margin-top:4px;">Log In</button>
@@ -422,7 +422,7 @@
       <button class="btn-live-soft" type="button" onclick="demoQuickLogin()">
         &#9889; Quick Demo Login (Juan Dela Cruz)
       </button>
-      <p class="muted" style="font-size:11px; text-align:center;">Demo: <strong>@globalconnect</strong> / <strong>151953</strong></p>
+      <p class="muted" style="font-size:11px; text-align:center;">Demo: <strong>demo@globalconnect.com</strong> / <strong>123456</strong></p>
       <p id="authError" class="pill-danger hidden" style="justify-content:center; padding:6px;"></p>
     </div>
   </div>
@@ -443,7 +443,7 @@
         <button class="nav-tab" data-tab="marketplace" onclick="switchTab('marketplace')" type="button"><span>&#128722;</span><span class="tab-lbl" data-i18n="navMarket">Market</span></button>
         <button class="nav-tab" data-tab="profile" onclick="switchTab('profile')" type="button"><span>&#128100;</span><span class="tab-lbl" data-i18n="navProfile">Profile</span></button>
         <button class="nav-tab" data-tab="friends" onclick="switchTab('friends')" type="button"><span>&#128101;</span><span class="tab-lbl" data-i18n="navFriends">Friends</span><span id="friendReqBadge" class="badge">2</span></button>
-        <button class="nav-tab" data-tab="testi" onclick="switchTab('testi')" type="button"><span>&#128140;</span><span class="tab-lbl" data-i18n="navTesti">Testi</span></button>
+        <button class="nav-tab" data-tab="albums" onclick="switchTab('albums')" type="button"><span>&#128248;</span><span class="tab-lbl" data-i18n="navAlbums">Albums</span></button>
       </nav>
 
       <div class="nav-controls">
@@ -470,7 +470,7 @@
             <div class="stats-3">
               <div><div id="statPosts" class="stat-num">0</div><div class="stat-lbl" data-i18n="statPosts">Posts</div></div>
               <div><div id="statFriends" class="stat-num">0</div><div class="stat-lbl" data-i18n="statFriends">Friends</div></div>
-              <div><div id="statTestis" class="stat-num">0</div><div class="stat-lbl" data-i18n="statTestis">Testis</div></div>
+              <div><div id="statAlbums" class="stat-num">0</div><div class="stat-lbl" data-i18n="statAlbums">Albums</div></div>
             </div>
           </div>
         </div>
@@ -481,7 +481,7 @@
           <button class="quick-link" onclick="switchTab('marketplace')" type="button"><span>&#128722;</span><span data-i18n="marketTitle">Global Marketplace</span></button>
           <button class="quick-link" onclick="switchTab('profile')" type="button"><span>&#128100;</span><span data-i18n="linkProfile">My Profile &amp; Photo</span></button>
           <button class="quick-link" onclick="switchTab('friends')" type="button"><span>&#128101;</span><span data-i18n="linkFriends">Friends &amp; Requests</span></button>
-          <button class="quick-link" onclick="switchTab('testi')" type="button"><span>&#128140;</span><span data-i18n="linkTesti">Testi / Testimonials</span></button>
+          <button class="quick-link" onclick="switchTab('albums')" type="button"><span>&#128248;</span><span data-i18n="linkAlbums">Photo Albums</span></button>
           <button class="quick-link" onclick="resetDemoData()" type="button" style="color:var(--danger);"><span>&#128260;</span><span data-i18n="linkReset">Reset Demo Data</span></button>
         </div>
       </aside>
@@ -672,10 +672,10 @@
         </div>
         <div style="display:flex; flex-direction:column; gap:14px;">
           <div class="card card-retro side-section">
-            <h2 style="font-size:15px; font-weight:800; margin-bottom:4px;">&#128140; <span data-i18n="profileTestiTitle">Wall Testimonials (Testi)</span></h2>
-            <p class="muted" style="font-size:12px; margin-bottom:10px;" data-i18n="profileTestiSub">Messages from your friends on your Global Connect wall.</p>
-            <div id="profileTestiPreview" style="display:flex; flex-direction:column; gap:8px;"></div>
-            <button class="btn-subtle" style="margin-top:10px;" onclick="switchTab('testi')" type="button" data-i18n="goWriteTesti">Write a Testimonial &#8594;</button>
+            <h2 style="font-size:15px; font-weight:800; margin-bottom:4px;">&#128248; <span data-i18n="profileAlbumsTitle">My Photo Albums</span></h2>
+            <p class="muted" style="font-size:12px; margin-bottom:10px;" data-i18n="profileAlbumsSub">Your saved memories and photo collections.</p>
+            <div id="profileAlbumsPreview" class="top6-grid"></div>
+            <button class="btn-subtle" style="margin-top:10px;" onclick="switchTab('albums')" type="button" data-i18n="goViewAlbums">Open Photo Albums &#8594;</button>
           </div>
         </div>
       </div>
@@ -693,16 +693,25 @@
       </div>
     </section>
 
-    <!-- TESTI -->
-    <section id="view-testi" class="hidden" style="max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:14px;">
+    <!-- PHOTO ALBUMS -->
+    <section id="view-albums" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
       <div class="card card-retro side-section">
-        <h2 style="font-size:18px; font-weight:800; margin-bottom:4px;">&#128140; <span data-i18n="testiTitle">Testimonials (Testi)</span></h2>
-        <p class="muted" style="font-size:13px; margin-bottom:12px;" data-i18n="testiSub">Leave a testimonial on the Global Connect profile wall!</p>
-        <input id="testiAuthor" type="text" placeholder="Your name (optional)" style="width:100%; border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:10px; padding:8px 10px; font-size:13px; margin-bottom:8px;" />
-        <textarea id="testiText" rows="3" placeholder="Write your testimonial here..." style="width:100%; border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:10px; padding:8px 10px; font-size:13px; resize:vertical;"></textarea>
-        <div style="display:flex; justify-content:flex-end; margin-top:8px;"><button class="btn-primary" onclick="addTestimonial()" type="button" data-i18n="btnPostTesti">Post Testi</button></div>
+        <h2 style="font-size:18px; font-weight:800; margin-bottom:4px;">&#128248; <span data-i18n="albumsTitle">Photo Albums</span></h2>
+        <p class="muted" style="font-size:12px; margin-bottom:12px;" data-i18n="albumsSub">Create albums and upload multiple photos directly to your collection.</p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <input id="albumTitleInput" type="text" placeholder="Album title (e.g. Weekend Trip)" style="border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:10px; padding:8px 10px; font-size:13px;" />
+          <input id="albumDescInput" type="text" placeholder="Short description (optional)" style="border:1px solid var(--border-color); background:var(--bg-subtle); border-radius:10px; padding:8px 10px; font-size:13px;" />
+        </div>
+        <input id="albumPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handleAlbumPhotosSelected(this.files)" />
+        <input id="albumAppendPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handleAppendAlbumPhotos(this.files)" />
+        <div id="albumPendingPreview" class="preview-grid hidden" style="margin-bottom:8px;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn-subtle" onclick="document.getElementById('albumPhotoInput').click()">&#128444;&#65039; <span data-i18n="addPhotos">Add Photos</span></button>
+          <button type="button" class="btn-primary" onclick="createAlbum()" data-i18n="btnCreateAlbum">Create Album</button>
+        </div>
       </div>
-      <div id="testiList" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+      <div id="albumsGrid" class="cards-grid" style="grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));"></div>
     </section>
   </main>
 
@@ -768,12 +777,12 @@
 
     const I18N = {
       tl: {
-        navFeed: 'Feed', navGroups: 'Groups', navMarket: 'Market', navProfile: 'Profile', navFriends: 'Friends', navTesti: 'Testi',
+        navFeed: 'Feed', navGroups: 'Groups', navMarket: 'Market', navProfile: 'Profile', navFriends: 'Friends', navAlbums: 'Albums',
         marketTitle: 'Global Marketplace', marketSub: 'Magbenta at bumili sa barkada. Direct chat sa seller anumang oras.',
         btnPostListing: 'I-post ang Paninda', btnMarkSold: 'Mark Sold', btnMarkAvail: 'Mark Available', btnChatSeller: 'Chat Seller',
-        statPosts: 'Posts', statFriends: 'Friends', statTestis: 'Testis',
+        statPosts: 'Posts', statFriends: 'Friends', statAlbums: 'Albums',
         quickLinks: 'Quick Links', linkGroups: 'Global Group Chat', linkProfile: 'My Profile at Photo',
-        linkFriends: 'Mga Kaibigan', linkTesti: 'Testi / Testimonials', linkReset: 'Reset Demo Data',
+        linkFriends: 'Mga Kaibigan', linkAlbums: 'Photo Albums', linkReset: 'Reset Demo Data',
         composerPlaceholder: 'Anong nasa isip mo ngayon? Mag-share ng kwento o larawan...',
         dropHint: 'Tip: Puwede kang mag-drag & drop ng maraming larawan dito (max 10).',
         addPhotos: 'Mag-upload ng Larawan', clearAllPhotos: 'Alisin lahat', btnPost: 'Post', addMore: 'Dagdag',
@@ -781,11 +790,11 @@
         memberMeta: 'Quezon City, PH • Global Connect Member',
         uploadCover: 'Upload Cover', removeCover: 'Alisin Cover', editPhoto: 'Palitan ang Photo', editProfile: 'Edit Name at Bio',
         aboutMe: 'About Me', displayNameLabel: 'Display Name', bioLabel: 'Bio', btnCancel: 'Cancel', btnSave: 'Save', savePhoto: 'Save Photo',
-        topFriends: 'Top Friends (6)', profileTestiTitle: 'Wall Testimonials (Testi)',
-        profileTestiSub: 'Mga mensahe mula sa barkada sa iyong Global Connect wall.', goWriteTesti: 'Magsulat ng Testi →',
+        topFriends: 'Top Friends (6)',
+        albumsTitle: 'Photo Albums', albumsSub: 'Gumawa ng album at mag-upload ng maraming larawan.',
+        btnCreateAlbum: 'Gumawa ng Album', profileAlbumsTitle: 'Aking Photo Albums',
+        profileAlbumsSub: 'Mga paboritong larawan at memories mo.', goViewAlbums: 'Buksan ang Albums →',
         friendRequestsTitle: 'Friend Requests', allFriendsTitle: 'Lahat ng Kaibigan', noRequests: 'Walang pending friend requests sa ngayon!',
-        testiTitle: 'Testimonials (Testi)', testiSub: 'Mag-iwan ng testimonial sa Global Connect profile wall!',
-        testiAuthorPh: 'Pangalan mo (optional)', testiTextPh: 'Isulat ang iyong testimonial dito...', btnPostTesti: 'I-post ang Testi',
         avatarModalTitle: 'Upload Profile Photo', avatarDropHint: 'I-click o i-drag & drop ang larawan (400×400 square crop)',
         zoomLabel: 'Zoom', offsetXLabel: 'X Position', offsetYLabel: 'Y Position', resetDefault: 'Reset to Default',
         miniChatBtn: 'Chat', activeNow: 'Active now', chatPlaceholder: 'Mag-type ng message...', btnSend: 'Send',
@@ -815,16 +824,16 @@
         quotaToast: 'Puno na ang storage; naka-save sa session na ito.',
         postSuccess: 'Na-post na sa feed!', emptyPostToast: 'Mag-type muna ng status o mag-upload ng larawan!',
         avatarSaved: 'Na-update na ang profile photo!', coverSaved: 'Na-update na ang cover photo!',
-        profileSaved: 'Na-update na ang name at bio!', postDeleted: 'Na-delete na ang post.', testiPosted: 'Na-post na ang iyong Testi!',
+        profileSaved: 'Na-update na ang name at bio!', postDeleted: 'Na-delete na ang post.',
         moods: ['😊 Feeling Masaya', '🤤 Feeling Gutom', '🎮 Naglalaro', '☕ Nagkakape', '🎶 Soundtrip', '📸 Photo Dump']
       },
       en: {
-        navFeed: 'Feed', navGroups: 'Groups', navMarket: 'Market', navProfile: 'Profile', navFriends: 'Friends', navTesti: 'Testi',
+        navFeed: 'Feed', navGroups: 'Groups', navMarket: 'Market', navProfile: 'Profile', navFriends: 'Friends', navAlbums: 'Albums',
         marketTitle: 'Global Marketplace', marketSub: 'Buy & sell locally with friends. Direct chat with sellers anytime.',
         btnPostListing: 'Post Listing', btnMarkSold: 'Mark Sold', btnMarkAvail: 'Mark Available', btnChatSeller: 'Chat Seller',
-        statPosts: 'Posts', statFriends: 'Friends', statTestis: 'Testis',
+        statPosts: 'Posts', statFriends: 'Friends', statAlbums: 'Albums',
         quickLinks: 'Quick Links', linkGroups: 'Global Group Chat', linkProfile: 'My Profile & Photo',
-        linkFriends: 'Friends & Requests', linkTesti: 'Testi / Testimonials', linkReset: 'Reset Demo Data',
+        linkFriends: 'Friends & Requests', linkAlbums: 'Photo Albums', linkReset: 'Reset Demo Data',
         composerPlaceholder: "What's on your mind? Share a story or photos...",
         dropHint: 'Tip: Drag & drop multiple photos here (max 10).',
         addPhotos: 'Add Photos', clearAllPhotos: 'Clear all', btnPost: 'Post', addMore: 'Add',
@@ -832,11 +841,11 @@
         memberMeta: 'Quezon City, PH • Global Connect Member',
         uploadCover: 'Upload Cover', removeCover: 'Remove Cover', editPhoto: 'Edit Photo', editProfile: 'Edit Name & Bio',
         aboutMe: 'About Me', displayNameLabel: 'Display Name', bioLabel: 'Bio', btnCancel: 'Cancel', btnSave: 'Save', savePhoto: 'Save Photo',
-        topFriends: 'Top Friends (6)', profileTestiTitle: 'Wall Testimonials (Testi)',
-        profileTestiSub: 'Messages from your friends on your Global Connect wall.', goWriteTesti: 'Write a Testimonial →',
+        topFriends: 'Top Friends (6)',
+        albumsTitle: 'Photo Albums', albumsSub: 'Create albums and upload multiple photos directly to your collection.',
+        btnCreateAlbum: 'Create Album', profileAlbumsTitle: 'My Photo Albums',
+        profileAlbumsSub: 'Your saved memories and photo collections.', goViewAlbums: 'Open Photo Albums →',
         friendRequestsTitle: 'Friend Requests', allFriendsTitle: 'All Friends', noRequests: 'No pending friend requests right now!',
-        testiTitle: 'Testimonials (Testi)', testiSub: 'Leave a testimonial on the Global Connect profile wall!',
-        testiAuthorPh: 'Your name (optional)', testiTextPh: 'Write your testimonial here...', btnPostTesti: 'Post Testi',
         avatarModalTitle: 'Upload Profile Photo', avatarDropHint: 'Click or drag & drop an image (400×400 square crop)',
         zoomLabel: 'Zoom', offsetXLabel: 'X Position', offsetYLabel: 'Y Position', resetDefault: 'Reset to Default',
         miniChatBtn: 'Chat', activeNow: 'Active now', chatPlaceholder: 'Type a message...', btnSend: 'Send',
@@ -866,7 +875,7 @@
         quotaToast: 'Browser storage full; changes are kept for this session.',
         postSuccess: 'Posted to your feed!', emptyPostToast: 'Write a status or add at least one photo first!',
         avatarSaved: 'Profile photo updated!', coverSaved: 'Cover photo updated!',
-        profileSaved: 'Display name and bio updated!', postDeleted: 'Post deleted.', testiPosted: 'Your testimonial has been posted!',
+        profileSaved: 'Display name and bio updated!', postDeleted: 'Post deleted.',
         moods: ['😊 Feeling Happy', '🤤 Feeling Hungry', '🎮 Gaming', '☕ Coffee Time', '🎶 Soundtrip', '📸 Photo Dump']
       }
     };
@@ -923,7 +932,7 @@
       isLoggedIn: false,
       accounts: [{ name: 'Juan Dela Cruz', email: 'demo@globalconnect.com', pass: '123456' }],
       userName: 'Juan Dela Cruz', userAvatarDataUrl: '', coverPhotoDataUrl: '',
-      bio: '"Connecting People, Connecting the World.!"',
+      bio: '"Connecting People, Connecting the World"',
       friends: [
         { id: 'f1', name: 'Maria Santos', color: '#0d9488', online: true, mutual: 12, statusTl: 'Nagkakape sa QC', statusEn: 'Having coffee in QC' },
         { id: 'f2', name: 'Kuya Mark', color: '#0284c7', online: true, mutual: 8, statusTl: 'Ranked game muna', statusEn: 'Playing ranked' },
@@ -957,7 +966,16 @@
           likes: 38, liked: true, comments: []
         }
       ],
-      testimonials: [{ id: 't1', author: 'Bea Reyes', authorIsCurrentUser: false, color: '#7c3aed', date: 'Yesterday', textTl: 'Uy Juan! Salamat palagi sa good vibes. Best tropa ka forever!', textEn: 'Hey Juan! Thanks for always bringing good vibes. Best friend forever!' }],
+      albums: [
+        {
+          id: 'alb1', title: 'Weekend Coffee & Kwentuhan', desc: 'Good vibes in QC',
+          date: 'Dec 2026',
+          photos: [
+            makeSvgCard('#0f766e', '#0284c7', 'Morning Kape', 'Cafe Session'),
+            makeSvgCard('#ea580c', '#f59e0b', 'Merienda Time', 'Fresh Pandecoco')
+          ]
+        }
+      ],
       marketItems: JSON.parse(JSON.stringify(DEFAULT_MARKET_ITEMS)),
       chats: {},
       groups: [{
@@ -974,7 +992,8 @@
       activeGroupId: 'global', liveSimEnabled: true
     };
 
-    let state = loadState(), pendingPhotos = [], pendingMarketPhotos = [], activeChatFriendId = 'f1', miniChatMode = 'dm';
+    let state = loadState(), pendingPhotos = [], pendingMarketPhotos = [], pendingAlbumPhotos = [], appendTargetAlbumId = null;
+    let activeChatFriendId = 'f1', miniChatMode = 'dm';
     let lightboxPhotos = [], lightboxIndex = 0, cropImageObj = null, groupModalMode = 'create', authMode = 'login';
     let toastTimer = null, typingTimer = null, speakingClearTimer = null, broadcastCh = null;
 
@@ -986,8 +1005,9 @@
           const merged = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed);
           if (!Array.isArray(merged.groups) || !merged.groups.length) merged.groups = JSON.parse(JSON.stringify(DEFAULT_STATE.groups));
           if (!Array.isArray(merged.marketItems)) merged.marketItems = JSON.parse(JSON.stringify(DEFAULT_MARKET_ITEMS));
+          if (!Array.isArray(merged.albums)) merged.albums = JSON.parse(JSON.stringify(DEFAULT_STATE.albums));
           if (!Array.isArray(merged.accounts) || !merged.accounts.length) merged.accounts = JSON.parse(JSON.stringify(DEFAULT_STATE.accounts));
-          if (typeof merged.isLoggedIn !== 'boolean') merged.isLoggedIn = false;
+          merged.isLoggedIn = false; // always show Login Wall first on page load
           merged.groups = merged.groups.map(function (g) {
             if (g.id === 'global' || /barkada\s*qc/i.test(g.name || '')) { g.id = 'global'; g.name = 'Global Group Chat'; g.pinned = true; }
             if (!g.voice) g.voice = { joinedMe: true, selfMuted: false, lockUnmute: false, hostMutedIds: [], speakingId: null };
@@ -1020,6 +1040,17 @@
       el.textContent = msg;
       el.classList.remove('hidden');
     }
+    function finishLogin(name, message) {
+      state.userName = name;
+      state.isLoggedIn = true;
+      document.getElementById('authPass').value = '';
+      document.getElementById('authError').classList.add('hidden');
+      saveState(true);
+      updateAuthGateUI();
+      switchTab('feed');
+      renderAll();
+      showToast(message);
+    }
     function handleAuthSubmit(e) {
       e.preventDefault();
       const email = document.getElementById('authEmail').value.trim().toLowerCase();
@@ -1031,31 +1062,32 @@
           return;
         }
         state.accounts.push({ name: name, email: email, pass: pass });
-        state.userName = name;
-        state.isLoggedIn = true;
-        saveState(true); updateAuthGateUI(); renderAll();
-        showToast('Account created! Welcome, ' + name);
+        finishLogin(name, 'Account created! Welcome to the wall, ' + name);
       } else {
         const found = state.accounts.find(function (a) { return a.email === email && a.pass === pass; });
         if (!found) {
           showAuthError('Invalid email or password. Try demo@globalconnect.com / 123456.');
           return;
         }
-        state.userName = found.name;
-        state.isLoggedIn = true;
-        saveState(true); updateAuthGateUI(); renderAll();
-        showToast('Welcome back, ' + found.name + '!');
+        finishLogin(found.name, 'Welcome back, ' + found.name + '!');
       }
     }
     function demoQuickLogin() {
-      state.userName = 'Juan Dela Cruz';
-      state.isLoggedIn = true;
-      saveState(true); updateAuthGateUI(); renderAll();
-      showToast('Logged in as Juan Dela Cruz');
+      finishLogin('Juan Dela Cruz', 'Logged in as Juan Dela Cruz');
     }
     function logoutUser() {
       state.isLoggedIn = false;
-      saveState(true); updateAuthGateUI();
+      closeAvatarModal();
+      closeGroupModal();
+      closeLightbox();
+      toggleChatOpen(false);
+      document.getElementById('authPass').value = '';
+      document.getElementById('authError').classList.add('hidden');
+      setAuthMode('login');
+      saveState(true);
+      updateAuthGateUI();
+      window.scrollTo(0, 0);
+      showToast('Logged out successfully.');
     }
     function updateAuthGateUI() {
       document.getElementById('authGate').classList.toggle('hidden', state.isLoggedIn);
@@ -1067,7 +1099,9 @@
           broadcastCh = new BroadcastChannel(CHANNEL_NAME);
           broadcastCh.onmessage = function (ev) {
             if (ev && ev.data && ev.data.type === 'SYNC_STATE' && ev.data.state) {
+              const keepLogin = state.isLoggedIn;
               state = Object.assign({}, state, ev.data.state);
+              state.isLoggedIn = keepLogin;
               applyVisualPrefs(); updateAuthGateUI(); renderAll();
             }
           };
@@ -1075,7 +1109,12 @@
       } catch (e) {}
       window.addEventListener('storage', function (ev) {
         if (ev.key === STORAGE_KEY && ev.newValue) {
-          try { state = Object.assign({}, state, JSON.parse(ev.newValue)); applyVisualPrefs(); updateAuthGateUI(); renderAll(); } catch (e) {}
+          try {
+            const keepLogin = state.isLoggedIn;
+            state = Object.assign({}, state, JSON.parse(ev.newValue));
+            state.isLoggedIn = keepLogin;
+            applyVisualPrefs(); updateAuthGateUI(); renderAll();
+          } catch (e) {}
         }
       });
     }
@@ -1084,7 +1123,7 @@
       try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
       state = JSON.parse(JSON.stringify(DEFAULT_STATE));
       state.isLoggedIn = true;
-      pendingPhotos = []; pendingMarketPhotos = [];
+      pendingPhotos = []; pendingMarketPhotos = []; pendingAlbumPhotos = [];
       saveState(true); applyVisualPrefs(); updateAuthGateUI(); renderAll(); showToast('Demo data reset!');
     }
 
@@ -1095,7 +1134,7 @@
     }
 
     function switchTab(tab) {
-      ['feed', 'groups', 'marketplace', 'profile', 'friends', 'testi'].forEach(function (id) { document.getElementById('view-' + id).classList.toggle('hidden', id !== tab); });
+      ['feed', 'groups', 'marketplace', 'profile', 'friends', 'albums'].forEach(function (id) { document.getElementById('view-' + id).classList.toggle('hidden', id !== tab); });
       document.querySelectorAll('.nav-tab').forEach(function (btn) { btn.classList.toggle('active', btn.getAttribute('data-tab') === tab); });
       if (tab === 'groups') { const g = getActiveGroup(); if (g) { g.unread = 0; saveState(false); renderGroups(); } }
       window.scrollTo(0, 0);
@@ -1119,8 +1158,6 @@
       document.getElementById('langBtnLabel').textContent = state.lang === 'en' ? 'TL' : 'EN';
       document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
       document.getElementById('postText').placeholder = t('composerPlaceholder');
-      document.getElementById('testiAuthor').placeholder = t('testiAuthorPh');
-      document.getElementById('testiText').placeholder = t('testiTextPh');
       document.getElementById('chatInput').placeholder = t('chatPlaceholder');
       document.getElementById('groupMessageInput').placeholder = t('groupChatPlaceholder');
       const moodSel = document.getElementById('postMood'), prevIdx = moodSel.selectedIndex >= 0 ? moodSel.selectedIndex : 0;
@@ -1212,7 +1249,6 @@
       if (newName) {
         state.userName = newName;
         state.posts.forEach(function (p) { if (p.authorIsCurrentUser) p.author = newName; (p.comments || []).forEach(function (c) { if (c.authorIsCurrentUser) c.author = newName; }); });
-        state.testimonials.forEach(function (tm) { if (tm.authorIsCurrentUser) tm.author = newName; });
         state.marketItems.forEach(function (it) { if (it.isMe) it.sellerName = newName; });
       }
       if (newBio) state.bio = newBio;
@@ -1271,11 +1307,6 @@
       const p = state.posts.find(function (x) { return x.id === postId; }); if (!p) return;
       p.comments.push({ author: state.userName, authorIsCurrentUser: true, color: '#0f766e', text: text }); input.value = ''; saveState(true); renderFeed();
     }
-    function addTestimonial() {
-      const a = document.getElementById('testiAuthor'), tx = document.getElementById('testiText'), customAuthor = a.value.trim(), text = tx.value.trim(); if (!text) return;
-      state.testimonials.unshift({ id: 't_' + Date.now(), author: customAuthor || state.userName, authorIsCurrentUser: !customAuthor, color: '#ea580c', date: state.lang === 'en' ? 'Just now' : 'Ngayon lang', textTl: text, textEn: text });
-      a.value = ''; tx.value = ''; saveState(true); renderAll(); showToast(t('testiPosted'));
-    }
     function confirmRequest(id) {
       const idx = state.friendRequests.findIndex(function (r) { return r.id === id; }); if (idx === -1) return;
       const req = state.friendRequests.splice(idx, 1)[0];
@@ -1283,6 +1314,135 @@
       saveState(true); renderAll();
     }
     function deleteRequest(id) { state.friendRequests = state.friendRequests.filter(function (r) { return r.id !== id; }); saveState(true); renderAll(); }
+
+    /* PHOTO ALBUMS */
+    function handleAlbumPhotosSelected(fileList) {
+      if (!fileList || !fileList.length) return;
+      Array.prototype.slice.call(fileList).forEach(function (f) {
+        if (pendingAlbumPhotos.length >= 12) { showToast('Max 12 photos at a time.'); return; }
+        if (!f.type || f.type.indexOf('image/') !== 0) { showToast(t('invalidFileToast')); return; }
+        compressImageFile(f, 900, 0.78, function (dataUrl) {
+          if (dataUrl && pendingAlbumPhotos.length < 12) {
+            pendingAlbumPhotos.push(dataUrl);
+            renderAlbumPendingPreviews();
+          }
+        });
+      });
+    }
+    function removePendingAlbumPhoto(idx) {
+      pendingAlbumPhotos.splice(idx, 1);
+      renderAlbumPendingPreviews();
+    }
+    function renderAlbumPendingPreviews() {
+      const grid = document.getElementById('albumPendingPreview');
+      if (!grid) return;
+      if (!pendingAlbumPhotos.length) { grid.classList.add('hidden'); grid.innerHTML = ''; return; }
+      grid.classList.remove('hidden');
+      grid.innerHTML = pendingAlbumPhotos.map(function (src, i) {
+        return '<div class="preview-item"><img src="' + src + '" alt="Album photo ' + (i + 1) + '" />' +
+          '<button type="button" class="preview-remove" onclick="removePendingAlbumPhoto(' + i + ')">&times;</button></div>';
+      }).join('');
+    }
+    function createAlbum() {
+      const title = document.getElementById('albumTitleInput').value.trim();
+      const desc = document.getElementById('albumDescInput').value.trim();
+      if (!title) { showToast('Enter an album title first.'); return; }
+      if (!pendingAlbumPhotos.length) { showToast('Add at least one photo to your album.'); return; }
+      if (!Array.isArray(state.albums)) state.albums = [];
+      state.albums.unshift({
+        id: 'alb_' + Date.now(),
+        title: title,
+        desc: desc,
+        date: new Date().toLocaleDateString(),
+        photos: pendingAlbumPhotos.slice()
+      });
+      pendingAlbumPhotos = [];
+      document.getElementById('albumTitleInput').value = '';
+      document.getElementById('albumDescInput').value = '';
+      renderAlbumPendingPreviews();
+      saveState(true);
+      renderAll();
+      showToast('Album created!');
+    }
+    function triggerAddPhotosToAlbum(albumId) {
+      appendTargetAlbumId = albumId;
+      const input = document.getElementById('albumAppendPhotoInput');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+    function handleAppendAlbumPhotos(fileList) {
+      if (!appendTargetAlbumId || !fileList || !fileList.length) return;
+      const album = (state.albums || []).find(function (a) { return a.id === appendTargetAlbumId; });
+      if (!album) { appendTargetAlbumId = null; return; }
+      if (!Array.isArray(album.photos)) album.photos = [];
+      const files = Array.prototype.slice.call(fileList);
+      let remaining = files.length;
+      let added = 0;
+      files.forEach(function (f) {
+        if (!f.type || f.type.indexOf('image/') !== 0) {
+          remaining--;
+          showToast(t('invalidFileToast'));
+          return;
+        }
+        compressImageFile(f, 900, 0.78, function (dataUrl) {
+          if (dataUrl) { album.photos.push(dataUrl); added++; }
+          remaining--;
+          if (remaining === 0 && added > 0) {
+            appendTargetAlbumId = null;
+            saveState(true);
+            renderAll();
+            showToast(added + ' photo' + (added > 1 ? 's' : '') + ' added to "' + album.title + '"!');
+          }
+        });
+      });
+    }
+    function openAlbumLightbox(albumId, index) {
+      const alb = (state.albums || []).find(function (a) { return a.id === albumId; });
+      if (!alb || !alb.photos || !alb.photos.length) return;
+      lightboxPhotos = alb.photos;
+      lightboxIndex = index || 0;
+      updateLightboxView();
+      document.getElementById('lightbox').classList.remove('hidden');
+    }
+    function deleteAlbum(albumId) {
+      state.albums = (state.albums || []).filter(function (a) { return a.id !== albumId; });
+      saveState(true);
+      renderAll();
+      showToast('Album deleted.');
+    }
+    function renderAlbums() {
+      const grid = document.getElementById('albumsGrid');
+      if (!grid) return;
+      const albums = state.albums || [];
+      if (!albums.length) {
+        grid.innerHTML = '<p class="muted" style="font-size:13px;">No photo albums yet. Create one above!</p>';
+        return;
+      }
+      grid.innerHTML = albums.map(function (a) {
+        const photos = a.photos || [];
+        const cls = photos.length === 1 ? 'c1' : (photos.length === 2 ? 'c2' : 'c3');
+        const thumbs = photos.slice(0, 4).map(function (src, i) {
+          return '<img src="' + src + '" alt="' + escapeHTML(a.title) + '" onclick="openAlbumLightbox(\'' + a.id + '\',' + i + ')" />';
+        }).join('');
+        return '<article class="card market-card">' +
+          '<div class="market-photos ' + cls + '">' + thumbs + '</div>' +
+          '<div class="market-body">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+              '<h3 style="font-size:15px;font-weight:800;">' + escapeHTML(a.title) + '</h3>' +
+              '<span class="soft-pill">' + photos.length + ' photos</span>' +
+            '</div>' +
+            (a.desc ? '<p class="muted" style="font-size:12px;">' + escapeHTML(a.desc) + '</p>' : '') +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px;border-top:1px solid var(--border-color);">' +
+              '<span class="muted" style="font-size:11px;">' + escapeHTML(a.date || '') + '</span>' +
+              '<div style="display:flex;align-items:center;gap:6px;">' +
+                '<button type="button" class="btn-subtle" style="padding:5px 9px;font-size:11px;" onclick="triggerAddPhotosToAlbum(\'' + a.id + '\')">+ Add Photos</button>' +
+                '<button type="button" class="btn-danger-ghost" onclick="deleteAlbum(\'' + a.id + '\')">' + escapeHTML(t('btnDelete')) + '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div></article>';
+      }).join('');
+    }
 
     /* MARKETPLACE LOGIC */
     function handleMarketPhotosSelected(fileList) {
@@ -1577,24 +1737,30 @@
       const av = renderUserAvatarContent();
       document.getElementById('navUserName').textContent = state.userName; document.getElementById('navUserAvatar').innerHTML = av;
       document.getElementById('miniUserName').textContent = state.userName; document.getElementById('miniAvatar').innerHTML = av; document.getElementById('composerAvatar').innerHTML = av;
-      document.getElementById('miniBio').textContent = state.bio; document.getElementById('statPosts').textContent = state.posts.length; document.getElementById('statFriends').textContent = state.friends.length; document.getElementById('statTestis').textContent = state.testimonials.length;
+      document.getElementById('miniBio').textContent = state.bio; document.getElementById('statPosts').textContent = state.posts.length; document.getElementById('statFriends').textContent = state.friends.length;
+      document.getElementById('statAlbums').textContent = (state.albums || []).length;
       document.getElementById('profileViewersList').innerHTML = state.viewers.map(function (v) { return '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;"><div style="display:flex;align-items:center;gap:8px;"><span class="avatar avatar-sm" style="background:' + v.color + ';">' + escapeHTML(getInitials(v.name)) + '</span><strong>' + escapeHTML(v.name) + '</strong></div><span class="muted" style="font-size:11px;">' + escapeHTML(v.time) + '</span></div>'; }).join('');
       document.getElementById('onlineFriendsList').innerHTML = state.friends.filter(function (f) { return f.online; }).map(function (f) { return '<button class="friend-row" onclick="openChatWith(\'' + f.id + '\')" type="button"><div style="position:relative;"><span class="avatar avatar-sm" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span><span class="online-dot"></span></div><div><div style="font-size:12px;font-weight:700;">' + escapeHTML(f.name) + '</div><div class="muted" style="font-size:10px;">' + escapeHTML(state.lang === 'en' ? f.statusEn : f.statusTl) + '</div></div></button>'; }).join('');
     }
     function renderProfile() {
       document.getElementById('profileDisplayName').textContent = state.userName; document.getElementById('profileAvatarInner').innerHTML = renderUserAvatarContent(); document.getElementById('profileBioText').textContent = state.bio;
       document.getElementById('topFriendsGrid').innerHTML = state.friends.slice(0, 6).map(function (f) { return '<button class="btn-subtle" style="flex-direction:column;padding:10px 6px;" onclick="openChatWith(\'' + f.id + '\')" type="button"><span class="avatar" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span><span style="font-size:11px;font-weight:700;">' + escapeHTML(f.name.split(' ')[0]) + '</span></button>'; }).join('');
-      document.getElementById('profileTestiPreview').innerHTML = state.testimonials.slice(0, 2).map(function (tm) { return '<div style="padding:10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);font-size:12px;"><strong>' + escapeHTML(tm.author) + ':</strong> <em>"' + escapeHTML(state.lang === 'en' ? tm.textEn : tm.textTl) + '"</em></div>'; }).join('');
-    }
-    function renderTestimonials() {
-      document.getElementById('testiList').innerHTML = state.testimonials.map(function (tm) { return '<div class="card side-section"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><span class="avatar avatar-sm" ' + (tm.authorIsCurrentUser ? '' : 'style="background:' + (tm.color || '#ea580c') + ';"') + '>' + (tm.authorIsCurrentUser ? renderUserAvatarContent() : escapeHTML(getInitials(tm.author))) + '</span><div><div style="font-size:13px;font-weight:700;">' + escapeHTML(tm.author) + '</div><div class="muted" style="font-size:11px;">' + escapeHTML(tm.date) + '</div></div></div><p style="font-size:13px;font-style:italic;">"' + escapeHTML(state.lang === 'en' ? tm.textEn : tm.textTl) + '"</p></div>'; }).join('');
+      const prevAlbums = document.getElementById('profileAlbumsPreview');
+      if (prevAlbums) {
+        prevAlbums.innerHTML = (state.albums || []).slice(0, 6).map(function (a) {
+          const cover = a.photos && a.photos[0] ? a.photos[0] : '';
+          return '<button class="btn-subtle" style="flex-direction:column;padding:4px;overflow:hidden;" onclick="switchTab(\'albums\')" type="button">' +
+            (cover ? '<img src="' + cover + '" alt="' + escapeHTML(a.title) + '" style="width:100%;height:68px;object-fit:cover;border-radius:6px;" />' : '<span>&#128248;</span>') +
+            '<span style="font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">' + escapeHTML(a.title) + '</span></button>';
+        }).join('') || '<p class="muted" style="font-size:12px;">No albums yet.</p>';
+      }
     }
     function renderFriends() {
       const n = state.friendRequests.length, b = document.getElementById('friendReqBadge'); b.textContent = n; b.classList.toggle('hidden', n === 0); document.getElementById('reqCountLabel').textContent = n;
       document.getElementById('friendRequestsGrid').innerHTML = n ? state.friendRequests.map(function (r) { return '<div style="padding:12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-color);display:flex;flex-direction:column;gap:10px;"><div style="display:flex;align-items:center;gap:10px;"><span class="avatar" style="background:' + r.color + ';">' + escapeHTML(getInitials(r.name)) + '</span><div><div style="font-size:13px;font-weight:700;">' + escapeHTML(r.name) + '</div><div class="muted" style="font-size:11px;">' + r.mutual + ' ' + escapeHTML(t('mutual')) + '</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"><button class="btn-primary" onclick="confirmRequest(\'' + r.id + '\')" type="button">' + escapeHTML(t('btnConfirm')) + '</button><button class="btn-subtle" onclick="deleteRequest(\'' + r.id + '\')" type="button">' + escapeHTML(t('btnDelete')) + '</button></div></div>'; }).join('') : '<p class="muted" style="font-size:13px;">' + escapeHTML(t('noRequests')) + '</p>';
       document.getElementById('allFriendsGrid').innerHTML = state.friends.map(function (f) { return '<div style="padding:12px;border-radius:12px;background:var(--bg-subtle);border:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;gap:8px;"><div style="display:flex;align-items:center;gap:10px;min-width:0;"><div style="position:relative;"><span class="avatar" style="background:' + f.color + ';">' + escapeHTML(getInitials(f.name)) + '</span>' + (f.online ? '<span class="online-dot"></span>' : '') + '</div><div><div style="font-size:13px;font-weight:700;">' + escapeHTML(f.name) + '</div><div class="muted" style="font-size:11px;">' + f.mutual + ' ' + escapeHTML(t('mutual')) + '</div></div></div><button class="btn-subtle" onclick="openChatWith(\'' + f.id + '\')" type="button">' + escapeHTML(t('btnChat')) + '</button></div>'; }).join('');
     }
-    function renderAll() { renderFeed(); renderSidebars(); renderProfile(); renderTestimonials(); renderFriends(); renderGroups(); renderMarketplace(); renderPendingPreviews(); renderMarketPhotoPreviews(); if (!document.getElementById('chatWindow').classList.contains('hidden')) renderMiniChat(); }
+    function renderAll() { renderFeed(); renderSidebars(); renderProfile(); renderFriends(); renderGroups(); renderMarketplace(); renderAlbums(); renderPendingPreviews(); renderMarketPhotoPreviews(); renderAlbumPendingPreviews(); if (!document.getElementById('chatWindow').classList.contains('hidden')) renderMiniChat(); }
     function bindDropZone(el, onFiles) {
       ['dragenter', 'dragover'].forEach(function (n) { el.addEventListener(n, function (e) { e.preventDefault(); e.stopPropagation(); el.classList.add('drag-over'); }); });
       ['dragleave', 'drop'].forEach(function (n) { el.addEventListener(n, function (e) { e.preventDefault(); e.stopPropagation(); el.classList.remove('drag-over'); }); });
