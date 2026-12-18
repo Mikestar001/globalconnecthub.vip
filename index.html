@@ -1239,10 +1239,51 @@
           iceServers: [
             { urls: 'stun:stun.l.google.com:19302' },
             { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' }
-          ]
+            { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:stun.relay.metered.ca:80' },
+            {
+              urls: 'turn:global.relay.metered.ca:80',
+              username: 'e8dd65b92f6dde431f6985e5',
+              credential: 'x534a91a4b6789'
+            },
+            {
+              urls: 'turn:global.relay.metered.ca:443',
+              username: 'e8dd65b92f6dde431f6985e5',
+              credential: 'x534a91a4b6789'
+            },
+            {
+              urls: 'turn:global.relay.metered.ca:443?transport=tcp',
+              username: 'e8dd65b92f6dde431f6985e5',
+              credential: 'x534a91a4b6789'
+            }
+          ],
+          iceCandidatePoolSize: 10
         });
         state.peerConn = pc;
+
+        pc.onconnectionstatechange = function () {
+          if (!state.callState || state.callState.callId !== callId) return;
+          if (pc.connectionState === 'connected') {
+            stopRingtone();
+            state.callState.status = 'Connected';
+            attachMediaStreams();
+            render();
+          } else if (pc.connectionState === 'failed') {
+            state.callState.status = 'Reconnecting...';
+            render();
+            try { if (pc.restartIce) pc.restartIce(); } catch (e) {}
+          }
+        };
+
+        pc.oniceconnectionstatechange = function () {
+          if (!state.callState || state.callState.callId !== callId) return;
+          if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+            stopRingtone();
+            state.callState.status = 'Connected';
+            attachMediaStreams();
+            render();
+          }
+        };
 
         pc.onicecandidate = function (ev) {
           if (ev.candidate) {
@@ -1263,15 +1304,16 @@
           attachMediaStreams();
         };
 
+        var mediaConstraints = {
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: isVideo ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } : false
+        };
+
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          return navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-            video: !!isVideo
-          })
+          return navigator.mediaDevices.getUserMedia(mediaConstraints)
             .then(function (stream) {
               state.localStream = stream;
-              var audioTracks = stream.getAudioTracks();
-              audioTracks.forEach(function (t) { t.enabled = true; });
+              stream.getAudioTracks().forEach(function (t) { t.enabled = true; });
               stream.getTracks().forEach(function (track) {
                 pc.addTrack(track, stream);
               });
@@ -1279,6 +1321,24 @@
               return pc;
             })
             .catch(function () {
+              // Fallback: if video camera fails on mobile/desktop, retry audio-only
+              if (isVideo) {
+                return navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+                  .then(function (audStream) {
+                    state.localStream = audStream;
+                    audStream.getTracks().forEach(function (track) {
+                      pc.addTrack(track, audStream);
+                    });
+                    attachMediaStreams();
+                    showToast('Camera unavailable — connected via Voice.', true);
+                    return pc;
+                  })
+                  .catch(function () {
+                    try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
+                    showToast('Mic blocked — listening mode only.', true);
+                    return pc;
+                  });
+              }
               try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
               showToast('Mic blocked — listening mode only.', true);
               return pc;
