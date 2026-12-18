@@ -1179,14 +1179,17 @@
             state.isLoggedIn = keepLogin;
             state.isAdmin = keepAdmin;
             applyVisualPrefs(); updateAuthGateUI(); renderAll();
-          } catch (e) {}
+         } catch (e) {}
+      }
+    });
+
     function t(key) { const pack = I18N[state.lang] || I18N.en; return pack[key] !== undefined ? pack[key] : (I18N.en[key] || key); }
     function showToast(msg) {
       const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden');
       clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2700);
     }
 
-    function switchTab(tab) 
+    function switchTab(tab) {
       if (tab === 'admin' && !state.isAdmin) tab = 'feed';
       ['feed', 'groups', 'marketplace', 'profile', 'friends', 'albums', 'admin'].forEach(function (id) {
         const el = document.getElementById('view-' + id);
