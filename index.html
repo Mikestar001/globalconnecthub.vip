@@ -712,7 +712,7 @@
       e.preventDefault();
       if (!sb) { setAuthStatus('Supabase SDK not loaded.', true); return; }
 
-      const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+      
       const cleanUser = document.getElementById('signupUsername').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
       const fullName = document.getElementById('signupFullName').value.trim();
       const password = document.getElementById('signupPassword').value;
