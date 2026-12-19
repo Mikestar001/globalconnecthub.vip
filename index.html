@@ -621,10 +621,14 @@
        4. SUPABASE AUTH (SIGN UP W/ EMAIL CONFIRMATION + LOGIN BY USERNAME)
        ========================================================================= */
     const SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSHlF7u2s1iZcw';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSHlF7u2s1iZcwY';
+    const ADMIN_UID = '56b115ac-17bc-45d8-87c5-2f5a7d9a7a34';
+    const ADMIN_EMAIL = 'mikestar2977@gmail.com';
+
     const sb = (window.supabase && typeof window.supabase.createClient === 'function')
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
+    window.sb = sb;
 
     let currentAuthUser = null;
     let isAdminUser = false;
@@ -655,10 +659,19 @@
       document.getElementById('authModal').classList.add('hidden');
     }
 
-    function checkAdminAccess(username, role) {
+    function checkAdminAccess(username, role, user) {
       const cleanUser = String(username || '').trim().toLowerCase();
       const cleanRole = String(role || '').trim().toLowerCase();
-      isAdminUser = (cleanUser === 'globalconnect_admin' || cleanRole === 'admin');
+      const uid = user && user.id ? String(user.id) : '';
+      const email = user && user.email ? String(user.email).trim().toLowerCase() : '';
+
+      isAdminUser = (
+        cleanUser === 'globalconnect_admin' ||
+        cleanRole === 'admin' ||
+        uid === ADMIN_UID ||
+        email === ADMIN_EMAIL
+      );
+
       const tabBtn = document.getElementById('adminNavTab');
       if (tabBtn) tabBtn.classList.toggle('hidden', !isAdminUser);
       const idLbl = document.getElementById('adminIdentityLabel');
@@ -679,11 +692,19 @@
       btn.disabled = true; btn.textContent = 'Logging in...';
 
       try {
-        const { data: email, error: rpcErr } = await sb.rpc('get_email_by_username', { p_username: username });
-        if (rpcErr || !email) {
+        let email = null;
+        if (username.toLowerCase() === 'globalconnect_admin') {
+          email = ADMIN_EMAIL;
+        } else {
+          const { data: rpcEmail, error: rpcErr } = await sb.rpc('get_email_by_username', { p_username: username });
+          if (!rpcErr && rpcEmail) email = rpcEmail;
+        }
+
+        if (!email) {
           setAuthStatus('Username not found. Please check your username or sign up first.', true);
           return;
         }
+
         const { data, error } = await sb.auth.signInWithPassword({ email: email, password: password });
         if (error) {
           setAuthStatus('Login failed: ' + error.message, true);
@@ -692,7 +713,7 @@
         currentAuthUser = data.user;
         await applyAuthUser(data.user, username);
         closeAuthModal();
-        showToast('Welcome back, ' + username + '!');
+        showToast('Welcome back, ' + (state.userHandle || username) + '!');
       } finally {
         btn.disabled = false; btn.textContent = 'Log In';
       }
@@ -730,7 +751,10 @@
         }
         if (data && data.user) {
           await sb.from('gc_users').upsert({
-            id: data.user.id, username: cleanUser, email: email, full_name: fullName
+            id: data.user.id,
+            name: fullName,
+            username: cleanUser,
+            role: 'member'
           });
         }
         setAuthStatus('Success! Check ' + email + ' to confirm your account before logging in.', false);
@@ -747,7 +771,7 @@
       state.userHandle = '';
       saveState();
       renderProfile();
-      checkAdminAccess('', '');
+      checkAdminAccess('', '', null);
       document.getElementById('authNavLabel').textContent = 'Sign In';
       showToast('Signed out.');
     }
@@ -756,28 +780,39 @@
       const meta = (user && user.user_metadata) || {};
       let uname = meta.username || fallbackUsername || '';
       let role = meta.role || '';
+      let displayName = meta.full_name || meta.username || fallbackUsername || 'Member';
 
       if (sb && user && user.id) {
-        const { data: row } = await sb
-          .from('gc_users')
-          .select('username, full_name, role')
-          .eq('id', user.id)
-          .maybeSingle();
-        if (row) {
-          if (row.username) uname = row.username;
-          if (row.role) role = row.role;
-          state.userName = row.full_name || row.username || state.userName;
-        } else {
-          state.userName = meta.full_name || meta.username || fallbackUsername || 'Member';
+        try {
+          const { data: row, error } = await sb
+            .from('gc_users')
+            .select('id, name, username, role')
+            .eq('id', user.id)
+            .maybeSingle();
+
+          if (!error && row) {
+            if (row.username) uname = row.username;
+            if (row.role) role = row.role;
+            displayName = row.name || row.username || displayName;
+          } else if (error) {
+            console.warn('gc_users fetch error:', error.message);
+          }
+        } catch (err) {
+          console.warn('gc_users exception:', err);
         }
-      } else {
-        state.userName = meta.full_name || meta.username || fallbackUsername || 'Member';
       }
 
+      if (user && (user.id === ADMIN_UID || String(user.email || '').toLowerCase() === ADMIN_EMAIL)) {
+        if (!uname) uname = 'globalconnect_admin';
+        if (!role) role = 'admin';
+        if (displayName === 'Member') displayName = 'Global Connect Admin';
+      }
+
+      state.userName = displayName;
       state.userHandle = uname;
       saveState();
       renderProfile();
-      checkAdminAccess(uname, role);
+      checkAdminAccess(uname, role, user);
       document.getElementById('authNavLabel').textContent = 'Sign Out';
     }
 
@@ -791,7 +826,7 @@
 
       const { data, error } = await sb
         .from('gc_users')
-        .select('id, username, full_name, email, role')
+        .select('id, name, username, role')
         .order('username', { ascending: true });
 
       if (error) {
@@ -811,8 +846,8 @@
       const rows = adminUsersCache.filter(function (u) {
         return !q ||
           String(u.username || '').toLowerCase().includes(q) ||
-          String(u.full_name || '').toLowerCase().includes(q) ||
-          String(u.email || '').toLowerCase().includes(q);
+          String(u.name || '').toLowerCase().includes(q) ||
+          String(u.role || '').toLowerCase().includes(q);
       });
 
       if (!rows.length) {
@@ -823,32 +858,9 @@
       box.innerHTML = rows.map(function (u) {
         return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);">' +
           '<div><div style="font-size:13px;font-weight:800;">' + esc(u.username || 'no-username') + ' <span class="pill">' + esc(u.role || 'member') + '</span></div>' +
-          '<div class="muted" style="font-size:11px;">' + esc(u.full_name || '') + ' • ' + esc(u.email || '') + '</div></div>' +
+          '<div class="muted" style="font-size:11px;">' + esc(u.name || '') + ' • ' + esc(u.id || '') + '</div></div>' +
           '</div>';
       }).join('');
-    }
-
-    function renderAdminPanel() {
-      document.getElementById('adminStatPosts').textContent = state.posts.length;
-      document.getElementById('adminStatMarket').textContent = state.listings.length;
-      document.getElementById('adminPostsList').innerHTML = state.posts.length
-        ? state.posts.map(function (p) {
-            return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);">' +
-              '<div style="min-width:0;"><div style="font-size:12px;font-weight:800;">' + esc(p.author) + ' <span class="muted">(' + esc(p.time) + ')</span></div>' +
-              '<div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(p.text) + '</div></div>' +
-              '<button class="btn-danger-soft" type="button" onclick="adminDeletePost(\'' + p.id + '\')">Delete</button>' +
-              '</div>';
-          }).join('')
-        : '<p class="muted" style="font-size:12px;">No posts to moderate.</p>';
-    }
-
-    function adminDeletePost(postId) {
-      if (!isAdminUser) return;
-      state.posts = state.posts.filter(function (p) { return p.id !== postId; });
-      saveState();
-      renderFeed();
-      renderAdminPanel();
-      showToast('Post removed by admin.');
     }
 
     if (sb) {
