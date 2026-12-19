@@ -783,94 +783,6 @@ main { padding: 18px 0 88px; }
   50% { box-shadow: 0 0 0 3px var(--accent), 0 0 0 9px rgba(49, 162, 76, 0.08); }
 }
 
-/* Notifications Bell & Dropdown Panel */
-.notif-wrap { position: relative; display: inline-flex; align-items: center; }
-.notif-btn {
-  position: relative;
-  width: 36px; height: 36px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
-  color: var(--nav-text);
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 16px;
-  transition: background-color 0.15s ease;
-}
-.notif-btn:hover { background: rgba(255, 255, 255, 0.28); }
-.notif-panel {
-  position: fixed;
-  top: 66px;
-  right: 16px;
-  width: 350px;
-  max-width: calc(100vw - 24px);
-  max-height: 75vh;
-  display: flex;
-  flex-direction: column;
-  z-index: 160;
-  overflow: hidden;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
-  animation: popIn 0.16s ease-out;
-}
-.notif-head {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border-color);
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-}
-.notif-head h3 { font-size: 15px; font-weight: 800; }
-.notif-mark-all {
-  font-size: 11px; font-weight: 700; color: var(--primary);
-  padding: 4px 8px; border-radius: 8px;
-}
-.notif-mark-all:hover { background: var(--primary-soft); }
-.notif-tabs {
-  display: grid; grid-template-columns: repeat(4, 1fr);
-  background: var(--bg-subtle);
-  border-bottom: 1px solid var(--border-color);
-}
-.notif-tab {
-  padding: 8px 4px; font-size: 11px; font-weight: 700;
-  color: var(--text-muted); text-align: center;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-.notif-tab:hover { background: var(--bg-hover); }
-.notif-tab.active {
-  background: var(--bg-card); color: var(--primary);
-  box-shadow: inset 0 -2px 0 var(--primary);
-}
-.notif-list {
-  overflow-y: auto;
-  max-height: 390px;
-  display: flex; flex-direction: column;
-}
-.notif-item {
-  width: 100%;
-  text-align: left;
-  padding: 10px 12px;
-  display: flex; align-items: flex-start; gap: 10px;
-  border-bottom: 1px solid var(--border-color);
-  transition: background-color 0.15s ease;
-}
-.notif-item:hover { background: var(--bg-hover); }
-.notif-item.unread { background: var(--primary-soft); }
-.notif-av-wrap { position: relative; flex-shrink: 0; }
-.notif-type-badge {
-  position: absolute; bottom: -2px; right: -4px;
-  width: 18px; height: 18px; border-radius: 50%;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 10px; line-height: 1;
-}
-.notif-content { flex: 1; min-width: 0; font-size: 12px; line-height: 1.38; }
-.notif-time { font-size: 10px; color: var(--text-muted); margin-top: 3px; font-weight: 600; }
-.notif-dot {
-  width: 9px; height: 9px; border-radius: 50%;
-  background: var(--primary); flex-shrink: 0; margin-top: 6px;
-}
-.notif-empty {
-  padding: 28px 16px; text-align: center;
-  font-size: 12px; color: var(--text-muted);
-}
-
 @media (max-width: 1050px) {
   .groups-layout { grid-template-columns: 240px minmax(0, 1fr); }
   .groups-members-col { grid-column: 1 / -1; }
@@ -927,12 +839,6 @@ main { padding: 18px 0 88px; }
     </nav>
 
     <div class="nav-controls">
-      <div class="notif-wrap">
-        <button id="notifBellBtn" class="notif-btn" onclick="toggleNotifPanel(event)" type="button" aria-label="Notifications" title="Notifications">
-          <span>&#128276;</span>
-          <span id="notifUnreadBadge" class="badge hidden">0</span>
-        </button>
-      </div>
       <button class="user-chip" onclick="switchTab('profile')" type="button" title="Profile">
         <span id="navUserAvatar" class="avatar avatar-sm">JD</span>
         <span id="navUserName">Juan Dela Cruz</span>
@@ -1411,19 +1317,19 @@ main { padding: 18px 0 88px; }
         <div id="chatFriendName" style="font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Maria Santos</div>
         <div id="chatSubtitle" style="font-size:10px; opacity:0.88;" data-i18n="activeNow">Active now</div>
       </div>
-<!-- ==================== NOTIFICATIONS DROPDOWN PANEL ==================== -->
-<div id="notifPanel" class="card notif-panel hidden" role="dialog" aria-label="Notifications">
-  <div class="notif-head">
-    <h3>&#128276; <span data-i18n="notifTitle">Notifications</span></h3>
-    <button type="button" class="notif-mark-all" onclick="markAllNotificationsRead()" data-i18n="notifMarkAll">Mark all read</button>
+    </div>
+    <button onclick="toggleChatOpen(false)" type="button" style="color:inherit; font-size:20px; font-weight:700; padding:0 6px;" aria-label="Close chat">&times;</button>
   </div>
-  <div class="notif-tabs" role="tablist">
-    <button type="button" class="notif-tab active" data-nfilter="all" onclick="setNotifFilter('all')" data-i18n="notifAll">All</button>
-    <button type="button" class="notif-tab" data-nfilter="like" onclick="setNotifFilter('like')" data-i18n="notifLikes">Likes</button>
-    <button type="button" class="notif-tab" data-nfilter="comment" onclick="setNotifFilter('comment')" data-i18n="notifComments">Comments</button>
-    <button type="button" class="notif-tab" data-nfilter="view" onclick="setNotifFilter('view')" data-i18n="notifViews">Views</button>
+  <div class="chat-mode-tabs">
+    <button id="chatModeDm" class="chat-mode-tab active" onclick="setMiniChatMode('dm')" type="button">DM</button>
+    <button id="chatModeGroup" class="chat-mode-tab" onclick="setMiniChatMode('group')" type="button" data-i18n="navGroups">Groups</button>
   </div>
-  <div id="notifList" class="notif-list"></div>
+  <div id="chatFriendBar" class="chat-friend-bar"></div>
+  <div id="chatMessages" class="chat-msgs"></div>
+  <form class="chat-form" onsubmit="sendMiniChatMessage(event)">
+    <input id="chatInput" type="text" placeholder="Type a message..." />
+    <button class="btn-primary" type="submit" style="border-radius:999px; padding:6px 12px; font-size:12px;" data-i18n="btnSend">Send</button>
+  </form>
 </div>
 
 <!-- ==================== TOAST NOTIFICATION ==================== -->
@@ -1441,7 +1347,6 @@ const REACTIONS = ['👍', '❤️', '😂', '🔥'];
 const I18N = {
   tl: {
     navFeed: 'Feed', navGroups: 'Groups', navMarket: 'Marketplace', navProfile: 'Profile', navFriends: 'Friends', navTesti: 'Testi',
-    notifTitle: 'Notifications', notifMarkAll: 'Mark all read', notifAll: 'All', notifLikes: 'Likes', notifComments: 'Comments', notifViews: 'Views', notifEmpty: 'Walang notification sa filter na ito.',
     statPosts: 'Posts', statFriends: 'Friends', statTestis: 'Testis',
     quickLinks: 'Quick Links', linkGroups: 'Global Group Chat', linkMarket: 'Marketplace', linkProfile: 'My Profile',
     linkFriends: 'Friends', linkTesti: 'Testi',
@@ -1484,7 +1389,6 @@ const I18N = {
   },
   en: {
     navFeed: 'Feed', navGroups: 'Groups', navMarket: 'Marketplace', navProfile: 'Profile', navFriends: 'Friends', navTesti: 'Testi',
-    notifTitle: 'Notifications', notifMarkAll: 'Mark all read', notifAll: 'All', notifLikes: 'Likes', notifComments: 'Comments', notifViews: 'Views', notifEmpty: 'No notifications in this filter yet.',
     statPosts: 'Posts', statFriends: 'Friends', statTestis: 'Testis',
     quickLinks: 'Quick Links', linkGroups: 'Global Group Chat', linkMarket: 'Marketplace', linkProfile: 'My Profile',
     linkFriends: 'Friends', linkTesti: 'Testi',
@@ -1666,33 +1570,33 @@ const DEFAULT_STATE = {
   ],
   chats: {},
   groups: [
-  activeGroupId: 'global',
-  notifications: [
     {
-      id: 'n1', type: 'like', actorId: 'f1', actorName: 'Maria Santos', actorColor: '#e91e63', actorVerified: true,
-      messageTl: 'nag-like sa iyong post sa Global Connect.', messageEn: 'liked your post on Global Connect.',
-      time: '2m ago', read: false, targetTab: 'feed'
-    },
-    {
-      id: 'n2', type: 'comment', actorId: 'f2', actorName: 'Kuya Mark', actorColor: '#3f51b5', actorVerified: true,
-      messageTl: 'nag-comment sa iyong post: "Excited for the next live session!"', messageEn: 'commented on your post: "Excited for the next live session!"',
-      time: '12m ago', read: false, targetTab: 'feed'
-    },
-    {
-      id: 'n3', type: 'view', actorId: 'f3', actorName: 'Bea Reyes', actorColor: '#9c27b0', actorVerified: true,
-      messageTl: 'tiningnan ang iyong status at profile wall.', messageEn: 'viewed your status and profile wall.',
-      time: '25m ago', read: false, targetTab: 'profile'
-    },
-    {
-      id: 'n4', type: 'like', actorId: 'f5', actorName: 'Tita Liza', actorColor: '#ff5722', actorVerified: true,
-      messageTl: 'nag-like sa bago mong status update.', messageEn: 'liked your recent status update.',
-      time: '1h ago', read: true, targetTab: 'feed'
+      id: 'global',
+      name: 'Global Group Chat',
+      descTl: 'Pinned live meeting room para sa lahat ng members.',
+      descEn: 'Pinned live meeting room for all members.',
+      pinned: true,
+      creatorId: 'me',
+      memberIds: ['me', 'f1', 'f2', 'f3', 'f5'],
+      unread: 0,
+      voice: {
+        joinedMe: true,
+        selfMuted: false,
+        videoOn: false,
+        lockUnmute: false,
+        hostMutedIds: [],
+        speakingId: 'f1'
+      },
+      messages: [
+        { id: 'gm1', senderId: 'f1', senderName: 'Maria Santos', color: '#e91e63', text: 'Welcome to the Global Connect Live Meeting room!', time: 'Just now', reactions: { '👍': ['f2'] } },
+        { id: 'gm2', senderId: 'f2', senderName: 'Kuya Mark', color: '#3f51b5', text: 'Audio and video controls are ready. Let us connect!', time: 'Just now', reactions: { '🔥': ['f1'] } }
+      ]
     }
-  ]
+  ],
+  activeGroupId: 'global'
 };
 
 let state = loadState();
-let notifFilter = 'all';
 let pendingMedia = [];
 let pendingMarketPhotos = [];
 let activeChatFriendId = 'f1';
@@ -1717,7 +1621,6 @@ function loadState() {
       }
       if (!Array.isArray(merged.listings)) merged.listings = JSON.parse(JSON.stringify(DEFAULT_STATE.listings));
       if (!Array.isArray(merged.suggestedFriends)) merged.suggestedFriends = JSON.parse(JSON.stringify(DEFAULT_STATE.suggestedFriends));
-      if (!Array.isArray(merged.notifications)) merged.notifications = JSON.parse(JSON.stringify(DEFAULT_STATE.notifications));
       return merged;
     }
   } catch (e) {}
@@ -2168,80 +2071,7 @@ function toggleLike(postId) {
   const p = state.posts.find(function (x) { return x.id === postId; });
   if (!p) return;
   p.liked = !p.liked; p.likes += p.liked ? 1 : -1;
-  if (p.liked) {
-    addNotification({
-      type: 'like',
-      actorId: 'me',
-      actorName: state.userName,
-      actorColor: '#1877f2',
-      actorVerified: state.userVerified,
-      messageTl: 'nag-like sa post ni ' + p.author + '.',
-      messageEn: 'liked ' + p.author + "'s post.",
-      targetTab: 'feed'
-    });
-  }
-  saveState(true); renderFeed(); renderNotifications();
-}
-
-function addComment(e, postId) {
-  e.preventDefault();
-  const input = document.getElementById('comment-input-' + postId);
-  if (!input) return;
-  const text = input.value.trim();
-  if (!text) return;
-  const p = state.posts.find(function (x) { return x.id === postId; });
-  if (!p) return;
-  const newComment = {
-    id: 'c_' + Date.now(), authorId: 'me', author: state.userName, authorIsCurrentUser: true,
-    verified: state.userVerified, color: '#1877f2', text: text, replies: []
-  };
-  p.comments.push(newComment);
-  addNotification({
-    type: 'comment',
-    actorId: 'me',
-    actorName: state.userName,
-    actorColor: '#1877f2',
-    actorVerified: state.userVerified,
-    messageTl: 'nag-comment sa post ni ' + p.author + ': "' + text.slice(0, 42) + '"',
-    messageEn: 'commented on ' + p.author + '\'s post: "' + text.slice(0, 42) + '"',
-    targetTab: 'feed'
-  });
-  input.value = ''; saveState(true); renderFeed(); renderNotifications();
-}
-
-function toggleReplyBox(postId, commentId) {
-  if (replyTarget[postId] === commentId) delete replyTarget[postId];
-  else replyTarget[postId] = commentId;
-  renderFeed();
-}
-
-function addReply(e, postId, commentId) {
-  e.preventDefault();
-  const input = document.getElementById('reply-input-' + commentId);
-  if (!input) return;
-  const text = input.value.trim();
-  if (!text) return;
-  const p = state.posts.find(function (x) { return x.id === postId; });
-  if (!p) return;
-  const c = (p.comments || []).find(function (x) { return x.id === commentId; });
-  if (!c) return;
-  if (!Array.isArray(c.replies)) c.replies = [];
-  c.replies.push({
-    id: 'r_' + Date.now(), authorId: 'me', author: state.userName, authorIsCurrentUser: true,
-    verified: state.userVerified, color: '#1877f2', text: text
-  });
-  addNotification({
-    type: 'comment',
-    actorId: 'me',
-    actorName: state.userName,
-    actorColor: '#1877f2',
-    actorVerified: state.userVerified,
-    messageTl: 'sumagot sa comment ni ' + c.author + ': "' + text.slice(0, 42) + '"',
-    messageEn: 'replied to ' + c.author + '\'s comment: "' + text.slice(0, 42) + '"',
-    targetTab: 'feed'
-  });
-  delete replyTarget[postId];
-  saveState(true); renderFeed(); renderNotifications();
+  saveState(true); renderFeed();
 }
 
 function addComment(e, postId) {
@@ -2396,19 +2226,6 @@ function openMemberModal(memberId) {
           '<div>' + escapeHTML(state.lang === 'en' ? p.contentEn : p.contentTl) + '</div></div>';
       }).join('')
     : '<p class="muted" style="font-size:12px;">No recent posts yet.</p>';
-
-  addNotification({
-    type: 'view',
-    actorId: person.id,
-    actorName: person.name,
-    actorColor: person.color || '#1877f2',
-    actorVerified: Boolean(person.verified),
-    messageTl: 'tiningnan mo ang status at profile wall ni ' + person.name + '.',
-    messageEn: 'you viewed ' + person.name + '\'s status and profile wall.',
-    targetTab: 'profile'
-  });
-  saveState(true);
-  renderNotifications();
 
   document.getElementById('memberProfileModal').classList.remove('hidden');
 }
@@ -3112,122 +2929,9 @@ function renderFriends() {
 }
 
 function renderAll() {
-  renderFeed(); renderSidebars(); renderProfile(); renderTestimonials(); renderFriends(); renderGroups(); renderMarketplace(); renderPendingMedia(); renderNotifications();
+  renderFeed(); renderSidebars(); renderProfile(); renderTestimonials(); renderFriends(); renderGroups(); renderMarketplace(); renderPendingMedia();
   if (!document.getElementById('chatWindow').classList.contains('hidden')) renderMiniChat();
 }
-
-/* =========================================================================
-12B. NOTIFICATIONS SYSTEM (Likes, Comments, Status/Profile Views)
-========================================================================= */
-function addNotification(item) {
-  if (!Array.isArray(state.notifications)) state.notifications = [];
-  state.notifications.unshift({
-    id: 'n_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-    type: item.type || 'like',
-    actorId: item.actorId || 'me',
-    actorName: item.actorName || state.userName,
-    actorColor: item.actorColor || '#1877f2',
-    actorVerified: Boolean(item.actorVerified),
-    messageTl: item.messageTl || item.messageEn || '',
-    messageEn: item.messageEn || item.messageTl || '',
-    time: state.lang === 'en' ? 'Just now' : 'Ngayon lang',
-    read: false,
-    targetTab: item.targetTab || 'feed'
-  });
-  if (state.notifications.length > 40) state.notifications = state.notifications.slice(0, 40);
-}
-
-function toggleNotifPanel(e) {
-  if (e && e.stopPropagation) e.stopPropagation();
-  const panel = document.getElementById('notifPanel');
-  if (!panel) return;
-  const willOpen = panel.classList.contains('hidden');
-  panel.classList.toggle('hidden', !willOpen);
-  if (willOpen) renderNotifications();
-}
-
-function closeNotifPanel() {
-  const panel = document.getElementById('notifPanel');
-  if (panel) panel.classList.add('hidden');
-}
-
-function setNotifFilter(filter) {
-  notifFilter = filter || 'all';
-  const tabs = document.querySelectorAll('.notif-tab');
-  for (let i = 0; i < tabs.length; i++) {
-    tabs[i].classList.toggle('active', tabs[i].getAttribute('data-nfilter') === notifFilter);
-  }
-  renderNotifications();
-}
-
-function markAllNotificationsRead() {
-  if (!Array.isArray(state.notifications)) return;
-  state.notifications.forEach(function (n) { n.read = true; });
-  saveState(true);
-  renderNotifications();
-  showToast(state.lang === 'en' ? 'All notifications marked as read.' : 'Minarkahang nabasa ang lahat ng notifications.');
-}
-
-function handleNotifClick(id) {
-  if (!Array.isArray(state.notifications)) return;
-  const n = state.notifications.find(function (x) { return x.id === id; });
-  if (!n) return;
-  n.read = true;
-  saveState(true);
-  renderNotifications();
-  closeNotifPanel();
-  switchTab(n.targetTab || (n.type === 'view' ? 'profile' : 'feed'));
-}
-
-function getNotifTypeIcon(type) {
-  if (type === 'like') return '&#10084;&#65039;';
-  if (type === 'comment') return '&#128172;';
-  if (type === 'view') return '&#128065;&#65039;';
-  return '&#128276;';
-}
-
-function renderNotifications() {
-  const list = Array.isArray(state.notifications) ? state.notifications : [];
-  const unreadCount = list.filter(function (n) { return !n.read; }).length;
-  const badge = document.getElementById('notifUnreadBadge');
-  if (badge) {
-    badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
-    badge.classList.toggle('hidden', unreadCount === 0);
-  }
-  const container = document.getElementById('notifList');
-  if (!container) return;
-  const filtered = list.filter(function (n) { return notifFilter === 'all' || n.type === notifFilter; });
-  if (!filtered.length) {
-    container.innerHTML = '<div class="notif-empty">' + escapeHTML(t('notifEmpty')) + '</div>';
-    return;
-  }
-  const isEn = state.lang === 'en';
-  container.innerHTML = filtered.map(function (n) {
-    const msg = isEn ? (n.messageEn || n.messageTl) : (n.messageTl || n.messageEn);
-    const avStyle = n.actorId === 'me' ? '' : 'style="background:' + (n.actorColor || '#1877f2') + ';"';
-    const avContent = n.actorId === 'me' ? renderUserAvatarContent() : escapeHTML(getInitials(n.actorName));
-    return '<button type="button" class="notif-item ' + (n.read ? '' : 'unread') + '" onclick="handleNotifClick(\'' + n.id + '\')">' +
-      '<div class="notif-av-wrap">' +
-        '<span class="avatar avatar-md" ' + avStyle + '>' + avContent + '</span>' +
-        '<span class="notif-type-badge">' + getNotifTypeIcon(n.type) + '</span>' +
-      '</div>' +
-      '<div class="notif-content">' +
-        '<div><strong>' + escapeHTML(n.actorName) + '</strong> ' + getVerifiedHtml(n.actorVerified) + ' ' + escapeHTML(msg) + '</div>' +
-        '<div class="notif-time">' + escapeHTML(n.time) + '</div>' +
-      '</div>' +
-      (n.read ? '' : '<span class="notif-dot" aria-label="Unread"></span>') +
-    '</button>';
-  }).join('');
-}
-
-document.addEventListener('click', function (e) {
-  const panel = document.getElementById('notifPanel');
-  const bell = document.getElementById('notifBellBtn');
-  if (!panel || panel.classList.contains('hidden')) return;
-  if (!panel.contains(e.target) && (!bell || !bell.contains(e.target))) {
-    closeNotifPanel();
-  }
-});
 
 /* =========================================================================
 13. DRAG & DROP + BOOT
