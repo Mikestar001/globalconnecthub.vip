@@ -295,7 +295,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 /* =========================================================================
-4. TOP NAVIGATION BAR
+4. TOP NAVIGATION BAR & NOTIFICATIONS DROPDOWN
 ========================================================================= */
 .topbar {
   position: sticky; top: 0; z-index: 40;
@@ -338,15 +338,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   font-size: 10px; font-weight: 800;
   display: flex; align-items: center; justify-content: center;
 }
-.nav-controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.nav-controls { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; position: relative; }
 .ctrl-pill {
   background: rgba(255, 255, 255, 0.94); color: #1c1e21;
   font-size: 11px; font-weight: 700; padding: 6px 9px; border-radius: 999px;
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex; align-items: center; gap: 4px; position: relative;
 }
 body.mode-night .ctrl-pill {
   background: #3a3b3c; color: #e4e6eb;
   border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.notif-btn {
+  width: 34px; height: 34px; padding: 0; justify-content: center; font-size: 15px;
 }
 .user-chip {
   background: rgba(255, 255, 255, 0.18); color: var(--nav-text);
@@ -354,6 +357,43 @@ body.mode-night .ctrl-pill {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 12px; font-weight: 700;
 }
+
+.notif-wrap { position: relative; display: inline-flex; }
+.notif-panel {
+  position: absolute; top: 44px; right: 0; width: 370px; max-width: 94vw;
+  z-index: 90; overflow: hidden; border-style: var(--border-style); border-width: var(--border-width);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35); animation: popIn 0.16s ease-out;
+}
+.notif-head {
+  padding: 12px 14px; border-bottom: 1px solid var(--border-color);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.notif-filters {
+  display: flex; gap: 5px; padding: 8px 12px; overflow-x: auto;
+  background: var(--bg-subtle); border-bottom: 1px solid var(--border-color);
+}
+.notif-filter-btn {
+  padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-muted);
+  white-space: nowrap;
+}
+.notif-filter-btn.active {
+  background: var(--primary); color: #fff; border-color: var(--primary);
+}
+.notif-list { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; }
+.notif-item {
+  width: 100%; text-align: left; padding: 10px 14px;
+  display: flex; align-items: flex-start; gap: 10px;
+  border-bottom: 1px solid var(--border-color); transition: background-color 0.15s;
+}
+.notif-item:last-child { border-bottom: none; }
+.notif-item:hover { background: var(--bg-hover); }
+.notif-item.unread { background: var(--primary-soft); }
+.notif-type-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--primary);
+  flex-shrink: 0; margin-top: 6px;
+}
+.notif-empty { padding: 26px 16px; text-align: center; font-size: 12px; color: var(--text-muted); }
 
 /* =========================================================================
 5. LAYOUT GRIDS & SIDEBARS
@@ -839,6 +879,32 @@ main { padding: 18px 0 88px; }
     </nav>
 
     <div class="nav-controls">
+      <div class="notif-wrap" id="notifWrap">
+        <button id="notifBellBtn" class="ctrl-pill notif-btn" onclick="toggleNotifPanel(event)" type="button" title="Notifications" aria-label="Notifications" aria-expanded="false">
+          <span>&#128276;</span>
+          <span id="notifBadge" class="badge hidden">0</span>
+        </button>
+        <div id="notifPanel" class="card notif-panel hidden" role="region" aria-label="Notifications">
+          <div class="notif-head">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <strong style="font-size:14px;" data-i18n="notifTitle">Notifications</strong>
+              <span id="notifUnreadPill" class="soft-pill">0</span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button type="button" style="font-size:11px;font-weight:700;color:var(--primary);" onclick="markAllNotificationsRead()" data-i18n="markAllRead">Mark all read</button>
+              <button type="button" class="btn-danger-ghost" style="padding:2px 6px;" onclick="clearNotifications()" data-i18n="clearNotifs">Clear</button>
+            </div>
+          </div>
+          <div class="notif-filters" role="tablist">
+            <button type="button" class="notif-filter-btn active" data-filter="all" onclick="setNotifFilter('all')" data-i18n="filterAll">All</button>
+            <button type="button" class="notif-filter-btn" data-filter="like" onclick="setNotifFilter('like')" data-i18n="filterLikes">Likes</button>
+            <button type="button" class="notif-filter-btn" data-filter="comment" onclick="setNotifFilter('comment')" data-i18n="filterComments">Comments</button>
+            <button type="button" class="notif-filter-btn" data-filter="view" onclick="setNotifFilter('view')" data-i18n="filterViews">Views</button>
+          </div>
+          <div id="notifList" class="notif-list"></div>
+        </div>
+      </div>
+
       <button class="user-chip" onclick="switchTab('profile')" type="button" title="Profile">
         <span id="navUserAvatar" class="avatar avatar-sm">JD</span>
         <span id="navUserName">Juan Dela Cruz</span>
@@ -914,7 +980,6 @@ main { padding: 18px 0 88px; }
         <div class="composer-toolbar">
           <div class="composer-actions">
             <select id="postMood" class="btn-subtle" aria-label="Mood"></select>
-            <!-- Icon-only upload button (no "attach a photo" text label) -->
             <button type="button" class="icon-upload-btn" onclick="triggerMediaPicker()" title="Upload Photo / Video" aria-label="Upload Photo or Video">
               &#128247;
             </button>
@@ -978,7 +1043,6 @@ main { padding: 18px 0 88px; }
           </div>
         </div>
 
-        <!-- Zoom-Style Live Meeting & Voice/Video Bar -->
         <div class="voice-bar">
           <div class="voice-bar-top">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -1340,6 +1404,7 @@ main { padding: 18px 0 88px; }
 1. CONFIGURATION & TRANSLATIONS (TL / EN)
 ========================================================================= */
 const STORAGE_KEY = 'globalconnect_hub_v1_state';
+const NOTIF_STORAGE_KEY = 'globalconnect_hub_v1_notifications';
 const CHANNEL_NAME = 'globalconnect_hub_v1_channel';
 const MAX_MEDIA_PER_POST = 10;
 const REACTIONS = ['👍', '❤️', '😂', '🔥'];
@@ -1347,6 +1412,13 @@ const REACTIONS = ['👍', '❤️', '😂', '🔥'];
 const I18N = {
   tl: {
     navFeed: 'Feed', navGroups: 'Groups', navMarket: 'Marketplace', navProfile: 'Profile', navFriends: 'Friends', navTesti: 'Testi',
+    notifTitle: 'Notifications', markAllRead: 'Mark all read', clearNotifs: 'Clear',
+    filterAll: 'All', filterLikes: 'Likes', filterComments: 'Comments', filterViews: 'Views',
+    noNotifs: 'Walang notifications sa filter na ito.',
+    notifLikedPost: 'nag-like sa post mo',
+    notifCommentedPost: 'nag-comment sa post mo',
+    notifRepliedComment: 'sumagot sa comment mo',
+    notifViewedProfile: 'tumitingin sa profile/status mo',
     statPosts: 'Posts', statFriends: 'Friends', statTestis: 'Testis',
     quickLinks: 'Quick Links', linkGroups: 'Global Group Chat', linkMarket: 'Marketplace', linkProfile: 'My Profile',
     linkFriends: 'Friends', linkTesti: 'Testi',
@@ -1389,6 +1461,13 @@ const I18N = {
   },
   en: {
     navFeed: 'Feed', navGroups: 'Groups', navMarket: 'Marketplace', navProfile: 'Profile', navFriends: 'Friends', navTesti: 'Testi',
+    notifTitle: 'Notifications', markAllRead: 'Mark all read', clearNotifs: 'Clear',
+    filterAll: 'All', filterLikes: 'Likes', filterComments: 'Comments', filterViews: 'Views',
+    noNotifs: 'No notifications in this filter.',
+    notifLikedPost: 'liked your post',
+    notifCommentedPost: 'commented on your post',
+    notifRepliedComment: 'replied to your comment',
+    notifViewedProfile: 'viewed your profile/status',
     statPosts: 'Posts', statFriends: 'Friends', statTestis: 'Testis',
     quickLinks: 'Quick Links', linkGroups: 'Global Group Chat', linkMarket: 'Marketplace', linkProfile: 'My Profile',
     linkFriends: 'Friends', linkTesti: 'Testi',
@@ -1480,10 +1559,33 @@ function makeSvgCard(bg1, bg2, title, subtitle) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
+const DEFAULT_NOTIFICATIONS = [
+  {
+    id: 'n_seed_1', type: 'like', actorId: 'f1', actorName: 'Maria Santos', verified: true, color: '#e91e63',
+    textTl: 'nag-like sa post mo', textEn: 'liked your post',
+    targetTab: 'feed', targetPostId: 'p1', targetMemberId: '', time: '3m ago', read: false
+  },
+  {
+    id: 'n_seed_2', type: 'comment', actorId: 'f2', actorName: 'Kuya Mark', verified: true, color: '#3f51b5',
+    textTl: 'nag-comment: "Ganda ng live room natin!"', textEn: 'commented: "Love the live room setup!"',
+    targetTab: 'feed', targetPostId: 'p1', targetMemberId: '', time: '12m ago', read: false
+  },
+  {
+    id: 'n_seed_3', type: 'view', actorId: 'f3', actorName: 'Bea Reyes', verified: true, color: '#9c27b0',
+    textTl: 'tumitingin sa profile/status mo', textEn: 'viewed your profile & status',
+    targetTab: 'profile', targetPostId: '', targetMemberId: 'f3', time: '28m ago', read: false
+  },
+  {
+    id: 'n_seed_4', type: 'view', actorId: 'f5', actorName: 'Tita Liza', verified: true, color: '#ff5722',
+    textTl: 'tumitingin sa status mo (Nagluluto ng Sinigang!)', textEn: 'checked your status update',
+    targetTab: 'friends', targetPostId: '', targetMemberId: 'f5', time: '2h ago', read: true
+  }
+];
+
 const DEFAULT_STATE = {
   lang: 'en',
   theme: 'blue',
-  mode: 'night', // Dark mode active on load
+  mode: 'night',
   coverStyle: 'default',
   userName: 'Juan Dela Cruz',
   userVerified: true,
@@ -1597,6 +1699,8 @@ const DEFAULT_STATE = {
 };
 
 let state = loadState();
+let notifications = loadNotifications();
+let notifFilter = 'all';
 let pendingMedia = [];
 let pendingMarketPhotos = [];
 let activeChatFriendId = 'f1';
@@ -1608,7 +1712,7 @@ let groupModalMode = 'create';
 let toastTimer = null;
 let speakingClearTimer = null;
 let broadcastCh = null;
-let replyTarget = {}; // postId -> commentId
+let replyTarget = {};
 
 function loadState() {
   try {
@@ -1625,6 +1729,30 @@ function loadState() {
     }
   } catch (e) {}
   return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+
+function loadNotifications() {
+  try {
+    const raw = window.localStorage.getItem(NOTIF_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  const seeded = JSON.parse(JSON.stringify(DEFAULT_NOTIFICATIONS));
+  saveNotifications(false);
+  return seeded;
+}
+
+function saveNotifications(broadcast) {
+  try {
+    window.localStorage.setItem(NOTIF_STORAGE_KEY, JSON.stringify(notifications));
+  } catch (e) {}
+  if (broadcast !== false && broadcastCh) {
+    try {
+      broadcastCh.postMessage({ type: 'SYNC_NOTIFS', notifications: notifications });
+    } catch (e) {}
+  }
 }
 
 function saveState(broadcast) {
@@ -1645,10 +1773,14 @@ function setupBroadcastSync() {
     if ('BroadcastChannel' in window) {
       broadcastCh = new BroadcastChannel(CHANNEL_NAME);
       broadcastCh.onmessage = function (ev) {
-        if (ev && ev.data && ev.data.type === 'SYNC_STATE' && ev.data.state) {
+        if (!ev || !ev.data) return;
+        if (ev.data.type === 'SYNC_STATE' && ev.data.state) {
           state = Object.assign({}, state, ev.data.state);
           applyVisualPrefs();
           renderAll();
+        } else if (ev.data.type === 'SYNC_NOTIFS' && Array.isArray(ev.data.notifications)) {
+          notifications = ev.data.notifications;
+          renderNotifications();
         }
       };
     }
@@ -1659,6 +1791,11 @@ function setupBroadcastSync() {
         state = Object.assign({}, state, JSON.parse(ev.newValue));
         applyVisualPrefs();
         renderAll();
+      } catch (e) {}
+    } else if (ev.key === NOTIF_STORAGE_KEY && ev.newValue) {
+      try {
+        notifications = JSON.parse(ev.newValue);
+        renderNotifications();
       } catch (e) {}
     }
   });
@@ -1683,6 +1820,143 @@ function getVerifiedHtml(isVerified) {
 }
 
 /* =========================================================================
+3B. NOTIFICATIONS SYSTEM (Bell, Filters, Mark All Read, Persistence)
+========================================================================= */
+function pushNotification(opts) {
+  const actor = state.friends.find(function (f) { return f.id === opts.actorId; }) || state.friends[0] || {
+    id: 'f1', name: 'Maria Santos', verified: true, color: '#e91e63'
+  };
+  const item = {
+    id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    type: opts.type || 'view',
+    actorId: actor.id,
+    actorName: opts.actorName || actor.name,
+    verified: opts.verified !== undefined ? opts.verified : Boolean(actor.verified),
+    color: opts.color || actor.color || '#1877f2',
+    textTl: opts.textTl || opts.text || 'nag-update',
+    textEn: opts.textEn || opts.text || 'updated',
+    targetTab: opts.targetTab || 'feed',
+    targetPostId: opts.targetPostId || '',
+    targetMemberId: opts.targetMemberId || '',
+    time: state.lang === 'en' ? 'Just now' : 'Ngayon lang',
+    read: false
+  };
+  notifications.unshift(item);
+  notifications = notifications.slice(0, 60);
+  saveNotifications(true);
+  renderNotifications();
+}
+
+function toggleNotifPanel(e) {
+  if (e) e.stopPropagation();
+  const panel = document.getElementById('notifPanel');
+  const btn = document.getElementById('notifBellBtn');
+  if (!panel || !btn) return;
+  const opening = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !opening);
+  btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  if (opening) renderNotifications();
+}
+
+function setNotifFilter(filter) {
+  notifFilter = filter;
+  const btns = document.querySelectorAll('.notif-filter-btn');
+  for (let i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle('active', btns[i].getAttribute('data-filter') === filter);
+  }
+  renderNotifications();
+}
+
+function markAllNotificationsRead() {
+  notifications.forEach(function (n) { n.read = true; });
+  saveNotifications(true);
+  renderNotifications();
+  showToast('All notifications marked as read.');
+}
+
+function clearNotifications() {
+  notifications = [];
+  saveNotifications(true);
+  renderNotifications();
+  showToast('Notifications cleared.');
+}
+
+function handleNotificationClick(notifId) {
+  const n = notifications.find(function (x) { return x.id === notifId; });
+  if (!n) return;
+  n.read = true;
+  saveNotifications(true);
+  renderNotifications();
+  const panel = document.getElementById('notifPanel');
+  if (panel) panel.classList.add('hidden');
+
+  if (n.targetTab) switchTab(n.targetTab);
+  if (n.targetMemberId) {
+    openMemberModal(n.targetMemberId);
+  } else if (n.targetPostId) {
+    setTimeout(function () {
+      const el = document.getElementById('post-card-' + n.targetPostId);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+  }
+}
+
+function getNotifTypeIcon(type) {
+  if (type === 'like') return '&#10084;&#65039;';
+  if (type === 'comment') return '&#128172;';
+  if (type === 'view') return '&#128064;';
+  return '&#128276;';
+}
+
+function renderNotifications() {
+  const unreadCount = notifications.filter(function (n) { return !n.read; }).length;
+  const badge = document.getElementById('notifBadge');
+  const pill = document.getElementById('notifUnreadPill');
+  if (badge) {
+    badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+    badge.classList.toggle('hidden', unreadCount === 0);
+  }
+  if (pill) pill.textContent = String(unreadCount);
+
+  const list = document.getElementById('notifList');
+  if (!list) return;
+
+  const filtered = notifications.filter(function (n) {
+    if (notifFilter === 'all') return true;
+    return n.type === notifFilter;
+  });
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="notif-empty">' + escapeHTML(t('noNotifs')) + '</div>';
+    return;
+  }
+
+  const isEn = state.lang === 'en';
+  list.innerHTML = filtered.map(function (n) {
+    const desc = isEn ? (n.textEn || n.textTl) : (n.textTl || n.textEn);
+    return '<button type="button" class="notif-item ' + (n.read ? '' : 'unread') + '" onclick="handleNotificationClick(\'' + n.id + '\')">' +
+      '<span class="notif-type-dot" style="opacity:' + (n.read ? '0' : '1') + ';"></span>' +
+      '<span class="avatar avatar-sm" style="background:' + (n.color || '#1877f2') + ';">' + escapeHTML(getInitials(n.actorName)) + '</span>' +
+      '<div style="flex:1;min-width:0;">' +
+      '<div style="font-size:12px;line-height:1.35;">' +
+      getNotifTypeIcon(n.type) + ' <strong>' + escapeHTML(n.actorName) + '</strong> ' + getVerifiedHtml(n.verified) + ' ' + escapeHTML(desc) +
+      '</div>' +
+      '<div class="muted" style="font-size:10px;margin-top:2px;">' + escapeHTML(n.time) + '</div>' +
+      '</div></button>';
+  }).join('');
+}
+
+document.addEventListener('click', function (e) {
+  const wrap = document.getElementById('notifWrap');
+  const panel = document.getElementById('notifPanel');
+  if (wrap && panel && !panel.classList.contains('hidden') && !wrap.contains(e.target)) {
+    panel.classList.add('hidden');
+    const btn = document.getElementById('notifBellBtn');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+});
+
+/* =========================================================================
 4. NAVIGATION, THEME, DAY/NIGHT/AUTO MODE & LANGUAGE
 ========================================================================= */
 function switchTab(tab) {
@@ -1694,6 +1968,16 @@ function switchTab(tab) {
   const btns = document.querySelectorAll('.nav-tab');
   for (let j = 0; j < btns.length; j++) {
     btns[j].classList.toggle('active', btns[j].getAttribute('data-tab') === tab);
+  }
+  if (tab === 'profile') {
+    const viewer = state.viewers[0] || state.friends[0];
+    if (viewer) {
+      pushNotification({
+        type: 'view', actorId: viewer.id, actorName: viewer.name, verified: true, color: viewer.color,
+        textTl: 'tumitingin sa profile/status mo', textEn: 'viewed your profile & status',
+        targetTab: 'profile', targetMemberId: viewer.id
+      });
+    }
   }
   if (tab === 'groups') {
     const g = getActiveGroup();
@@ -2033,6 +2317,8 @@ function updateLightboxView() {
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') {
     closeLightbox(); closeAvatarModal(); closeGroupModal(); closeMemberModal();
+    const panel = document.getElementById('notifPanel');
+    if (panel) panel.classList.add('hidden');
   } else if (!document.getElementById('lightbox').classList.contains('hidden')) {
     if (e.key === 'ArrowLeft') stepLightbox(-1);
     else if (e.key === 'ArrowRight') stepLightbox(1);
@@ -2071,6 +2357,14 @@ function toggleLike(postId) {
   const p = state.posts.find(function (x) { return x.id === postId; });
   if (!p) return;
   p.liked = !p.liked; p.likes += p.liked ? 1 : -1;
+  if (p.liked) {
+    const actor = state.friends[0] || { id: 'f1', name: 'Maria Santos', verified: true, color: '#e91e63' };
+    pushNotification({
+      type: 'like', actorId: actor.id, actorName: actor.name, verified: actor.verified, color: actor.color,
+      textTl: 'nag-like sa post mo', textEn: 'liked your post',
+      targetTab: 'feed', targetPostId: p.id
+    });
+  }
   saveState(true); renderFeed();
 }
 
@@ -2087,6 +2381,12 @@ function addComment(e, postId) {
     verified: state.userVerified, color: '#1877f2', text: text, replies: []
   };
   p.comments.push(newComment);
+  const actor = state.friends[1] || state.friends[0] || { id: 'f2', name: 'Kuya Mark', verified: true, color: '#3f51b5' };
+  pushNotification({
+    type: 'comment', actorId: actor.id, actorName: actor.name, verified: actor.verified, color: actor.color,
+    textTl: 'nag-comment: "' + text.slice(0, 48) + '"', textEn: 'commented: "' + text.slice(0, 48) + '"',
+    targetTab: 'feed', targetPostId: p.id
+  });
   input.value = ''; saveState(true); renderFeed();
 }
 
@@ -2110,6 +2410,12 @@ function addReply(e, postId, commentId) {
   c.replies.push({
     id: 'r_' + Date.now(), authorId: 'me', author: state.userName, authorIsCurrentUser: true,
     verified: state.userVerified, color: '#1877f2', text: text
+  });
+  const actor = state.friends[0] || { id: 'f1', name: 'Maria Santos', verified: true, color: '#e91e63' };
+  pushNotification({
+    type: 'comment', actorId: actor.id, actorName: actor.name, verified: actor.verified, color: actor.color,
+    textTl: 'sumagot sa comment: "' + text.slice(0, 42) + '"', textEn: 'replied: "' + text.slice(0, 42) + '"',
+    targetTab: 'feed', targetPostId: p.id
   });
   delete replyTarget[postId];
   saveState(true); renderFeed();
@@ -2193,6 +2499,12 @@ function openMemberModal(memberId) {
     relation = 'suggested';
   }
   if (!person) return;
+
+  pushNotification({
+    type: 'view', actorId: person.id, actorName: person.name, verified: person.verified, color: person.color,
+    textTl: 'tumitingin sa profile/status view mo', textEn: 'viewed your profile/status activity',
+    targetTab: 'friends', targetMemberId: person.id
+  });
 
   const mpAv = document.getElementById('mpAvatar');
   mpAv.style.background = person.color || '#1877f2';
@@ -2809,7 +3121,7 @@ function renderFeed() {
         '</div>';
     }).join('');
 
-    return '<article class="card post"><div class="post-header"><div class="post-header-left">' +
+    return '<article id="post-card-' + post.id + '" class="card post"><div class="post-header"><div class="post-header-left">' +
       '<div class="avatar" ' + avStyle + '>' + avContent + '</div><div>' +
       '<div class="post-author"><span>' + escapeHTML(post.author) + '</span>' + getVerifiedHtml(post.verified) +
       '<span class="soft-pill">' + escapeHTML(post.mood) + '</span></div>' +
@@ -2929,7 +3241,7 @@ function renderFriends() {
 }
 
 function renderAll() {
-  renderFeed(); renderSidebars(); renderProfile(); renderTestimonials(); renderFriends(); renderGroups(); renderMarketplace(); renderPendingMedia();
+  renderFeed(); renderSidebars(); renderProfile(); renderTestimonials(); renderFriends(); renderGroups(); renderMarketplace(); renderPendingMedia(); renderNotifications();
   if (!document.getElementById('chatWindow').classList.contains('hidden')) renderMiniChat();
 }
 
