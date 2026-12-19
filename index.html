@@ -712,24 +712,32 @@
       e.preventDefault();
       if (!sb) { setAuthStatus('Supabase SDK not loaded.', true); return; }
 
-      const cleanUser = document.getElementById('signupUsername').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-const fullName = document.getElementById('signupFullName').value.trim();
-const password = document.getElementById('signupPassword').value;
-const autoEmail = cleanUser + '@globalconnect.local';
+      const usernameEl = document.getElementById('signupUsername');
+      const fullNameEl = document.getElementById('signupFullName');
+      const passwordEl = document.getElementById('signupPassword');
+      if (!usernameEl || !fullNameEl || !passwordEl) {
+        setAuthStatus('Sign up form fields are missing.', true);
+        return;
+      }
+
+      const cleanUser = usernameEl.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+      const fullName = fullNameEl.value.trim();
+      const password = passwordEl.value;
+
       if (cleanUser.length < 3) {
         setAuthStatus('Username must be at least 3 characters (letters, numbers, underscore).', true);
         return;
       }
 
+      const autoEmail = cleanUser + '@globalconnect.local';
       const btn = document.getElementById('signupSubmitBtn');
-      btn.disabled = true; btn.textContent = 'Creating account...';
+      if (btn) { btn.disabled = true; btn.textContent = 'Creating account...'; }
 
       try {
         const { data, error } = await sb.auth.signUp({
-          email: email,
+          email: autoEmail,
           password: password,
           options: {
-            emailRedirectTo: 'https://globalconnecthub.vip/',
             data: { username: cleanUser, full_name: fullName }
           }
         });
@@ -745,10 +753,10 @@ const autoEmail = cleanUser + '@globalconnect.local';
             role: 'member'
           });
         }
-        setAuthStatus('Success! Check ' + email + ' to confirm your account before logging in.', false);
+        setAuthStatus('Account created! You can log in now.', false);
         document.getElementById('signupForm').reset();
       } finally {
-        btn.disabled = false; btn.textContent = 'Create Account';
+        if (btn) { btn.disabled = false; btn.textContent = 'Create Account'; }
       }
     }
 
