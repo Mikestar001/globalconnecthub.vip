@@ -861,27 +861,6 @@
           '<div class="muted" style="font-size:11px;">' + esc(u.name || '') + ' • ' + esc(u.id || '') + '</div></div>' +
           '</div>';
       }).join('');
-      const box = document.getElementById('adminUsersList');
-      if (!box) return;
-      const q = (document.getElementById('adminUserSearch').value || '').trim().toLowerCase();
-      const rows = adminUsersCache.filter(function (u) {
-        return !q ||
-          String(u.username || '').toLowerCase().includes(q) ||
-          String(u.name || '').toLowerCase().includes(q) ||
-          String(u.role || '').toLowerCase().includes(q);
-      });
-
-      if (!rows.length) {
-        box.innerHTML = '<p class="muted" style="font-size:12px;">No matching users found.</p>';
-        return;
-      }
-
-      box.innerHTML = rows.map(function (u) {
-        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);">' +
-          '<div><div style="font-size:13px;font-weight:800;">' + esc(u.username || 'no-username') + ' <span class="pill">' + esc(u.role || 'member') + '</span></div>' +
-          '<div class="muted" style="font-size:11px;">' + esc(u.name || '') + ' • ' + esc(u.id || '') + '</div></div>' +
-          '</div>';
-      }).join('');
     }
 
     if (sb) {
