@@ -712,11 +712,10 @@
       e.preventDefault();
       if (!sb) { setAuthStatus('Supabase SDK not loaded.', true); return; }
 
-      
       const cleanUser = document.getElementById('signupUsername').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-      const fullName = document.getElementById('signupFullName').value.trim();
-      const password = document.getElementById('signupPassword').value;
-
+const fullName = document.getElementById('signupFullName').value.trim();
+const password = document.getElementById('signupPassword').value;
+const autoEmail = cleanUser + '@globalconnect.local';
       if (cleanUser.length < 3) {
         setAuthStatus('Username must be at least 3 characters (letters, numbers, underscore).', true);
         return;
