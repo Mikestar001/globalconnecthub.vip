@@ -319,7 +319,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .brand-title { font-weight: 800; font-size: 16px; letter-spacing: -0.3px; line-height: 1.1; }
 .brand-sub { font-size: 10px; opacity: 0.9; }
 
-.nav-tabs { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.nav-tabs { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; position: relative; }
 .nav-tab {
   position: relative; color: var(--nav-text);
   padding: 7px 10px; border-radius: 10px;
@@ -358,11 +358,11 @@ body.mode-night .ctrl-pill {
   font-size: 12px; font-weight: 700;
 }
 
-.notif-wrap { position: relative; display: inline-flex; }
+.notif-wrap { position: relative; display: inline-flex; align-items: center; }
 .notif-panel {
-  position: absolute; top: 44px; right: 0; width: 370px; max-width: 94vw;
-  z-index: 90; overflow: hidden; border-style: var(--border-style); border-width: var(--border-width);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35); animation: popIn 0.16s ease-out;
+  position: fixed; top: 64px; right: 12px; width: 370px; max-width: calc(100vw - 24px);
+  z-index: 120; overflow: hidden; border-style: var(--border-style); border-width: var(--border-width);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42); animation: popIn 0.16s ease-out;
 }
 .notif-head {
   padding: 12px 14px; border-bottom: 1px solid var(--border-color);
@@ -839,6 +839,8 @@ main { padding: 18px 0 88px; }
   .brand-sub { display: none; }
   .photo-grid.count-3 { grid-template-rows: 130px 130px; }
   .photo-grid.count-4 { grid-template-rows: 145px 145px; }
+  .notif-panel { top: 96px; left: 10px; right: 10px; width: auto; max-width: none; max-height: 75vh; }
+  .notif-list { max-height: calc(75vh - 96px); }
 }
 </style>
 </head>
@@ -876,9 +878,7 @@ main { padding: 18px 0 88px; }
       <button class="nav-tab" data-tab="testi" onclick="switchTab('testi')" type="button">
         <span>&#128140;</span><span class="tab-lbl" data-i18n="navTesti">Testi</span>
       </button>
-    </nav>
 
-    <div class="nav-controls">
       <div class="notif-wrap" id="notifWrap">
         <button id="notifBellBtn" class="ctrl-pill notif-btn" onclick="toggleNotifPanel(event)" type="button" title="Notifications" aria-label="Notifications" aria-expanded="false">
           <span>&#128276;</span>
@@ -904,7 +904,9 @@ main { padding: 18px 0 88px; }
           <div id="notifList" class="notif-list"></div>
         </div>
       </div>
+    </nav>
 
+    <div class="nav-controls">
       <button class="user-chip" onclick="switchTab('profile')" type="button" title="Profile">
         <span id="navUserAvatar" class="avatar avatar-sm">JD</span>
         <span id="navUserName">Juan Dela Cruz</span>
