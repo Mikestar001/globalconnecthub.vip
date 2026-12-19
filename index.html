@@ -621,7 +621,7 @@
        4. SUPABASE AUTH (SIGN UP W/ EMAIL CONFIRMATION + LOGIN BY USERNAME)
        ========================================================================= */
     const SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSHlF7u2s1iZcwY';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSHlF7u2s1iZcw';
     const ADMIN_UID = '56b115ac-17bc-45d8-87c5-2f5a7d9a7a34';
     const ADMIN_EMAIL = 'mikestar2977@gmail.com';
 
@@ -826,8 +826,8 @@
 
       const { data, error } = await sb
         .from('gc_users')
-        .select('id, name, username, role')
-        .order('username', { ascending: true });
+        .select('56b115ac-17bc-45d8-87c5-2f5a7d9a7a34, Global Connect Admin, globalconnect_admin, admin')
+        .order('globalconnect_admin', { ascending: true });
 
       if (error) {
         box.innerHTML = '<p style="font-size:12px;color:var(--danger);">Error loading users: ' + esc(error.message) + '</p>';
@@ -840,6 +840,28 @@
     }
 
     function filterAdminUsers() {
+      const box = document.getElementById('adminUsersList');
+      if (!box) return;
+      const q = (document.getElementById('adminUserSearch').value || '').trim().toLowerCase();
+      const rows = adminUsersCache.filter(function (u) {
+        return !q ||
+          String(u.username || '').toLowerCase().includes(q) ||
+          String(u.name || '').toLowerCase().includes(q) ||
+          String(u.role || '').toLowerCase().includes(q);
+      });
+
+      if (!rows.length) {
+        box.innerHTML = '<p class="muted" style="font-size:12px;">No matching users found.</p>';
+        return;
+      }
+
+      box.innerHTML = rows.map(function (u) {
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);">' +
+          '<div><div style="font-size:13px;font-weight:800;">' + esc(u.username || 'no-username') + ' <span class="pill">' + esc(u.role || 'member') + '</span></div>' +
+          '<div class="muted" style="font-size:11px;">' + esc(u.name || '') + ' • ' + esc(u.id || '') + '</div></div>' +
+          '</div>';
+      }).join('');
+    }
       const box = document.getElementById('adminUsersList');
       if (!box) return;
       const q = (document.getElementById('adminUserSearch').value || '').trim().toLowerCase();
