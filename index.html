@@ -481,14 +481,18 @@
           <button class="quick-link" onclick="switchTab('marketplace')" type="button"><span>&#128722;</span><span data-i18n="marketTitle">Global Marketplace</span></button>
           <button class="quick-link" onclick="switchTab('profile')" type="button"><span>&#128100;</span><span data-i18n="linkProfile">My Profile &amp; Photo</span></button>
           <button class="quick-link" onclick="switchTab('friends')" type="button"><span>&#128101;</span><span data-i18n="linkFriends">Friends &amp; Requests</span></button>
-  
+          <button class="quick-link" onclick="switchTab('testi')" type="button"><span>&#128140;</span><span data-i18n="linkTesti">Testi / Testimonials</span></button>
+         
+        </div>
+      </aside>
+
       <div class="feed-col">
         <div id="composerBox" class="card card-retro composer">
           <div class="composer-top">
             <button id="composerAvatar" class="avatar" onclick="openAvatarModal()" type="button" title="Change Profile Photo">JD</button>
             <textarea id="postText" rows="3" placeholder="What's on your mind? Share a story or photos..."></textarea>
           </div>
-          <div class="composer-drop-hint" data-i18n="dropHint">Tip: Drag &amp; drop multiple photos here (max 30).</div>
+          <div class="composer-drop-hint" data-i18n="dropHint">Tip: Drag &amp; drop multiple photos here (max 10).</div>
           <input id="photoFileInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoFilesSelected(this.files)" />
 
           <div id="photoPreviewWrap" class="preview-wrap hidden">
