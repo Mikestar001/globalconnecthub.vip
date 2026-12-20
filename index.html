@@ -139,6 +139,12 @@
       border-left: 2px solid var(--border-color);
       margin-top: 6px;
     }
+    .comment-actions-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
     .reply-toggle-btn {
       background: transparent;
       border: none;
@@ -146,10 +152,19 @@
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
-      margin-top: 4px;
       padding: 0;
     }
     .reply-toggle-btn:hover { text-decoration: underline; }
+    .delete-comment-btn {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+    .delete-comment-btn:hover { text-decoration: underline; }
     .reply-form {
       display: flex;
       gap: 6px;
@@ -682,6 +697,12 @@
       saveState();
       renderFeed();
     }
+    function canDeleteItem(postAuthor, itemAuthor) {
+      const me = String(state.userName || '').trim().toLowerCase();
+      const isPostOwner = me && me === String(postAuthor || '').trim().toLowerCase();
+      const isItemOwner = me && me === String(itemAuthor || '').trim().toLowerCase();
+      return isAdminUser || isPostOwner || isItemOwner;
+    }
     function addComment(e, id) {
       e.preventDefault();
       const input = document.getElementById('c_' + id);
@@ -731,6 +752,32 @@
       inp.value = '';
       saveState();
       renderFeed();
+    }
+    function deleteComment(postId, commentIndex) {
+      const p = state.posts.find(function (x) { return x.id === postId; });
+      if (!p || !p.comments || !p.comments[commentIndex]) return;
+      if (!canDeleteItem(p.author, p.comments[commentIndex].author)) {
+        showToast('You can only delete your own comment or comments on your post.');
+        return;
+      }
+      p.comments.splice(commentIndex, 1);
+      saveState();
+      renderFeed();
+      showToast('Comment deleted.');
+    }
+    function deleteReply(postId, commentIndex, replyIndex) {
+      const p = state.posts.find(function (x) { return x.id === postId; });
+      if (!p || !p.comments || !p.comments[commentIndex]) return;
+      const replies = p.comments[commentIndex].replies;
+      if (!Array.isArray(replies) || !replies[replyIndex]) return;
+      if (!canDeleteItem(p.author, replies[replyIndex].author)) {
+        showToast('You can only delete your own reply or replies on your post.');
+        return;
+      }
+      replies.splice(replyIndex, 1);
+      saveState();
+      renderFeed();
+      showToast('Reply deleted.');
     }
     function sendGroupMessage(e) {
       e.preventDefault();
@@ -812,16 +859,24 @@
     function renderFeed() {
       document.getElementById('feedContainer').innerHTML = state.posts.map(function (p) {
         const commentsHtml = (p.comments || []).map(function (c, idx) {
-          const repliesHtml = (c.replies || []).map(function (r) {
+          const canDelComment = canDeleteItem(p.author, c.author);
+
+          const repliesHtml = (c.replies || []).map(function (r, rIdx) {
+            const canDelReply = canDeleteItem(p.author, r.author);
             return '<div class="comment-bubble" style="margin-top:4px;">' +
               '<div><strong>' + esc(r.author) + ':</strong> ' + esc(r.text) + '</div>' +
+              '<div class="comment-actions-row">' +
               '<button type="button" class="reply-toggle-btn" onclick="toggleReplyBox(\'' + p.id + '\',' + idx + ',\'' + esc(r.author) + '\')">Reply</button>' +
-              '</div>';
+              (canDelReply ? '<button type="button" class="delete-comment-btn" onclick="deleteReply(\'' + p.id + '\',' + idx + ',' + rIdx + ')">Delete</button>' : '') +
+              '</div></div>';
           }).join('');
 
           return '<div class="comment-bubble">' +
             '<div><strong>' + esc(c.author) + ':</strong> ' + esc(c.text) + '</div>' +
+            '<div class="comment-actions-row">' +
             '<button type="button" class="reply-toggle-btn" onclick="toggleReplyBox(\'' + p.id + '\',' + idx + ',\'' + esc(c.author) + '\')">Reply</button>' +
+            (canDelComment ? '<button type="button" class="delete-comment-btn" onclick="deleteComment(\'' + p.id + '\',' + idx + ')">Delete</button>' : '') +
+            '</div>' +
             (repliesHtml ? '<div class="comment-replies">' + repliesHtml + '</div>' : '') +
             '<form id="rf_' + p.id + '_' + idx + '" class="reply-form hidden" onsubmit="addReply(event,\'' + p.id + '\',' + idx + ')">' +
             '<input id="ri_' + p.id + '_' + idx + '" class="field-input" type="text" placeholder="Write a reply..." />' +
