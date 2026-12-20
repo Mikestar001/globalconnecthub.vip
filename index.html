@@ -292,7 +292,7 @@
     const ADMIN_UID = '56b115ac-17bc-45d8-87c5-2f5a7d9a7a34';
     const ADMIN_EMAIL = 'mikestar2977@gmail.com';
     const POST_BUCKET = 'wall_photos';
-    const STORAGE_KEY = 'gc_standalone_state_v2';
+    const STORAGE_KEY = 'gc_standalone_state_v3';
 
     const sb = (window.supabase && typeof window.supabase.createClient === 'function')
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
@@ -331,23 +331,17 @@
       document.getElementById('modeLabel').textContent = isDay ? 'Dark' : 'Light';
     }
 
-    // Cross-device directory sync from public.gc_users
     async function syncDirectoryFromSupabase() {
       if (!sb) return;
       const { data, error } = await sb.from('gc_users').select('id, name, username, role').order('name', { ascending: true }).limit(50);
       if (error || !Array.isArray(data)) return;
       state.friends = data.map(u => ({
-        id: u.id,
-        name: u.name || u.username || 'Member',
-        handle: '@' + (u.username || 'member'),
+        id: u.id, name: u.name || u.username || 'Member', handle: '@' + (u.username || 'member'),
         status: u.role === 'admin' ? 'Admin' : 'Member'
       }));
-      saveState();
-      renderFriends();
-      renderProfile();
+      saveState(); renderFriends(); renderProfile();
     }
 
-    // Optional table sync (safe no-op if tables aren't created yet)
     async function syncContentFromSupabase() {
       if (!sb) return;
       const [postsRes, mktRes, roomRes] = await Promise.all([
@@ -355,11 +349,10 @@
         sb.from('gc_listings').select('*').order('created_at', { ascending: false }).limit(30),
         sb.from('gc_room_messages').select('*').order('created_at', { ascending: true }).limit(50)
       ]);
-      if (!postsRes.error && Array.isArray(postsRes.data) && postsRes.data.length) state.posts = postsRes.data;
-      if (!mktRes.error && Array.isArray(mktRes.data) && mktRes.data.length) state.listings = mktRes.data;
-      if (!roomRes.error && Array.isArray(roomRes.data) && roomRes.data.length) state.roomMessages = roomRes.data;
-      saveState();
-      renderAll();
+      if (!postsRes.error && Array.isArray(postsRes.data)) state.posts = postsRes.data;
+      if (!mktRes.error && Array.isArray(mktRes.data)) state.listings = mktRes.data;
+      if (!roomRes.error && Array.isArray(roomRes.data)) state.roomMessages = roomRes.data;
+      saveState(); renderAll();
     }
 
     function setupRealtimeSync() {
@@ -374,7 +367,6 @@
         .subscribe();
     }
 
-    // Uploads + Feed + Market + Room + Profile
     function addFilesToQueue(e, q, max) {
       for (const f of Array.from(e.target.files || [])) {
         if (!f.type.startsWith('image/') || f.size > 6 * 1024 * 1024 || q.length >= max) continue;
@@ -410,14 +402,43 @@
       return urls;
     }
 
+    async function syncPostToSupabase(p) {
+      if (!sb || !p) return;
+      const { error } = await sb.from('gc_posts').update({
+        likes: p.likes || 0,
+        comments: Array.isArray(p.comments) ? p.comments : []
+      }).eq('id', p.id);
+      if (error) {
+        console.error('gc_posts update error:', error);
+        showToast('Sync error: ' + error.message);
+      }
+    }
+
     async function createPost() {
       const text = document.getElementById('postText').value.trim();
       if (!text && !pendingPostPhotos.length) return showToast('Write something or attach a photo.');
       const mood = document.getElementById('postMood').value;
       const photoUrls = await uploadPhotoBatch(pendingPostPhotos, 'posts');
-      const post = { id: 'p_' + Date.now(), author: state.userName, mood, time: 'Just now', text, photoUrl: photoUrls[0] || '', photoUrls, likes: 0, liked: false, comments: [] };
+      const post = {
+        id: 'p_' + Date.now(),
+        author: state.userName,
+        mood,
+        time: 'Just now',
+        text,
+        photoUrl: photoUrls[0] || '',
+        photoUrls,
+        likes: 0,
+        liked: false,
+        comments: []
+      };
       state.posts.unshift(post);
-      if (sb && currentAuthUser) await sb.from('gc_posts').insert(post).catch(() => {});
+      if (sb) {
+        const { error } = await sb.from('gc_posts').insert(post);
+        if (error) {
+          console.error('gc_posts insert error:', error);
+          showToast('Post sync error: ' + error.message);
+        }
+      }
       document.getElementById('postText').value = '';
       pendingPostPhotos = [];
       renderPreviewGrid('postPhotoPreviewGrid','postPhotoName',pendingPostPhotos,'removePostPhoto');
@@ -428,18 +449,62 @@
       const me = String(state.userName || '').trim().toLowerCase();
       return isAdminUser || (me && (me === String(postAuthor || '').toLowerCase() || me === String(itemAuthor || '').toLowerCase()));
     }
-    function toggleLike(id) { const p = state.posts.find(x => x.id === id); if (!p) return; p.liked = !p.liked; p.likes += p.liked ? 1 : -1; saveState(); renderFeed(); }
-    function addComment(e, id) { e.preventDefault(); const inp = document.getElementById('c_' + id); const text = inp.value.trim(); if (!text) return; const p = state.posts.find(x => x.id === id); if (!p) return; p.comments.push({ id: 'cm_' + Date.now(), author: state.userName, text, replies: [] }); inp.value = ''; saveState(); renderFeed(); }
-    function toggleReplyBox(pid, idx, name) { const box = document.getElementById(`rf_${pid}_${idx}`); if (!box) return; box.classList.remove('hidden'); const inp = document.getElementById(`ri_${pid}_${idx}`); if (inp) { if (name) inp.value = '@' + name + ' '; inp.focus(); } }
-    function addReply(e, pid, idx) { e.preventDefault(); const inp = document.getElementById(`ri_${pid}_${idx}`); const text = inp?.value.trim(); if (!text) return; const p = state.posts.find(x => x.id === pid); p.comments[idx].replies.push({ author: state.userName, text }); inp.value = ''; saveState(); renderFeed(); }
-    function deleteComment(pid, idx) { const p = state.posts.find(x => x.id === pid); if (!p || !canDeleteItem(p.author, p.comments[idx]?.author)) return; p.comments.splice(idx, 1); saveState(); renderFeed(); }
-    function deleteReply(pid, idx, rIdx) { const p = state.posts.find(x => x.id === pid); if (!p || !canDeleteItem(p.author, p.comments[idx]?.replies?.[rIdx]?.author)) return; p.comments[idx].replies.splice(rIdx, 1); saveState(); renderFeed(); }
+    function toggleLike(id) {
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      p.liked = !p.liked;
+      p.likes = (p.likes || 0) + (p.liked ? 1 : -1);
+      saveState(); renderFeed(); syncPostToSupabase(p);
+    }
+    function addComment(e, id) {
+      e.preventDefault();
+      const inp = document.getElementById('c_' + id);
+      const text = inp.value.trim();
+      if (!text) return;
+      const p = state.posts.find(x => x.id === id);
+      if (!p) return;
+      if (!Array.isArray(p.comments)) p.comments = [];
+      p.comments.push({ id: 'cm_' + Date.now(), author: state.userName, text, replies: [] });
+      inp.value = '';
+      saveState(); renderFeed(); syncPostToSupabase(p);
+    }
+    function toggleReplyBox(pid, idx, name) {
+      const box = document.getElementById(`rf_${pid}_${idx}`);
+      if (!box) return;
+      box.classList.remove('hidden');
+      const inp = document.getElementById(`ri_${pid}_${idx}`);
+      if (inp) { if (name) inp.value = '@' + name + ' '; inp.focus(); }
+    }
+    function addReply(e, pid, idx) {
+      e.preventDefault();
+      const inp = document.getElementById(`ri_${pid}_${idx}`);
+      const text = inp?.value.trim();
+      if (!text) return;
+      const p = state.posts.find(x => x.id === pid);
+      if (!p || !p.comments || !p.comments[idx]) return;
+      if (!Array.isArray(p.comments[idx].replies)) p.comments[idx].replies = [];
+      p.comments[idx].replies.push({ author: state.userName, text });
+      inp.value = '';
+      saveState(); renderFeed(); syncPostToSupabase(p);
+    }
+    function deleteComment(pid, idx) {
+      const p = state.posts.find(x => x.id === pid);
+      if (!p || !canDeleteItem(p.author, p.comments[idx]?.author)) return;
+      p.comments.splice(idx, 1);
+      saveState(); renderFeed(); syncPostToSupabase(p);
+    }
+    function deleteReply(pid, idx, rIdx) {
+      const p = state.posts.find(x => x.id === pid);
+      if (!p || !canDeleteItem(p.author, p.comments[idx]?.replies?.[rIdx]?.author)) return;
+      p.comments[idx].replies.splice(rIdx, 1);
+      saveState(); renderFeed(); syncPostToSupabase(p);
+    }
 
     async function sendGroupMessage(e) {
       e.preventDefault(); const inp = document.getElementById('groupMsgInput'); const text = inp.value.trim(); if (!text) return;
       const msg = { sender: state.userName, text, time: 'Now' };
       state.roomMessages.push(msg);
-      if (sb && currentAuthUser) await sb.from('gc_room_messages').insert(msg).catch(() => {});
+      if (sb) { const { error } = await sb.from('gc_room_messages').insert(msg); if (error) showToast('Room sync error: ' + error.message); }
       inp.value = ''; saveState(); renderRoom();
     }
     function toggleRoomMute() { state.roomMuted = !state.roomMuted; saveState(); renderRoom(); }
@@ -453,7 +518,7 @@
       const photoUrls = await uploadPhotoBatch(pendingMarketPhotos, 'market');
       const item = { id: 'm_' + Date.now(), title, price, seller: state.userName, desc: desc || 'Available now.', photoUrls };
       state.listings.unshift(item);
-      if (sb && currentAuthUser) await sb.from('gc_listings').insert(item).catch(() => {});
+      if (sb) { const { error } = await sb.from('gc_listings').insert(item); if (error) showToast('Market sync error: ' + error.message); }
       document.getElementById('mktTitle').value = ''; document.getElementById('mktPrice').value = ''; document.getElementById('mktDesc').value = '';
       pendingMarketPhotos = []; renderPreviewGrid('mktPhotoPreviewGrid','mktPhotoName',pendingMarketPhotos,'removeMarketPhoto');
       saveState(); renderAll(); showToast('Listing published!');
@@ -466,7 +531,6 @@
       saveState(); renderAll(); showToast('Profile saved!');
     }
 
-    // DM + WebRTC signaling over Supabase Realtime Broadcast
     function callRoomId(a, b) { return [String(a || 'anon'), String(b || 'anon')].sort().join('__'); }
     function openDmChat(name) {
       activeDmPartner = name;
@@ -547,7 +611,6 @@
       document.getElementById('dmCallOverlay').classList.add('hidden');
     }
 
-    // Rendering
     function renderMediaGrid(urls, legacy, alt) {
       const list = Array.isArray(urls) && urls.length ? urls : (legacy ? [legacy] : []);
       if (!list.length) return '';
@@ -593,7 +656,6 @@
     }
     function renderAll() { applyMode(); renderProfile(); renderFeed(); renderRoom(); renderMarket(); renderFriends(); }
 
-    // Auth & Admin
     function setAuthStatus(msg, err) { const el = document.getElementById('authStatusMsg'); el.textContent = msg; el.style.color = err ? 'var(--danger)' : 'var(--success)'; el.classList.remove('hidden'); }
     function switchAuthTab(tab) { const l = tab === 'login'; document.getElementById('loginForm').classList.toggle('hidden', !l); document.getElementById('signupForm').classList.toggle('hidden', l); document.getElementById('authTabLogin').className = l ? 'btn-primary' : 'btn-subtle'; document.getElementById('authTabSignup').className = !l ? 'btn-primary' : 'btn-subtle'; document.getElementById('authStatusMsg').classList.add('hidden'); }
     function openAuthModal(tab) { if (currentAuthUser) return handleLogout(); switchAuthTab(tab || 'login'); document.getElementById('authModal').classList.remove('hidden'); }
@@ -639,7 +701,7 @@
       document.getElementById('adminStatMarket').textContent = state.listings.length;
       document.getElementById('adminPostsList').innerHTML = state.posts.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);"><div><div style="font-size:12px;font-weight:800;">${esc(p.author)}</div><div class="muted" style="font-size:11px;">${esc(p.text||'[Photo post]')}</div></div><button class="btn-danger-soft" type="button" onclick="deleteAdminPost('${p.id}')">Delete</button></div>`).join('');
     }
-    async function deleteAdminPost(id) { state.posts = state.posts.filter(p => p.id !== id); if (sb) await sb.from('gc_posts').delete().eq('id', id).catch(() => {}); saveState(); renderFeed(); renderAdminPanel(); }
+    async function deleteAdminPost(id) { state.posts = state.posts.filter(p => p.id !== id); if (sb) { const { error } = await sb.from('gc_posts').delete().eq('id', id); if (error) showToast('Delete sync error: ' + error.message); } saveState(); renderFeed(); renderAdminPanel(); }
     async function loadAdminUsers() {
       if (!sb || !isAdminUser) return;
       const { data } = await sb.from('gc_users').select('id, name, username, role').order('username', { ascending: true });
