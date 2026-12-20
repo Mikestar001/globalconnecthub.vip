@@ -133,28 +133,29 @@
     .post-actions { display: flex; gap: 8px; border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 10px; }
     .comment-bubble { background: var(--bg-subtle); border-radius: 10px; padding: 8px 10px; font-size: 12px; margin-top: 6px; }
     .comment-form { display: flex; gap: 6px; margin-top: 8px; }
-.comment-replies {
-  margin-left: 22px;
-  padding-left: 10px;
-  border-left: 2px solid var(--border-color);
-  margin-top: 6px;
-}
-.reply-toggle-btn {
-  background: transparent;
-  border: none;
-  color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  margin-top: 4px;
-  padding: 0;
-}
-.reply-toggle-btn:hover { text-decoration: underline; }
-.reply-form {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
-}
+    .comment-replies {
+      margin-left: 22px;
+      padding-left: 10px;
+      border-left: 2px solid var(--border-color);
+      margin-top: 6px;
+    }
+    .reply-toggle-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+      padding: 0;
+    }
+    .reply-toggle-btn:hover { text-decoration: underline; }
+    .reply-form {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
     /* Market Grid */
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
     .market-price { font-size: 17px; font-weight: 900; color: var(--accent); margin: 4px 0; }
@@ -461,7 +462,8 @@
           id: 'p1', author: 'Maria Santos', mood: 'Connecting', time: 'Just now',
           text: 'Welcome to Global Connect! Sign up with your email to confirm your account, then log in anytime using your desired username.',
           photoUrl: '', photoUrls: [],
-          likes: 12, liked: false, comments: [{ author: 'Mark Reyes', text: 'Excited for everyone to join!' }]
+          likes: 12, liked: false,
+          comments: [{ id: 'cm_1', author: 'Mark Reyes', text: 'Excited for everyone to join!', replies: [] }]
         }
       ],
       listings: [
@@ -538,7 +540,7 @@
     }
 
     /* =========================================================================
-       3. MULTI-PHOTO UPLOAD (FEED & MARKETPLACE), ROOM & PROFILE
+       3. MULTI-PHOTO UPLOAD (FEED & MARKETPLACE), COMMENTS, ROOM & PROFILE
        ========================================================================= */
     function addFilesToQueue(event, queue, maxCount) {
       const files = Array.from(event.target.files || []);
@@ -687,8 +689,46 @@
       if (!text) return;
       const p = state.posts.find(function (x) { return x.id === id; });
       if (!p) return;
-      p.comments.push({ author: state.userName, text: text });
+      if (!Array.isArray(p.comments)) p.comments = [];
+      p.comments.push({
+        id: 'cm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        author: state.userName,
+        text: text,
+        replies: []
+      });
       input.value = '';
+      saveState();
+      renderFeed();
+    }
+    function toggleReplyBox(postId, commentIndex, mentionName) {
+      const box = document.getElementById('rf_' + postId + '_' + commentIndex);
+      if (!box) return;
+
+      box.classList.remove('hidden');
+      const inp = document.getElementById('ri_' + postId + '_' + commentIndex);
+      if (inp) {
+        if (mentionName) {
+          inp.value = '@' + mentionName + ' ';
+        }
+        inp.focus();
+      }
+    }
+    function addReply(e, postId, commentIndex) {
+      e.preventDefault();
+      const inp = document.getElementById('ri_' + postId + '_' + commentIndex);
+      const text = inp ? inp.value.trim() : '';
+      if (!text) return;
+      const p = state.posts.find(function (x) { return x.id === postId; });
+      if (!p || !p.comments || !p.comments[commentIndex]) return;
+      if (!Array.isArray(p.comments[commentIndex].replies)) {
+        p.comments[commentIndex].replies = [];
+      }
+      p.comments[commentIndex].replies.push({
+        id: 'rp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        author: state.userName,
+        text: text
+      });
+      inp.value = '';
       saveState();
       renderFeed();
     }
@@ -771,9 +811,24 @@
 
     function renderFeed() {
       document.getElementById('feedContainer').innerHTML = state.posts.map(function (p) {
-        const commentsHtml = (p.comments || []).map(function (c) {
-          return '<div class="comment-bubble"><strong>' + esc(c.author) + ':</strong> ' + esc(c.text) + '</div>';
+        const commentsHtml = (p.comments || []).map(function (c, idx) {
+          const repliesHtml = (c.replies || []).map(function (r) {
+            return '<div class="comment-bubble" style="margin-top:4px;">' +
+              '<div><strong>' + esc(r.author) + ':</strong> ' + esc(r.text) + '</div>' +
+              '<button type="button" class="reply-toggle-btn" onclick="toggleReplyBox(\'' + p.id + '\',' + idx + ',\'' + esc(r.author) + '\')">Reply</button>' +
+              '</div>';
+          }).join('');
+
+          return '<div class="comment-bubble">' +
+            '<div><strong>' + esc(c.author) + ':</strong> ' + esc(c.text) + '</div>' +
+            '<button type="button" class="reply-toggle-btn" onclick="toggleReplyBox(\'' + p.id + '\',' + idx + ',\'' + esc(c.author) + '\')">Reply</button>' +
+            (repliesHtml ? '<div class="comment-replies">' + repliesHtml + '</div>' : '') +
+            '<form id="rf_' + p.id + '_' + idx + '" class="reply-form hidden" onsubmit="addReply(event,\'' + p.id + '\',' + idx + ')">' +
+            '<input id="ri_' + p.id + '_' + idx + '" class="field-input" type="text" placeholder="Write a reply..." />' +
+            '<button class="btn-primary" type="submit">Send</button></form>' +
+            '</div>';
         }).join('');
+
         const mediaHtml = renderMediaGrid(p.photoUrls, p.photoUrl, 'Post photo by ' + p.author);
         return '<article class="card">' +
           '<div class="post-header"><div style="display:flex;align-items:center;gap:10px;">' +
