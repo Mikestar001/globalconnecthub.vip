@@ -13,299 +13,78 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg-page: #0b1120;
-      --bg-card: #111827;
-      --bg-subtle: #1e293b;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border-color: #334155;
-      --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
-      --danger: #ef4444;
-      --success: #22c55e;
-      --radius: 14px;
+      --bg-page: #0b1120; --bg-card: #111827; --bg-subtle: #1e293b;
+      --text-main: #f8fafc; --text-muted: #94a3b8; --border-color: #334155;
+      --accent: #38bdf8; --accent-hover: #0ea5e9; --danger: #ef4444; --success: #22c55e; --radius: 14px;
     }
     body.mode-day {
-      --bg-page: #f1f5f9;
-      --bg-card: #ffffff;
-      --bg-subtle: #f8fafc;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --border-color: #cbd5e1;
-      --accent: #0284c7;
-      --accent-hover: #0369a1;
+      --bg-page: #f1f5f9; --bg-card: #ffffff; --bg-subtle: #f8fafc;
+      --text-main: #0f172a; --text-muted: #64748b; --border-color: #cbd5e1;
+      --accent: #0284c7; --accent-hover: #0369a1;
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg-page); color: var(--text-main); min-height: 100vh; padding-bottom: 60px; }
     .hidden { display: none !important; }
     .muted { color: var(--text-muted); }
-
-    /* Header */
-    header {
-      position: sticky; top: 0; z-index: 40;
-      background: var(--bg-card); border-bottom: 1px solid var(--border-color);
-      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    }
+    header { position: sticky; top: 0; z-index: 40; background: var(--bg-card); border-bottom: 1px solid var(--border-color); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 18px; letter-spacing: -0.3px; }
     .brand-dot { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #0ea5e9, #6366f1); display: grid; place-items: center; color: #fff; font-size: 18px; }
     .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .nav-tab {
-      background: transparent; color: var(--text-muted); border: 1px solid transparent;
-      padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer;
-    }
+    .nav-tab { background: transparent; color: var(--text-muted); border: 1px solid transparent; padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer; }
     .nav-tab.active, .nav-tab:hover { background: var(--bg-subtle); color: var(--text-main); border-color: var(--border-color); }
     .nav-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .ctrl-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
-      background: var(--bg-subtle); border: 1px solid var(--border-color); color: var(--text-main);
-      font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .ctrl-pill:hover { border-color: var(--accent); }
-
-    /* Layout */
+    .ctrl-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--bg-subtle); border: 1px solid var(--border-color); color: var(--text-main); font-size: 12px; font-weight: 700; cursor: pointer; }
     main { max-width: 1120px; margin: 18px auto; padding: 0 14px; display: grid; grid-template-columns: 260px 1fr; gap: 18px; }
     @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
-
-    .card {
-      background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: var(--radius); padding: 14px;
-    }
+    .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 14px; }
     .stack { display: flex; flex-direction: column; gap: 14px; }
-
-    /* Buttons & Inputs */
-    .btn-primary {
-      background: var(--accent); color: #0f172a; border: none; border-radius: 10px;
-      padding: 8px 14px; font-size: 13px; font-weight: 800; cursor: pointer;
-    }
+    .btn-primary { background: var(--accent); color: #0f172a; border: none; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 800; cursor: pointer; }
     body.mode-day .btn-primary { color: #ffffff; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-subtle {
-      background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border-color);
-      border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    .btn-danger-soft {
-      background: rgba(239,68,68,0.14); color: var(--danger); border: 1px solid rgba(239,68,68,0.35);
-      border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .field-input, textarea.field-input, select.field-input {
-      width: 100%; background: var(--bg-subtle); color: var(--text-main);
-      border: 1px solid var(--border-color); border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none;
-    }
-    .field-input:focus { border-color: var(--accent); }
-
-    /* Avatars */
-    .avatar {
-      width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #6366f1);
-      color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; flex-shrink: 0;
-    }
+    .btn-subtle { background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-danger-soft { background: rgba(239,68,68,0.14); color: var(--danger); border: 1px solid rgba(239,68,68,0.35); border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .field-input, textarea.field-input, select.field-input { width: 100%; background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none; }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; flex-shrink: 0; }
     .avatar-sm { width: 30px; height: 30px; font-size: 11px; }
-
-    /* Posts & Media */
     .post-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
     .post-body { font-size: 14px; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap; }
-    .post-media {
-      width: 100%; max-height: 460px; object-fit: cover; border-radius: 12px;
-      border: 1px solid var(--border-color); margin-bottom: 10px; display: block;
-    }
-    .post-media-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 8px; margin-bottom: 10px;
-    }
-    .post-media-grid img {
-      width: 100%; max-height: 300px; object-fit: cover; border-radius: 10px;
-      border: 1px solid var(--border-color); display: block;
-    }
+    .post-media { width: 100%; max-height: 460px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 10px; display: block; }
+    .post-media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .post-media-grid img { width: 100%; max-height: 300px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-color); display: block; }
     .photo-upload-bar { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
-    .photo-preview-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-      gap: 8px; margin-top: 10px;
-    }
-    .photo-preview-item {
-      position: relative; border-radius: 10px; overflow: hidden;
-      border: 1px solid var(--border-color); aspect-ratio: 1 / 1;
-    }
+    .photo-preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 10px; }
+    .photo-preview-item { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); aspect-ratio: 1 / 1; }
     .photo-preview-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .photo-remove-btn {
-      position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%;
-      border: none; background: rgba(2,6,23,0.82); color: #fff; font-weight: 800; cursor: pointer;
-    }
+    .photo-remove-btn { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(2,6,23,0.82); color: #fff; font-weight: 800; cursor: pointer; }
     .post-actions { display: flex; gap: 8px; border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 10px; }
     .comment-bubble { background: var(--bg-subtle); border-radius: 10px; padding: 8px 10px; font-size: 12px; margin-top: 6px; }
-    .comment-form { display: flex; gap: 6px; margin-top: 8px; }
-    .comment-replies {
-      margin-left: 22px;
-      padding-left: 10px;
-      border-left: 2px solid var(--border-color);
-      margin-top: 6px;
-    }
-    .comment-actions-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 4px;
-    }
-    .reply-toggle-btn {
-      background: transparent;
-      border: none;
-      color: var(--accent);
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 0;
-    }
-    .reply-toggle-btn:hover { text-decoration: underline; }
-    .delete-comment-btn {
-      background: transparent;
-      border: none;
-      color: var(--danger);
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 0;
-    }
-    .delete-comment-btn:hover { text-decoration: underline; }
-    .reply-form {
-      display: flex;
-      gap: 6px;
-      margin-top: 6px;
-    }
-
-    /* Market Grid */
+    .comment-form, .reply-form { display: flex; gap: 6px; margin-top: 8px; }
+    .comment-replies { margin-left: 22px; padding-left: 10px; border-left: 2px solid var(--border-color); margin-top: 6px; }
+    .comment-actions-row { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+    .reply-toggle-btn, .delete-comment-btn { background: transparent; border: none; font-size: 11px; font-weight: 700; cursor: pointer; padding: 0; }
+    .reply-toggle-btn { color: var(--accent); }
+    .delete-comment-btn { color: var(--danger); }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
     .market-price { font-size: 17px; font-weight: 900; color: var(--accent); margin: 4px 0; }
     .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--bg-subtle); border: 1px solid var(--border-color); }
-
-    /* Messenger-style Direct Chat Widget */
-    .dm-dock {
-      position: fixed;
-      bottom: 16px;
-      right: 16px;
-      width: 340px;
-      max-width: calc(100vw - 24px);
-      height: 460px;
-      max-height: 75vh;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 16px;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
-      display: flex;
-      flex-direction: column;
-      z-index: 120;
-      overflow: hidden;
-    }
-    .dm-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      background: var(--bg-subtle);
-      border-bottom: 1px solid var(--border-color);
-      gap: 8px;
-    }
-    .dm-icon-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-main);
-      font-size: 16px;
-      cursor: pointer;
-      padding: 4px 6px;
-      border-radius: 8px;
-    }
-    .dm-icon-btn:hover { background: rgba(56, 189, 248, 0.16); }
-    .dm-messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .dm-bubble {
-      max-width: 80%;
-      padding: 8px 11px;
-      border-radius: 14px;
-      font-size: 12.5px;
-      line-height: 1.4;
-      word-wrap: break-word;
-    }
-    .dm-bubble.me {
-      align-self: flex-end;
-      background: var(--accent);
-      color: #0f172a;
-      border-bottom-right-radius: 4px;
-    }
-    body.mode-day .dm-bubble.me { color: #ffffff; }
-    .dm-bubble.them {
-      align-self: flex-start;
-      background: var(--bg-subtle);
-      color: var(--text-main);
-      border-bottom-left-radius: 4px;
-    }
-    .dm-bubble img {
-      width: 100%;
-      max-width: 200px;
-      border-radius: 10px;
-      margin-top: 4px;
-      display: block;
-    }
-    .dm-composer {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 10px;
-      border-top: 1px solid var(--border-color);
-      background: var(--bg-card);
-    }
-    .dm-call-overlay {
-      position: absolute;
-      inset: 0;
-      background: #020617;
-      z-index: 10;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 20px 14px;
-      color: #f8fafc;
-    }
-    .dm-video-box {
-      width: 100%;
-      flex: 1;
-      background: #0f172a;
-      border-radius: 12px;
-      margin: 12px 0;
-      overflow: hidden;
-      display: grid;
-      place-items: center;
-      position: relative;
-    }
-    .dm-video-box video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 100; background: rgba(2, 6, 23, 0.78);
-      display: grid; place-items: center; padding: 16px;
-    }
-    .modal-card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
-    .modal-close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; line-height: 1; }
-
-    /* Toast */
-    #toast {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      background: #0f172a; color: #f8fafc; border: 1px solid var(--accent);
-      padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 200;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-    }
+    .dm-dock { position: fixed; bottom: 16px; right: 16px; width: 340px; max-width: calc(100vw - 24px); height: 460px; max-height: 75vh; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 18px 45px rgba(0,0,0,0.55); display: flex; flex-direction: column; z-index: 120; overflow: hidden; }
+    .dm-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); gap: 8px; }
+    .dm-icon-btn { background: transparent; border: none; color: var(--text-main); font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
+    .dm-messages { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .dm-bubble { max-width: 80%; padding: 8px 11px; border-radius: 14px; font-size: 12.5px; line-height: 1.4; }
+    .dm-bubble.me { align-self: flex-end; background: var(--accent); color: #0f172a; }
+    .dm-bubble.them { align-self: flex-start; background: var(--bg-subtle); color: var(--text-main); }
+    .dm-bubble img { width: 100%; max-width: 200px; border-radius: 10px; margin-top: 4px; display: block; }
+    .dm-composer { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--border-color); background: var(--bg-card); }
+    .dm-call-overlay { position: absolute; inset: 0; background: #020617; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 20px 14px; color: #f8fafc; }
+    .dm-video-box { width: 100%; flex: 1; background: #0f172a; border-radius: 12px; margin: 12px 0; overflow: hidden; display: grid; place-items: center; position: relative; }
+    .dm-video-box video { width: 100%; height: 100%; object-fit: cover; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(2,6,23,0.78); display: grid; place-items: center; padding: 16px; }
+    .modal-card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
+    .modal-close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; }
+    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #f8fafc; border: 1px solid var(--accent); padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 200; }
   </style>
 </head>
 <body>
-
-  <!-- HEADER -->
   <header>
     <div class="brand">
       <div class="brand-dot">&#127758;</div>
@@ -314,83 +93,55 @@
         <div class="muted" style="font-size:10px;font-weight:600;">Connecting People, Connecting the World</div>
       </div>
     </div>
-
-    <nav class="nav-tabs" aria-label="Main navigation">
+    <nav class="nav-tabs">
       <button class="nav-tab active" data-tab="feed" onclick="switchTab('feed')" type="button">Feed</button>
       <button class="nav-tab" data-tab="groups" onclick="switchTab('groups')" type="button">Live Rooms</button>
       <button class="nav-tab" data-tab="market" onclick="switchTab('market')" type="button">Marketplace</button>
       <button class="nav-tab" data-tab="friends" onclick="switchTab('friends')" type="button">Friends</button>
       <button class="nav-tab" data-tab="profile" onclick="switchTab('profile')" type="button">Profile</button>
-      <button id="adminNavTab" class="nav-tab hidden" data-tab="admin" onclick="switchTab('admin')" type="button" style="color:#f59e0b;border-color:rgba(245,158,11,0.4);">
-        &#128737;&#65039; Admin Panel
-      </button>
+      <button id="adminNavTab" class="nav-tab hidden" data-tab="admin" onclick="switchTab('admin')" type="button" style="color:#f59e0b;border-color:rgba(245,158,11,0.4);">&#128737;&#65039; Admin Panel</button>
     </nav>
-
     <div class="nav-controls">
-      <button class="ctrl-pill" onclick="toggleMode()" type="button">
-        <span id="modeIcon">&#9728;&#65039;</span><span id="modeLabel">Light</span>
-      </button>
-      <div class="ctrl-pill" onclick="switchTab('profile')" title="View profile">
-        <span class="avatar avatar-sm" id="navAvatar">GC</span>
-        <span id="navUserName">Guest</span>
-      </div>
-      <button id="authNavBtn" class="ctrl-pill" onclick="openAuthModal('login')" type="button">
-        <span>&#128274;</span><span id="authNavLabel">Sign In</span>
-      </button>
+      <button class="ctrl-pill" onclick="toggleMode()" type="button"><span id="modeIcon">&#9728;&#65039;</span><span id="modeLabel">Light</span></button>
+      <div class="ctrl-pill" onclick="switchTab('profile')"><span class="avatar avatar-sm" id="navAvatar">GC</span><span id="navUserName">Guest</span></div>
+      <button id="authNavBtn" class="ctrl-pill" onclick="openAuthModal('login')" type="button"><span>&#128274;</span><span id="authNavLabel">Sign In</span></button>
     </div>
   </header>
 
-  <!-- MAIN CONTENT -->
   <main>
-    <!-- SIDEBAR -->
     <aside class="stack">
       <div class="card">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
           <div class="avatar" id="sideAvatar">GC</div>
-          <div>
-            <div id="sideUserName" style="font-weight:800;font-size:15px;">Guest</div>
-            <div id="sideUserHandle" class="muted" style="font-size:12px;">Not signed in</div>
-          </div>
+          <div><div id="sideUserName" style="font-weight:800;font-size:15px;">Guest</div><div id="sideUserHandle" class="muted" style="font-size:12px;">Not signed in</div></div>
         </div>
-        <p id="sideBio" class="muted" style="font-size:12px;line-height:1.4;margin-bottom:12px;">
-          Sign in or create an account to post updates, join live rooms, and connect globally.
-        </p>
+        <p id="sideBio" class="muted" style="font-size:12px;line-height:1.4;margin-bottom:12px;">Sign in or create an account to post updates, join live rooms, and connect globally.</p>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px;padding-top:10px;border-top:1px solid var(--border-color);">
           <div><div id="statPosts" style="font-weight:900;">0</div><div class="muted" style="font-size:10px;">Posts</div></div>
-          <div><div id="statFriends" style="font-weight:900;">4</div><div class="muted" style="font-size:10px;">Friends</div></div>
+          <div><div id="statFriends" style="font-weight:900;">0</div><div class="muted" style="font-size:10px;">Members</div></div>
           <div><div id="statListings" style="font-weight:900;">0</div><div class="muted" style="font-size:10px;">Market</div></div>
         </div>
       </div>
-
       <div class="card">
         <h3 style="font-size:13px;font-weight:800;margin-bottom:8px;">Active Members</h3>
         <div id="onlineFriendsList" class="stack" style="gap:8px;"></div>
       </div>
     </aside>
 
-    <!-- VIEWS -->
     <section class="stack">
-      <!-- FEED VIEW -->
       <div id="view-feed" class="stack">
         <div class="card">
           <textarea id="postText" class="field-input" rows="3" placeholder="What's on your mind? Share an update with the world..."></textarea>
-
           <div class="photo-upload-bar">
-            <label for="postPhotoInput" class="btn-subtle" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-              <span>&#128247;</span><span>Add Photos</span>
-            </label>
+            <label for="postPhotoInput" class="btn-subtle" style="cursor:pointer;">&#128247; Add Photos</label>
             <input id="postPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePostPhotoSelect(event)" />
             <span id="postPhotoName" class="muted" style="font-size:12px;"></span>
           </div>
-
           <div id="postPhotoPreviewGrid" class="photo-preview-grid hidden"></div>
-
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap;">
             <select id="postMood" class="field-input" style="width:auto;">
-              <option value="Connecting">Connecting</option>
-              <option value="Coffee Time">Coffee Time</option>
-              <option value="Live Session">Live Session</option>
-              <option value="Marketplace Deal">Marketplace Deal</option>
+              <option value="Connecting">Connecting</option><option value="Coffee Time">Coffee Time</option>
+              <option value="Live Session">Live Session</option><option value="Marketplace Deal">Marketplace Deal</option>
             </select>
             <button id="postSubmitBtn" class="btn-primary" onclick="createPost()" type="button">Post Update</button>
           </div>
@@ -398,14 +149,10 @@
         <div id="feedContainer" class="stack"></div>
       </div>
 
-      <!-- LIVE ROOMS / GROUPS VIEW -->
       <div id="view-groups" class="stack hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <div>
-              <h2 style="font-size:17px;font-weight:900;">Global Group Chat &amp; Live Room</h2>
-              <p class="muted" style="font-size:12px;">Real-time community hangout at globalconnecthub.vip</p>
-            </div>
+            <div><h2 style="font-size:17px;font-weight:900;">Global Group Chat &amp; Live Room</h2><p class="muted" style="font-size:12px;">Real-time community hangout at globalconnecthub.vip</p></div>
             <div style="display:flex;gap:6px;">
               <button id="roomMuteBtn" class="btn-subtle" onclick="toggleRoomMute()" type="button">Mute Mic</button>
               <button id="roomVideoBtn" class="btn-subtle" onclick="toggleRoomVideo()" type="button">Start Video</button>
@@ -420,7 +167,6 @@
         </div>
       </div>
 
-      <!-- MARKETPLACE VIEW -->
       <div id="view-market" class="stack hidden">
         <div class="card">
           <h2 style="font-size:16px;font-weight:900;margin-bottom:10px;">Post a Marketplace Listing</h2>
@@ -429,40 +175,26 @@
             <input id="mktPrice" class="field-input" type="number" placeholder="Price (PHP)" min="1" />
           </div>
           <textarea id="mktDesc" class="field-input" rows="2" placeholder="Description, condition, location..."></textarea>
-
           <div class="photo-upload-bar">
-            <label for="mktPhotoInput" class="btn-subtle" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-              <span>&#128247;</span><span>Add Product Photos</span>
-            </label>
+            <label for="mktPhotoInput" class="btn-subtle" style="cursor:pointer;">&#128247; Add Product Photos</label>
             <input id="mktPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handleMarketPhotoSelect(event)" />
             <span id="mktPhotoName" class="muted" style="font-size:12px;"></span>
           </div>
           <div id="mktPhotoPreviewGrid" class="photo-preview-grid hidden"></div>
-
-          <div style="display:flex;justify-content:flex-end;margin-top:8px;">
-            <button id="mktSubmitBtn" class="btn-primary" onclick="createMarketListing()" type="button">Publish Listing</button>
-          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;"><button id="mktSubmitBtn" class="btn-primary" onclick="createMarketListing()" type="button">Publish Listing</button></div>
         </div>
         <div id="marketGrid" class="grid-2"></div>
       </div>
 
-      <!-- FRIENDS VIEW -->
       <div id="view-friends" class="stack hidden">
-        <div class="card">
-          <h2 style="font-size:16px;font-weight:900;margin-bottom:10px;">Community Directory</h2>
-          <div id="friendsGrid" class="grid-2"></div>
-        </div>
+        <div class="card"><h2 style="font-size:16px;font-weight:900;margin-bottom:10px;">Community Directory</h2><div id="friendsGrid" class="grid-2"></div></div>
       </div>
 
-      <!-- PROFILE VIEW -->
       <div id="view-profile" class="stack hidden">
         <div class="card">
           <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap;">
             <div class="avatar" id="profileAvatar" style="width:58px;height:58px;font-size:20px;">GC</div>
-            <div>
-              <h2 id="profileName" style="font-size:20px;font-weight:900;">Guest</h2>
-              <div id="profileHandle" class="muted" style="font-size:13px;">Sign in to manage your Global Connect profile</div>
-            </div>
+            <div><h2 id="profileName" style="font-size:20px;font-weight:900;">Guest</h2><div id="profileHandle" class="muted" style="font-size:13px;">Sign in to manage your Global Connect profile</div></div>
           </div>
           <label style="font-size:11px;font-weight:700;">Display Name</label>
           <input id="profileNameInput" class="field-input" type="text" style="margin:4px 0 8px;" />
@@ -472,240 +204,126 @@
         </div>
       </div>
 
-      <!-- ADMIN PANEL VIEW (visible only to globalconnect_admin) -->
       <div id="view-admin" class="stack hidden">
         <div class="card" style="border-color:rgba(245,158,11,0.45);">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-            <div>
-              <h2 style="font-size:18px;font-weight:900;color:#f59e0b;">&#128737;&#65039; Global Connect Admin Panel</h2>
-              <p class="muted" style="font-size:12px;">Logged in as <strong id="adminIdentityLabel">globalconnect_admin</strong></p>
-            </div>
+            <div><h2 style="font-size:18px;font-weight:900;color:#f59e0b;">&#128737;&#65039; Global Connect Admin Panel</h2><p class="muted" style="font-size:12px;">Logged in as <strong id="adminIdentityLabel">globalconnect_admin</strong></p></div>
             <button class="btn-subtle" type="button" onclick="loadAdminUsers()">&#8635; Refresh Users</button>
           </div>
-
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;">
-            <div style="padding:10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);">
-              <div id="adminStatUsers" style="font-size:20px;font-weight:900;">0</div>
-              <div class="muted" style="font-size:11px;">Registered Users</div>
-            </div>
-            <div style="padding:10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);">
-              <div id="adminStatPosts" style="font-size:20px;font-weight:900;">0</div>
-              <div class="muted" style="font-size:11px;">Feed Posts</div>
-            </div>
-            <div style="padding:10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);">
-              <div id="adminStatMarket" style="font-size:20px;font-weight:900;">0</div>
-              <div class="muted" style="font-size:11px;">Marketplace Items</div>
-            </div>
+            <div style="padding:10px;border-radius:10px;background:var(--bg-subtle);"><div id="adminStatUsers" style="font-size:20px;font-weight:900;">0</div><div class="muted" style="font-size:11px;">Registered Users</div></div>
+            <div style="padding:10px;border-radius:10px;background:var(--bg-subtle);"><div id="adminStatPosts" style="font-size:20px;font-weight:900;">0</div><div class="muted" style="font-size:11px;">Feed Posts</div></div>
+            <div style="padding:10px;border-radius:10px;background:var(--bg-subtle);"><div id="adminStatMarket" style="font-size:20px;font-weight:900;">0</div><div class="muted" style="font-size:11px;">Marketplace Items</div></div>
           </div>
         </div>
-
         <div class="card">
           <h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">Registered Users (<code>public.gc_users</code>)</h3>
-          <input id="adminUserSearch" class="field-input" type="text" placeholder="Search by username, name, or email..." oninput="filterAdminUsers()" style="margin-bottom:10px;" />
-          <div id="adminUsersList" class="stack" style="gap:8px;max-height:360px;overflow-y:auto;">
-            <p class="muted" style="font-size:12px;">Click Refresh Users to load Supabase records.</p>
-          </div>
+          <input id="adminUserSearch" class="field-input" type="text" placeholder="Search by username, name, or role..." oninput="filterAdminUsers()" style="margin-bottom:10px;" />
+          <div id="adminUsersList" class="stack" style="gap:8px;max-height:360px;overflow-y:auto;"></div>
         </div>
-
-        <div class="card">
-          <h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">Feed Moderation</h3>
-          <div id="adminPostsList" class="stack" style="gap:8px;max-height:280px;overflow-y:auto;"></div>
-        </div>
+        <div class="card"><h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">Feed Moderation</h3><div id="adminPostsList" class="stack" style="gap:8px;max-height:280px;overflow-y:auto;"></div></div>
       </div>
     </section>
   </main>
 
-  <!-- SUPABASE AUTH MODAL -->
-  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target.id==='authModal')closeAuthModal()">
+  <div id="authModal" class="modal-backdrop hidden" onclick="if(event.target.id==='authModal')closeAuthModal()">
     <div class="card modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 style="font-size:17px;font-weight:900;">&#127758; Global Connect Account</h3>
-        <button type="button" class="modal-close-btn" onclick="closeAuthModal()" aria-label="Close">&times;</button>
+        <button type="button" class="modal-close-btn" onclick="closeAuthModal()">&times;</button>
       </div>
-
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
         <button id="authTabLogin" type="button" class="btn-primary" onclick="switchAuthTab('login')">Log In</button>
         <button id="authTabSignup" type="button" class="btn-subtle" onclick="switchAuthTab('signup')">Sign Up</button>
       </div>
-
       <div id="authStatusMsg" class="hidden" style="padding:9px 12px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid var(--border-color);background:var(--bg-subtle);"></div>
-
-      <!-- LOG IN FORM -->
       <form id="loginForm" onsubmit="handleLoginSubmit(event)" style="display:flex;flex-direction:column;gap:9px;">
-        <div>
-          <label style="font-size:11px;font-weight:700;">Username</label>
-          <input id="loginUsername" class="field-input" type="text" placeholder="Enter your username" required autocomplete="username" />
-        </div>
-        <div>
-          <label style="font-size:11px;font-weight:700;">Password</label>
-          <input id="loginPassword" class="field-input" type="password" placeholder="Enter your password" required autocomplete="current-password" />
-        </div>
-        <button id="loginSubmitBtn" class="btn-primary" type="submit" style="margin-top:4px;padding:10px;">Log In</button>
+        <input id="loginUsername" class="field-input" type="text" placeholder="Username" required />
+        <input id="loginPassword" class="field-input" type="password" placeholder="Password" required />
+        <button id="loginSubmitBtn" class="btn-primary" type="submit">Log In</button>
       </form>
-
-      <!-- SIGN UP FORM -->
       <form id="signupForm" class="hidden" onsubmit="handleSignupSubmit(event)" style="display:flex;flex-direction:column;gap:9px;">
-        <div>
-          <label style="font-size:11px;font-weight:700;">Desired Username</label>
-          <input id="signupUsername" class="field-input" type="text" placeholder="e.g. juandelacruz" required minlength="3" autocomplete="username" />
-        </div>
-        <div>
-          <label style="font-size:11px;font-weight:700;">Full Name</label>
-          <input id="signupFullName" class="field-input" type="text" placeholder="e.g. Juan Dela Cruz" required autocomplete="name" />
-        </div>
-        <div>
-          <label style="font-size:11px;font-weight:700;">Password</label>
-          <input id="signupPassword" class="field-input" type="password" placeholder="Min. 6 characters" required minlength="6" autocomplete="new-password" />
-        </div>
-        <button id="signupSubmitBtn" class="btn-primary" type="submit" style="margin-top:4px;padding:10px;">Create Account</button>
+        <input id="signupUsername" class="field-input" type="text" placeholder="Desired username (e.g. juandelacruz)" required minlength="3" />
+        <input id="signupFullName" class="field-input" type="text" placeholder="Full name" required />
+        <input id="signupPassword" class="field-input" type="password" placeholder="Password (min 6 chars)" required minlength="6" />
+        <button id="signupSubmitBtn" class="btn-primary" type="submit">Create Account</button>
       </form>
     </div>
   </div>
 
-  <!-- MESSENGER-STYLE DIRECT CHAT DOCK -->
-  <div id="dmDock" class="dm-dock hidden" role="dialog" aria-label="Direct chat">
+  <div id="dmDock" class="dm-dock hidden">
     <div class="dm-header">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;">
         <div class="avatar avatar-sm" id="dmAvatar">GC</div>
-        <div style="min-width:0;">
-          <div id="dmPartnerName" style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Member</div>
-          <div class="muted" style="font-size:10px;">Active now</div>
-        </div>
+        <div><div id="dmPartnerName" style="font-size:13px;font-weight:800;">Member</div><div class="muted" style="font-size:10px;">Realtime ready</div></div>
       </div>
-      <div style="display:flex;align-items:center;gap:2px;">
-        <button type="button" class="dm-icon-btn" title="Voice Call" onclick="startDmCall('audio')">&#128222;</button>
-        <button type="button" class="dm-icon-btn" title="Video Call" onclick="startDmCall('video')">&#128249;</button>
-        <button type="button" class="dm-icon-btn" title="Close" onclick="closeDmChat()">&times;</button>
+      <div>
+        <button type="button" class="dm-icon-btn" onclick="startDmCall('audio')">&#128222;</button>
+        <button type="button" class="dm-icon-btn" onclick="startDmCall('video')">&#128249;</button>
+        <button type="button" class="dm-icon-btn" onclick="closeDmChat()">&times;</button>
       </div>
     </div>
-
-    <!-- Call Overlay (Voice / Video) -->
     <div id="dmCallOverlay" class="dm-call-overlay hidden">
-      <div style="text-align:center;">
-        <div id="dmCallName" style="font-size:16px;font-weight:900;">Member</div>
-        <div id="dmCallStatus" class="muted" style="font-size:12px;">Connecting...</div>
-      </div>
+      <div style="text-align:center;"><div id="dmCallName" style="font-size:16px;font-weight:900;">Member</div><div id="dmCallStatus" class="muted" style="font-size:12px;">Connecting...</div></div>
       <div class="dm-video-box">
-        <video id="dmLocalVideo" autoplay playsinline muted class="hidden"></video>
+        <video id="dmRemoteVideo" autoplay playsinline class="hidden"></video>
+        <video id="dmLocalVideo" autoplay playsinline muted class="hidden" style="position:absolute;width:96px;height:72px;bottom:8px;right:8px;border-radius:8px;border:1px solid #38bdf8;"></video>
         <div id="dmVoiceAvatar" class="avatar" style="width:76px;height:76px;font-size:28px;">GC</div>
       </div>
       <div style="display:flex;gap:10px;">
         <button type="button" id="dmMuteCallBtn" class="btn-subtle" onclick="toggleDmCallMute()">Mute</button>
         <button type="button" id="dmCamCallBtn" class="btn-subtle" onclick="toggleDmCallCam()">Cam</button>
-        <button type="button" class="btn-danger-soft" style="padding:8px 16px;" onclick="endDmCall()">End</button>
+        <button type="button" class="btn-danger-soft" onclick="endDmCall(true)">End</button>
       </div>
     </div>
-
     <div id="dmMessages" class="dm-messages"></div>
-
     <form class="dm-composer" onsubmit="sendDmMessage(event)">
-      <label for="dmPhotoInput" class="dm-icon-btn" title="Send Photo" style="margin:0;">&#128247;</label>
+      <label for="dmPhotoInput" class="dm-icon-btn" style="margin:0;">&#128247;</label>
       <input id="dmPhotoInput" type="file" accept="image/*" class="hidden" onchange="sendDmPhoto(event)" />
       <input id="dmInput" class="field-input" type="text" placeholder="Message..." style="padding:7px 10px;" />
       <button class="btn-primary" type="submit" style="padding:7px 12px;">Send</button>
     </form>
   </div>
-
-  <!-- TOAST -->
   <div id="toast" class="hidden"></div>
 
   <script>
-    /* =========================================================================
-       1. APP STATE & HELPERS
-       ========================================================================= */
-    const STORAGE_KEY = 'gc_standalone_state_v1';
+    const SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSHlF7u2s1iZcw';
+    const ADMIN_UID = '56b115ac-17bc-45d8-87c5-2f5a7d9a7a34';
+    const ADMIN_EMAIL = 'mikestar2977@gmail.com';
     const POST_BUCKET = 'wall_photos';
-    const DEFAULT_STATE = {
-      mode: 'night',
-      userName: 'Guest',
-      userHandle: '',
-      bio: 'Connecting people, connecting the world from Global Connect.',
-      friends: [
-        { id: 'f1', name: 'Maria Santos', handle: '@maria', status: 'Online in Live Room' },
-        { id: 'f2', name: 'Mark Reyes', handle: '@kuyamark', status: 'Hosting Community Chat' },
-        { id: 'f3', name: 'Bea Lim', handle: '@bealim', status: 'Exploring Marketplace' },
-        { id: 'f4', name: 'Carlo Cruz', handle: '@carlo', status: 'Online' }
-      ],
-      posts: [
-        {
-          id: 'p1', author: 'Maria Santos', mood: 'Connecting', time: 'Just now',
-          text: 'Welcome to Global Connect! Sign up with your email to confirm your account, then log in anytime using your desired username.',
-          photoUrl: '', photoUrls: [],
-          likes: 12, liked: false,
-          comments: [{ id: 'cm_1', author: 'Mark Reyes', text: 'Excited for everyone to join!', replies: [] }]
-        }
-      ],
-      listings: [
-        { id: 'm1', title: 'LED Desk Lamp', price: 850, seller: 'Maria Santos', desc: 'Warm white, barely used. Available for pickup or shipping.', photoUrls: [] },
-        { id: 'm2', title: 'Wireless Mechanical Keyboard', price: 2400, seller: 'Mark Reyes', desc: 'RGB backlit, tactile switches, complete box.', photoUrls: [] }
-      ],
-      roomMessages: [
-        { sender: 'Maria Santos', text: 'Welcome to the Global Connect Live Room!', time: 'Now' }
-      ],
-      dms: {},
-      roomMuted: false,
-      roomVideo: false
-    };
+    const STORAGE_KEY = 'gc_standalone_state_v2';
 
+    const sb = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    const DEFAULT_STATE = {
+      mode: 'night', userName: 'Guest', userHandle: '',
+      bio: 'Connecting people, connecting the world from Global Connect.',
+      friends: [], posts: [], listings: [], roomMessages: [], dms: {},
+      roomMuted: false, roomVideo: false
+    };
     let state = loadState();
-    let toastTimer = null;
-    let pendingPostPhotos = [];
-    let pendingMarketPhotos = [];
-    let activeDmPartner = null;
-    let dmLocalStream = null;
-    let dmCallMuted = false;
-    let dmCallCamOff = false;
+    let currentAuthUser = null, isAdminUser = false, adminUsersCache = [];
+    let pendingPostPhotos = [], pendingMarketPhotos = [], activeDmPartner = null;
+    let dmLocalStream = null, pc = null, callChannel = null, dmCallMuted = false, dmCallCamOff = false, toastTimer = null;
 
     function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      try { return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')); }
+      catch { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
     }
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    }
-    function esc(str) {
-      return String(str || '').replace(/[&<>"']/g, function (c) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-      });
-    }
-    function initials(name) {
-      const parts = String(name || 'GC').trim().split(/\s+/);
-      return ((parts[0] ? parts[0][0] : 'G') + (parts[1] ? parts[1][0] : '')).toUpperCase();
-    }
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2600);
-    }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    function initials(n) { const p = String(n || 'GC').trim().split(/\s+/); return ((p[0]?.[0] || 'G') + (p[1]?.[0] || '')).toUpperCase(); }
+    function showToast(m) { const el = document.getElementById('toast'); el.textContent = m; el.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 2600); }
 
-    /* =========================================================================
-       2. NAVIGATION & THEME
-       ========================================================================= */
     function switchTab(tab) {
-      ['feed', 'groups', 'market', 'friends', 'profile', 'admin'].forEach(function (t) {
-        const el = document.getElementById('view-' + t);
-        if (el) el.classList.toggle('hidden', t !== tab);
-      });
-      document.querySelectorAll('.nav-tab').forEach(function (btn) {
-        btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
-      });
-      if (tab === 'admin') {
-        if (!isAdminUser) { switchTab('feed'); return; }
-        renderAdminPanel();
-        loadAdminUsers();
-      }
+      ['feed','groups','market','friends','profile','admin'].forEach(t => document.getElementById('view-' + t)?.classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
+      if (tab === 'admin') { if (!isAdminUser) return switchTab('feed'); renderAdminPanel(); loadAdminUsers(); }
       window.scrollTo(0, 0);
     }
-    function toggleMode() {
-      state.mode = state.mode === 'night' ? 'day' : 'night';
-      saveState();
-      applyMode();
-    }
+    function toggleMode() { state.mode = state.mode === 'night' ? 'day' : 'night'; saveState(); applyMode(); }
     function applyMode() {
       const isDay = state.mode === 'day';
       document.body.classList.toggle('mode-day', isDay);
@@ -713,524 +331,254 @@
       document.getElementById('modeLabel').textContent = isDay ? 'Dark' : 'Light';
     }
 
-    /* =========================================================================
-       3. MULTI-PHOTO UPLOAD (FEED & MARKETPLACE), COMMENTS, ROOM & PROFILE
-       ========================================================================= */
-    function addFilesToQueue(event, queue, maxCount) {
-      const files = Array.from(event.target.files || []);
-      for (const file of files) {
-        if (!file.type.startsWith('image/')) continue;
-        if (file.size > 6 * 1024 * 1024) {
-          showToast('Skipped ' + file.name + ' (max 6MB per photo).');
-          continue;
-        }
-        if (queue.length >= maxCount) {
-          showToast('Maximum of ' + maxCount + ' photos per upload.');
-          break;
-        }
-        queue.push({ file: file, url: URL.createObjectURL(file) });
-      }
-      event.target.value = '';
+    // Cross-device directory sync from public.gc_users
+    async function syncDirectoryFromSupabase() {
+      if (!sb) return;
+      const { data, error } = await sb.from('gc_users').select('id, name, username, role').order('name', { ascending: true }).limit(50);
+      if (error || !Array.isArray(data)) return;
+      state.friends = data.map(u => ({
+        id: u.id,
+        name: u.name || u.username || 'Member',
+        handle: '@' + (u.username || 'member'),
+        status: u.role === 'admin' ? 'Admin' : 'Member'
+      }));
+      saveState();
+      renderFriends();
+      renderProfile();
     }
-    function renderPreviewGrid(gridId, nameId, queue, removeFnName) {
-      const grid = document.getElementById(gridId);
-      const nameEl = document.getElementById(nameId);
-      if (!grid) return;
-      if (!queue.length) {
-        grid.classList.add('hidden');
-        grid.innerHTML = '';
-        if (nameEl) nameEl.textContent = '';
-        return;
+
+    // Optional table sync (safe no-op if tables aren't created yet)
+    async function syncContentFromSupabase() {
+      if (!sb) return;
+      const [postsRes, mktRes, roomRes] = await Promise.all([
+        sb.from('gc_posts').select('*').order('created_at', { ascending: false }).limit(30),
+        sb.from('gc_listings').select('*').order('created_at', { ascending: false }).limit(30),
+        sb.from('gc_room_messages').select('*').order('created_at', { ascending: true }).limit(50)
+      ]);
+      if (!postsRes.error && Array.isArray(postsRes.data) && postsRes.data.length) state.posts = postsRes.data;
+      if (!mktRes.error && Array.isArray(mktRes.data) && mktRes.data.length) state.listings = mktRes.data;
+      if (!roomRes.error && Array.isArray(roomRes.data) && roomRes.data.length) state.roomMessages = roomRes.data;
+      saveState();
+      renderAll();
+    }
+
+    function setupRealtimeSync() {
+      if (!sb) return;
+      sb.channel('gc-live-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_users' }, () => syncDirectoryFromSupabase())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_posts' }, () => syncContentFromSupabase())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_listings' }, () => syncContentFromSupabase())
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_room_messages' }, p => {
+          state.roomMessages.push(p.new); renderRoom();
+        })
+        .subscribe();
+    }
+
+    // Uploads + Feed + Market + Room + Profile
+    function addFilesToQueue(e, q, max) {
+      for (const f of Array.from(e.target.files || [])) {
+        if (!f.type.startsWith('image/') || f.size > 6 * 1024 * 1024 || q.length >= max) continue;
+        q.push({ file: f, url: URL.createObjectURL(f) });
       }
-      if (nameEl) nameEl.textContent = queue.length + ' photo(s) selected';
+      e.target.value = '';
+    }
+    function renderPreviewGrid(gridId, nameId, q, rmFn) {
+      const grid = document.getElementById(gridId), nameEl = document.getElementById(nameId);
+      if (!q.length) { grid.classList.add('hidden'); grid.innerHTML = ''; if (nameEl) nameEl.textContent = ''; return; }
+      if (nameEl) nameEl.textContent = q.length + ' photo(s) selected';
       grid.classList.remove('hidden');
-      grid.innerHTML = queue.map(function (item, idx) {
-        return '<div class="photo-preview-item">' +
-          '<img src="' + item.url + '" alt="Preview ' + (idx + 1) + '" />' +
-          '<button type="button" class="photo-remove-btn" onclick="' + removeFnName + '(' + idx + ')" aria-label="Remove">&times;</button>' +
-          '</div>';
-      }).join('');
+      grid.innerHTML = q.map((it, i) => `<div class="photo-preview-item"><img src="${it.url}" alt="Preview ${i+1}" /><button type="button" class="photo-remove-btn" onclick="${rmFn}(${i})">&times;</button></div>`).join('');
     }
-    function handlePostPhotoSelect(e) {
-      addFilesToQueue(e, pendingPostPhotos, 10);
-      renderPreviewGrid('postPhotoPreviewGrid', 'postPhotoName', pendingPostPhotos, 'removePostPhoto');
-    }
-    function removePostPhoto(idx) {
-      const item = pendingPostPhotos.splice(idx, 1)[0];
-      if (item && item.url.startsWith('blob:')) URL.revokeObjectURL(item.url);
-      renderPreviewGrid('postPhotoPreviewGrid', 'postPhotoName', pendingPostPhotos, 'removePostPhoto');
-    }
-    function clearPostPhotos() {
-      pendingPostPhotos.forEach(function (item) { if (item.url.startsWith('blob:')) URL.revokeObjectURL(item.url); });
-      pendingPostPhotos = [];
-      renderPreviewGrid('postPhotoPreviewGrid', 'postPhotoName', pendingPostPhotos, 'removePostPhoto');
-    }
-    function handleMarketPhotoSelect(e) {
-      addFilesToQueue(e, pendingMarketPhotos, 10);
-      renderPreviewGrid('mktPhotoPreviewGrid', 'mktPhotoName', pendingMarketPhotos, 'removeMarketPhoto');
-    }
-    function removeMarketPhoto(idx) {
-      const item = pendingMarketPhotos.splice(idx, 1)[0];
-      if (item && item.url.startsWith('blob:')) URL.revokeObjectURL(item.url);
-      renderPreviewGrid('mktPhotoPreviewGrid', 'mktPhotoName', pendingMarketPhotos, 'removeMarketPhoto');
-    }
-    function clearMarketPhotos() {
-      pendingMarketPhotos.forEach(function (item) { if (item.url.startsWith('blob:')) URL.revokeObjectURL(item.url); });
-      pendingMarketPhotos = [];
-      renderPreviewGrid('mktPhotoPreviewGrid', 'mktPhotoName', pendingMarketPhotos, 'removeMarketPhoto');
-    }
-    function fileToDataUrl(file) {
-      return new Promise(function (resolve, reject) {
-        const reader = new FileReader();
-        reader.onload = function () { resolve(reader.result); };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
+    function handlePostPhotoSelect(e) { addFilesToQueue(e, pendingPostPhotos, 10); renderPreviewGrid('postPhotoPreviewGrid','postPhotoName',pendingPostPhotos,'removePostPhoto'); }
+    function removePostPhoto(i) { pendingPostPhotos.splice(i,1); renderPreviewGrid('postPhotoPreviewGrid','postPhotoName',pendingPostPhotos,'removePostPhoto'); }
+    function handleMarketPhotoSelect(e) { addFilesToQueue(e, pendingMarketPhotos, 10); renderPreviewGrid('mktPhotoPreviewGrid','mktPhotoName',pendingMarketPhotos,'removeMarketPhoto'); }
+    function removeMarketPhoto(i) { pendingMarketPhotos.splice(i,1); renderPreviewGrid('mktPhotoPreviewGrid','mktPhotoName',pendingMarketPhotos,'removeMarketPhoto'); }
+
     async function uploadPhotoBatch(queue, folder) {
       const urls = [];
-      for (const item of queue) {
-        const file = item.file;
-        let uploadedUrl = '';
+      for (const it of queue) {
+        let url = '';
         if (sb) {
-          const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-          const owner = (currentAuthUser && currentAuthUser.id) ? currentAuthUser.id : 'guest';
-          const filePath = folder + '/' + owner + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + (ext || 'jpg');
-
-          const { error } = await sb.storage.from(POST_BUCKET).upload(filePath, file, { cacheControl: '3600', upsert: false });
-          if (!error) {
-            const pub = sb.storage.from(POST_BUCKET).getPublicUrl(filePath);
-            if (pub && pub.data && pub.data.publicUrl) uploadedUrl = pub.data.publicUrl;
-          } else {
-            console.warn('Supabase photo upload fallback:', error.message);
-          }
+          const ext = (it.file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+          const path = `${folder}/${currentAuthUser?.id || 'guest'}/${Date.now()}_${Math.random().toString(36).slice(2,7)}.${ext}`;
+          const { error } = await sb.storage.from(POST_BUCKET).upload(path, it.file, { cacheControl: '3600', upsert: false });
+          if (!error) url = sb.storage.from(POST_BUCKET).getPublicUrl(path)?.data?.publicUrl || '';
         }
-        if (!uploadedUrl) uploadedUrl = await fileToDataUrl(file);
-        urls.push(uploadedUrl);
+        if (!url) url = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(it.file); });
+        urls.push(url);
       }
       return urls;
     }
 
     async function createPost() {
-      const input = document.getElementById('postText');
-      const btn = document.getElementById('postSubmitBtn');
-      const text = input.value.trim();
-      if (!text && !pendingPostPhotos.length) {
-        showToast('Write something or attach at least one photo.');
-        return;
-      }
+      const text = document.getElementById('postText').value.trim();
+      if (!text && !pendingPostPhotos.length) return showToast('Write something or attach a photo.');
       const mood = document.getElementById('postMood').value;
-      btn.disabled = true;
-      btn.textContent = pendingPostPhotos.length ? 'Uploading...' : 'Posting...';
-
-      try {
-        const photoUrls = await uploadPhotoBatch(pendingPostPhotos, 'posts');
-        state.posts.unshift({
-          id: 'p_' + Date.now(),
-          author: state.userName,
-          mood: mood,
-          time: 'Just now',
-          text: text,
-          photoUrl: photoUrls[0] || '',
-          photoUrls: photoUrls,
-          likes: 0,
-          liked: false,
-          comments: []
-        });
-        input.value = '';
-        clearPostPhotos();
-        saveState();
-        renderAll();
-        showToast('Post published!');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Post Update';
-      }
+      const photoUrls = await uploadPhotoBatch(pendingPostPhotos, 'posts');
+      const post = { id: 'p_' + Date.now(), author: state.userName, mood, time: 'Just now', text, photoUrl: photoUrls[0] || '', photoUrls, likes: 0, liked: false, comments: [] };
+      state.posts.unshift(post);
+      if (sb && currentAuthUser) await sb.from('gc_posts').insert(post).catch(() => {});
+      document.getElementById('postText').value = '';
+      pendingPostPhotos = [];
+      renderPreviewGrid('postPhotoPreviewGrid','postPhotoName',pendingPostPhotos,'removePostPhoto');
+      saveState(); renderAll(); showToast('Post published!');
     }
 
-    function toggleLike(id) {
-      const p = state.posts.find(function (x) { return x.id === id; });
-      if (!p) return;
-      p.liked = !p.liked;
-      p.likes += p.liked ? 1 : -1;
-      saveState();
-      renderFeed();
-    }
     function canDeleteItem(postAuthor, itemAuthor) {
       const me = String(state.userName || '').trim().toLowerCase();
-      const isPostOwner = me && me === String(postAuthor || '').trim().toLowerCase();
-      const isItemOwner = me && me === String(itemAuthor || '').trim().toLowerCase();
-      return isAdminUser || isPostOwner || isItemOwner;
+      return isAdminUser || (me && (me === String(postAuthor || '').toLowerCase() || me === String(itemAuthor || '').toLowerCase()));
     }
-    function addComment(e, id) {
-      e.preventDefault();
-      const input = document.getElementById('c_' + id);
-      const text = input.value.trim();
-      if (!text) return;
-      const p = state.posts.find(function (x) { return x.id === id; });
-      if (!p) return;
-      if (!Array.isArray(p.comments)) p.comments = [];
-      p.comments.push({
-        id: 'cm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        author: state.userName,
-        text: text,
-        replies: []
-      });
-      input.value = '';
-      saveState();
-      renderFeed();
-    }
-    function toggleReplyBox(postId, commentIndex, mentionName) {
-      const box = document.getElementById('rf_' + postId + '_' + commentIndex);
-      if (!box) return;
+    function toggleLike(id) { const p = state.posts.find(x => x.id === id); if (!p) return; p.liked = !p.liked; p.likes += p.liked ? 1 : -1; saveState(); renderFeed(); }
+    function addComment(e, id) { e.preventDefault(); const inp = document.getElementById('c_' + id); const text = inp.value.trim(); if (!text) return; const p = state.posts.find(x => x.id === id); if (!p) return; p.comments.push({ id: 'cm_' + Date.now(), author: state.userName, text, replies: [] }); inp.value = ''; saveState(); renderFeed(); }
+    function toggleReplyBox(pid, idx, name) { const box = document.getElementById(`rf_${pid}_${idx}`); if (!box) return; box.classList.remove('hidden'); const inp = document.getElementById(`ri_${pid}_${idx}`); if (inp) { if (name) inp.value = '@' + name + ' '; inp.focus(); } }
+    function addReply(e, pid, idx) { e.preventDefault(); const inp = document.getElementById(`ri_${pid}_${idx}`); const text = inp?.value.trim(); if (!text) return; const p = state.posts.find(x => x.id === pid); p.comments[idx].replies.push({ author: state.userName, text }); inp.value = ''; saveState(); renderFeed(); }
+    function deleteComment(pid, idx) { const p = state.posts.find(x => x.id === pid); if (!p || !canDeleteItem(p.author, p.comments[idx]?.author)) return; p.comments.splice(idx, 1); saveState(); renderFeed(); }
+    function deleteReply(pid, idx, rIdx) { const p = state.posts.find(x => x.id === pid); if (!p || !canDeleteItem(p.author, p.comments[idx]?.replies?.[rIdx]?.author)) return; p.comments[idx].replies.splice(rIdx, 1); saveState(); renderFeed(); }
 
-      box.classList.remove('hidden');
-      const inp = document.getElementById('ri_' + postId + '_' + commentIndex);
-      if (inp) {
-        if (mentionName) {
-          inp.value = '@' + mentionName + ' ';
-        }
-        inp.focus();
-      }
+    async function sendGroupMessage(e) {
+      e.preventDefault(); const inp = document.getElementById('groupMsgInput'); const text = inp.value.trim(); if (!text) return;
+      const msg = { sender: state.userName, text, time: 'Now' };
+      state.roomMessages.push(msg);
+      if (sb && currentAuthUser) await sb.from('gc_room_messages').insert(msg).catch(() => {});
+      inp.value = ''; saveState(); renderRoom();
     }
-    function addReply(e, postId, commentIndex) {
-      e.preventDefault();
-      const inp = document.getElementById('ri_' + postId + '_' + commentIndex);
-      const text = inp ? inp.value.trim() : '';
-      if (!text) return;
-      const p = state.posts.find(function (x) { return x.id === postId; });
-      if (!p || !p.comments || !p.comments[commentIndex]) return;
-      if (!Array.isArray(p.comments[commentIndex].replies)) {
-        p.comments[commentIndex].replies = [];
-      }
-      p.comments[commentIndex].replies.push({
-        id: 'rp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-        author: state.userName,
-        text: text
-      });
-      inp.value = '';
-      saveState();
-      renderFeed();
-    }
-    function deleteComment(postId, commentIndex) {
-      const p = state.posts.find(function (x) { return x.id === postId; });
-      if (!p || !p.comments || !p.comments[commentIndex]) return;
-      if (!canDeleteItem(p.author, p.comments[commentIndex].author)) {
-        showToast('You can only delete your own comment or comments on your post.');
-        return;
-      }
-      p.comments.splice(commentIndex, 1);
-      saveState();
-      renderFeed();
-      showToast('Comment deleted.');
-    }
-    function deleteReply(postId, commentIndex, replyIndex) {
-      const p = state.posts.find(function (x) { return x.id === postId; });
-      if (!p || !p.comments || !p.comments[commentIndex]) return;
-      const replies = p.comments[commentIndex].replies;
-      if (!Array.isArray(replies) || !replies[replyIndex]) return;
-      if (!canDeleteItem(p.author, replies[replyIndex].author)) {
-        showToast('You can only delete your own reply or replies on your post.');
-        return;
-      }
-      replies.splice(replyIndex, 1);
-      saveState();
-      renderFeed();
-      showToast('Reply deleted.');
-    }
-    function sendGroupMessage(e) {
-      e.preventDefault();
-      const input = document.getElementById('groupMsgInput');
-      const text = input.value.trim();
-      if (!text) return;
-      state.roomMessages.push({ sender: state.userName, text: text, time: 'Now' });
-      input.value = '';
-      saveState();
-      renderRoom();
-    }
-    function toggleRoomMute() {
-      state.roomMuted = !state.roomMuted;
-      saveState();
-      renderRoom();
-    }
-    function toggleRoomVideo() {
-      state.roomVideo = !state.roomVideo;
-      saveState();
-      renderRoom();
-    }
+    function toggleRoomMute() { state.roomMuted = !state.roomMuted; saveState(); renderRoom(); }
+    function toggleRoomVideo() { state.roomVideo = !state.roomVideo; saveState(); renderRoom(); }
+
     async function createMarketListing() {
       const title = document.getElementById('mktTitle').value.trim();
       const price = parseFloat(document.getElementById('mktPrice').value || '0');
       const desc = document.getElementById('mktDesc').value.trim();
-      const btn = document.getElementById('mktSubmitBtn');
-      if (!title || price <= 0) { showToast('Enter a valid title and price.'); return; }
-
-      btn.disabled = true;
-      btn.textContent = pendingMarketPhotos.length ? 'Uploading...' : 'Publishing...';
-      try {
-        const photoUrls = await uploadPhotoBatch(pendingMarketPhotos, 'market');
-        state.listings.unshift({
-          id: 'm_' + Date.now(),
-          title: title,
-          price: price,
-          seller: state.userName,
-          desc: desc || 'Available now.',
-          photoUrls: photoUrls
-        });
-        document.getElementById('mktTitle').value = '';
-        document.getElementById('mktPrice').value = '';
-        document.getElementById('mktDesc').value = '';
-        clearMarketPhotos();
-        saveState();
-        renderAll();
-        showToast('Listing published!');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Publish Listing';
-      }
+      if (!title || price <= 0) return showToast('Enter a valid title and price.');
+      const photoUrls = await uploadPhotoBatch(pendingMarketPhotos, 'market');
+      const item = { id: 'm_' + Date.now(), title, price, seller: state.userName, desc: desc || 'Available now.', photoUrls };
+      state.listings.unshift(item);
+      if (sb && currentAuthUser) await sb.from('gc_listings').insert(item).catch(() => {});
+      document.getElementById('mktTitle').value = ''; document.getElementById('mktPrice').value = ''; document.getElementById('mktDesc').value = '';
+      pendingMarketPhotos = []; renderPreviewGrid('mktPhotoPreviewGrid','mktPhotoName',pendingMarketPhotos,'removeMarketPhoto');
+      saveState(); renderAll(); showToast('Listing published!');
     }
     async function saveProfile() {
       const n = document.getElementById('profileNameInput').value.trim();
       const b = document.getElementById('profileBioInput').value.trim();
-      if (n) state.userName = n;
-      if (b) state.bio = b;
-      if (sb && currentAuthUser && currentAuthUser.id && n) {
-        const { error } = await sb.from('gc_users').update({ name: n }).eq('id', currentAuthUser.id);
-        if (error) console.warn('gc_users profile update warning:', error.message);
-      }
-      saveState();
-      renderAll();
-      showToast('Profile saved!');
+      if (n) state.userName = n; if (b) state.bio = b;
+      if (sb && currentAuthUser && n) await sb.from('gc_users').update({ name: n }).eq('id', currentAuthUser.id);
+      saveState(); renderAll(); showToast('Profile saved!');
     }
 
-    /* =========================================================================
-       3B. MESSENGER-STYLE DIRECT CHAT, PHOTO & VOICE/VIDEO CALL
-       ========================================================================= */
+    // DM + WebRTC signaling over Supabase Realtime Broadcast
+    function callRoomId(a, b) { return [String(a || 'anon'), String(b || 'anon')].sort().join('__'); }
     function openDmChat(name) {
       activeDmPartner = name;
-      if (!state.dms) state.dms = {};
-      if (!Array.isArray(state.dms[name])) {
-        state.dms[name] = [
-          { sender: name, text: 'Hi! Available for chat, voice, or video call.', photoUrl: '', time: 'Now' }
-        ];
-      }
+      state.dms[name] = state.dms[name] || [];
       document.getElementById('dmPartnerName').textContent = name;
       document.getElementById('dmAvatar').textContent = initials(name);
       document.getElementById('dmDock').classList.remove('hidden');
       renderDmMessages();
-      document.getElementById('dmInput').focus();
     }
-    function closeDmChat() {
-      endDmCall();
-      document.getElementById('dmDock').classList.add('hidden');
-      activeDmPartner = null;
-    }
+    function closeDmChat() { endDmCall(true); document.getElementById('dmDock').classList.add('hidden'); activeDmPartner = null; }
     function renderDmMessages() {
       const box = document.getElementById('dmMessages');
-      if (!box || !activeDmPartner) return;
-      const list = (state.dms && state.dms[activeDmPartner]) || [];
-      box.innerHTML = list.map(function (m) {
-        const isMe = m.sender === state.userName;
-        const imgHtml = m.photoUrl
-          ? '<img src="' + esc(m.photoUrl) + '" alt="Chat photo" />'
-          : '';
-        return '<div class="dm-bubble ' + (isMe ? 'me' : 'them') + '">' +
-          (m.text ? '<div>' + esc(m.text) + '</div>' : '') +
-          imgHtml +
-          '</div>';
-      }).join('');
+      const list = state.dms[activeDmPartner] || [];
+      box.innerHTML = list.map(m => `<div class="dm-bubble ${m.sender === state.userName ? 'me' : 'them'}">${m.text ? `<div>${esc(m.text)}</div>` : ''}${m.photoUrl ? `<img src="${esc(m.photoUrl)}" alt="Chat photo" />` : ''}</div>`).join('');
       box.scrollTop = box.scrollHeight;
     }
     function sendDmMessage(e) {
-      e.preventDefault();
-      if (!activeDmPartner) return;
-      const inp = document.getElementById('dmInput');
-      const text = inp.value.trim();
-      if (!text) return;
-      if (!state.dms) state.dms = {};
-      if (!Array.isArray(state.dms[activeDmPartner])) state.dms[activeDmPartner] = [];
-      state.dms[activeDmPartner].push({ sender: state.userName, text: text, photoUrl: '', time: 'Now' });
-      inp.value = '';
-      saveState();
-      renderDmMessages();
+      e.preventDefault(); const inp = document.getElementById('dmInput'); const text = inp.value.trim();
+      if (!text || !activeDmPartner) return;
+      state.dms[activeDmPartner].push({ sender: state.userName, text, photoUrl: '' });
+      inp.value = ''; saveState(); renderDmMessages();
     }
-    async function sendDmPhoto(event) {
-      const file = event.target.files && event.target.files[0];
-      event.target.value = '';
-      if (!file || !activeDmPartner) return;
-      if (!file.type.startsWith('image/')) { showToast('Please pick an image file.'); return; }
-
-      showToast('Uploading photo...');
-      const urls = await uploadPhotoBatch([{ file: file, url: '' }], 'chat');
-      const photoUrl = urls[0] || '';
-      if (!photoUrl) return;
-
-      if (!state.dms) state.dms = {};
-      if (!Array.isArray(state.dms[activeDmPartner])) state.dms[activeDmPartner] = [];
-      state.dms[activeDmPartner].push({ sender: state.userName, text: '', photoUrl: photoUrl, time: 'Now' });
-      saveState();
-      renderDmMessages();
+    async function sendDmPhoto(e) {
+      const f = e.target.files?.[0]; e.target.value = '';
+      if (!f || !activeDmPartner) return;
+      const [photoUrl] = await uploadPhotoBatch([{ file: f }], 'chat');
+      state.dms[activeDmPartner].push({ sender: state.userName, text: '', photoUrl });
+      saveState(); renderDmMessages();
     }
+
     async function startDmCall(type) {
       if (!activeDmPartner) return;
       const isVideo = type === 'video';
-      const overlay = document.getElementById('dmCallOverlay');
-      const videoEl = document.getElementById('dmLocalVideo');
-      const avatarEl = document.getElementById('dmVoiceAvatar');
-
+      document.getElementById('dmCallOverlay').classList.remove('hidden');
       document.getElementById('dmCallName').textContent = activeDmPartner;
-      document.getElementById('dmCallStatus').textContent = isVideo ? 'Video call active' : 'Voice call active';
-      avatarEl.textContent = initials(activeDmPartner);
-      overlay.classList.remove('hidden');
+      document.getElementById('dmCallStatus').textContent = 'Connecting signaling...';
+      dmLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo }).catch(() => null);
+      const localVid = document.getElementById('dmLocalVideo');
+      if (dmLocalStream && isVideo) { localVid.srcObject = dmLocalStream; localVid.classList.remove('hidden'); document.getElementById('dmVoiceAvatar').classList.add('hidden'); }
+      if (!sb) { document.getElementById('dmCallStatus').textContent = 'Local preview only'; return; }
 
-      dmCallMuted = false;
-      dmCallCamOff = !isVideo;
-      document.getElementById('dmMuteCallBtn').textContent = 'Mute';
-      document.getElementById('dmCamCallBtn').textContent = isVideo ? 'Cam Off' : 'Cam On';
-
-      try {
-        dmLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
-        if (isVideo) {
-          videoEl.srcObject = dmLocalStream;
-          videoEl.classList.remove('hidden');
-          avatarEl.classList.add('hidden');
-        } else {
-          videoEl.classList.add('hidden');
-          avatarEl.classList.remove('hidden');
+      const room = callRoomId(currentAuthUser?.id || state.userName, activeDmPartner);
+      pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      dmLocalStream?.getTracks().forEach(t => pc.addTrack(t, dmLocalStream));
+      pc.ontrack = ev => {
+        const rem = document.getElementById('dmRemoteVideo');
+        rem.srcObject = ev.streams[0]; rem.classList.remove('hidden'); document.getElementById('dmVoiceAvatar').classList.add('hidden');
+      };
+      callChannel = sb.channel('call-' + room, { config: { broadcast: { self: false } } });
+      pc.onicecandidate = ev => { if (ev.candidate) callChannel.send({ type: 'broadcast', event: 'ice', payload: ev.candidate }); };
+      callChannel.on('broadcast', { event: 'offer' }, async ({ payload }) => {
+        await pc.setRemoteDescription(new RTCSessionDescription(payload));
+        const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
+        callChannel.send({ type: 'broadcast', event: 'answer', payload: ans });
+        document.getElementById('dmCallStatus').textContent = 'Connected';
+      }).on('broadcast', { event: 'answer' }, async ({ payload }) => {
+        await pc.setRemoteDescription(new RTCSessionDescription(payload));
+        document.getElementById('dmCallStatus').textContent = 'Connected';
+      }).on('broadcast', { event: 'ice' }, async ({ payload }) => {
+        await pc.addIceCandidate(new RTCIceCandidate(payload)).catch(() => {});
+      }).on('broadcast', { event: 'hangup' }, () => endDmCall(false)).subscribe(async status => {
+        if (status === 'SUBSCRIBED') {
+          const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+          callChannel.send({ type: 'broadcast', event: 'offer', payload: offer });
+          document.getElementById('dmCallStatus').textContent = 'Ringing...';
         }
-      } catch (err) {
-        document.getElementById('dmCallStatus').textContent = 'Mic/Camera blocked or unavailable';
-        showToast('Allow mic/camera permission for calls.');
-      }
+      });
     }
-    function toggleDmCallMute() {
-      if (!dmLocalStream) return;
-      dmCallMuted = !dmCallMuted;
-      dmLocalStream.getAudioTracks().forEach(function (t) { t.enabled = !dmCallMuted; });
-      document.getElementById('dmMuteCallBtn').textContent = dmCallMuted ? 'Unmute' : 'Mute';
-    }
-    function toggleDmCallCam() {
-      if (!dmLocalStream) return;
-      const tracks = dmLocalStream.getVideoTracks();
-      if (!tracks.length) { showToast('Start a Video Call to use camera.'); return; }
-      dmCallCamOff = !dmCallCamOff;
-      tracks.forEach(function (t) { t.enabled = !dmCallCamOff; });
-      document.getElementById('dmCamCallBtn').textContent = dmCallCamOff ? 'Cam On' : 'Cam Off';
-    }
-    function endDmCall() {
-      if (dmLocalStream) {
-        dmLocalStream.getTracks().forEach(function (t) { t.stop(); });
-        dmLocalStream = null;
-      }
-      const videoEl = document.getElementById('dmLocalVideo');
-      if (videoEl) { videoEl.srcObject = null; videoEl.classList.add('hidden'); }
-      const overlay = document.getElementById('dmCallOverlay');
-      if (overlay) overlay.classList.add('hidden');
+    function toggleDmCallMute() { if (!dmLocalStream) return; dmCallMuted = !dmCallMuted; dmLocalStream.getAudioTracks().forEach(t => t.enabled = !dmCallMuted); document.getElementById('dmMuteCallBtn').textContent = dmCallMuted ? 'Unmute' : 'Mute'; }
+    function toggleDmCallCam() { const tr = dmLocalStream?.getVideoTracks() || []; if (!tr.length) return; dmCallCamOff = !dmCallCamOff; tr.forEach(t => t.enabled = !dmCallCamOff); document.getElementById('dmCamCallBtn').textContent = dmCallCamOff ? 'Cam On' : 'Cam Off'; }
+    function endDmCall(notifyPeer) {
+      if (notifyPeer && callChannel) callChannel.send({ type: 'broadcast', event: 'hangup', payload: {} });
+      callChannel?.unsubscribe(); callChannel = null;
+      pc?.close(); pc = null;
+      dmLocalStream?.getTracks().forEach(t => t.stop()); dmLocalStream = null;
+      ['dmLocalVideo','dmRemoteVideo'].forEach(id => { const v = document.getElementById(id); if (v) { v.srcObject = null; v.classList.add('hidden'); } });
+      document.getElementById('dmVoiceAvatar').classList.remove('hidden');
+      document.getElementById('dmCallOverlay').classList.add('hidden');
     }
 
-    function renderMediaGrid(urls, legacySingleUrl, altText) {
-      const list = Array.isArray(urls) && urls.length ? urls : (legacySingleUrl ? [legacySingleUrl] : []);
+    // Rendering
+    function renderMediaGrid(urls, legacy, alt) {
+      const list = Array.isArray(urls) && urls.length ? urls : (legacy ? [legacy] : []);
       if (!list.length) return '';
-      if (list.length === 1) {
-        return '<img class="post-media" src="' + esc(list[0]) + '" alt="' + esc(altText) + '" loading="lazy" />';
-      }
-      return '<div class="post-media-grid">' +
-        list.map(function (u) {
-          return '<img src="' + esc(u) + '" alt="' + esc(altText) + '" loading="lazy" />';
-        }).join('') + '</div>';
+      return list.length === 1 ? `<img class="post-media" src="${esc(list[0])}" alt="${esc(alt)}" loading="lazy" />`
+        : `<div class="post-media-grid">${list.map(u => `<img src="${esc(u)}" alt="${esc(alt)}" loading="lazy" />`).join('')}</div>`;
     }
-
     function renderFeed() {
-      document.getElementById('feedContainer').innerHTML = state.posts.map(function (p) {
-        const commentsHtml = (p.comments || []).map(function (c, idx) {
-          const canDelComment = canDeleteItem(p.author, c.author);
-
-          const repliesHtml = (c.replies || []).map(function (r, rIdx) {
-            const canDelReply = canDeleteItem(p.author, r.author);
-            return '<div class="comment-bubble" style="margin-top:4px;">' +
-              '<div><strong>' + esc(r.author) + ':</strong> ' + esc(r.text) + '</div>' +
-              '<div class="comment-actions-row">' +
-              '<button type="button" class="reply-toggle-btn" onclick="toggleReplyBox(\'' + p.id + '\',' + idx + ',\'' + esc(r.author) + '\')">Reply</button>' +
-              (canDelReply ? '<button type="button" class="delete-comment-btn" onclick="deleteReply(\'' + p.id + '\',' + idx + ',' + rIdx + ')">Delete</button>' : '') +
-              '</div></div>';
-          }).join('');
-
-          return '<div class="comment-bubble">' +
-            '<div><strong>' + esc(c.author) + ':</strong> ' + esc(c.text) + '</div>' +
-            '<div class="comment-actions-row">' +
-            '<button type="button" class="reply-toggle-btn" onclick="toggleReplyBox(\'' + p.id + '\',' + idx + ',\'' + esc(c.author) + '\')">Reply</button>' +
-            (canDelComment ? '<button type="button" class="delete-comment-btn" onclick="deleteComment(\'' + p.id + '\',' + idx + ')">Delete</button>' : '') +
-            '</div>' +
-            (repliesHtml ? '<div class="comment-replies">' + repliesHtml + '</div>' : '') +
-            '<form id="rf_' + p.id + '_' + idx + '" class="reply-form hidden" onsubmit="addReply(event,\'' + p.id + '\',' + idx + ')">' +
-            '<input id="ri_' + p.id + '_' + idx + '" class="field-input" type="text" placeholder="Write a reply..." />' +
-            '<button class="btn-primary" type="submit">Send</button></form>' +
-            '</div>';
+      document.getElementById('feedContainer').innerHTML = state.posts.map(p => {
+        const comments = (p.comments || []).map((c, idx) => {
+          const replies = (c.replies || []).map((r, rIdx) => `<div class="comment-bubble" style="margin-top:4px;"><div><strong>${esc(r.author)}:</strong> ${esc(r.text)}</div><div class="comment-actions-row"><button type="button" class="reply-toggle-btn" onclick="toggleReplyBox('${p.id}',${idx},'${esc(r.author)}')">Reply</button>${canDeleteItem(p.author,r.author)?`<button type="button" class="delete-comment-btn" onclick="deleteReply('${p.id}',${idx},${rIdx})">Delete</button>`:''}</div></div>`).join('');
+          return `<div class="comment-bubble"><div><strong>${esc(c.author)}:</strong> ${esc(c.text)}</div><div class="comment-actions-row"><button type="button" class="reply-toggle-btn" onclick="toggleReplyBox('${p.id}',${idx},'${esc(c.author)}')">Reply</button>${canDeleteItem(p.author,c.author)?`<button type="button" class="delete-comment-btn" onclick="deleteComment('${p.id}',${idx})">Delete</button>`:''}</div>${replies?`<div class="comment-replies">${replies}</div>`:''}<form id="rf_${p.id}_${idx}" class="reply-form hidden" onsubmit="addReply(event,'${p.id}',${idx})"><input id="ri_${p.id}_${idx}" class="field-input" type="text" placeholder="Write a reply..." /><button class="btn-primary" type="submit">Send</button></form></div>`;
         }).join('');
-
-        const mediaHtml = renderMediaGrid(p.photoUrls, p.photoUrl, 'Post photo by ' + p.author);
-        return '<article class="card">' +
-          '<div class="post-header"><div style="display:flex;align-items:center;gap:10px;">' +
-          '<div class="avatar avatar-sm">' + esc(initials(p.author)) + '</div>' +
-          '<div><div style="font-weight:800;font-size:14px;">' + esc(p.author) + ' <span class="pill">' + esc(p.mood) + '</span></div>' +
-          '<div class="muted" style="font-size:11px;">' + esc(p.time) + '</div></div></div></div>' +
-          (p.text ? '<p class="post-body">' + esc(p.text) + '</p>' : '') +
-          mediaHtml +
-          '<div class="post-actions">' +
-          '<button class="btn-subtle" type="button" onclick="toggleLike(\'' + p.id + '\')">' + (p.liked ? '&#10084;&#65039; ' : '&#128077; ') + p.likes + '</button>' +
-          '</div>' +
-          commentsHtml +
-          '<form class="comment-form" onsubmit="addComment(event,\'' + p.id + '\')">' +
-          '<input id="c_' + p.id + '" class="field-input" type="text" placeholder="Write a comment..." />' +
-          '<button class="btn-primary" type="submit">Send</button></form></article>';
+        return `<article class="card"><div class="post-header"><div style="display:flex;align-items:center;gap:10px;"><div class="avatar avatar-sm">${esc(initials(p.author))}</div><div><div style="font-weight:800;font-size:14px;">${esc(p.author)} <span class="pill">${esc(p.mood)}</span></div><div class="muted" style="font-size:11px;">${esc(p.time || 'Just now')}</div></div></div></div>${p.text?`<p class="post-body">${esc(p.text)}</p>`:''}${renderMediaGrid(p.photoUrls,p.photoUrl,'Post photo')}<div class="post-actions"><button class="btn-subtle" type="button" onclick="toggleLike('${p.id}')">${p.liked?'&#10084;&#65039; ':'&#128077; '}${p.likes||0}</button></div>${comments}<form class="comment-form" onsubmit="addComment(event,'${p.id}')"><input id="c_${p.id}" class="field-input" type="text" placeholder="Write a comment..." /><button class="btn-primary" type="submit">Send</button></form></article>`;
       }).join('');
     }
     function renderRoom() {
       document.getElementById('roomMuteBtn').textContent = state.roomMuted ? 'Unmute Mic' : 'Mute Mic';
       document.getElementById('roomVideoBtn').textContent = state.roomVideo ? 'Stop Video' : 'Start Video';
-      document.getElementById('roomStatusBar').textContent =
-        'Audio connected • ' + (state.roomMuted ? 'Mic muted' : 'Mic live') + ' • ' + (state.roomVideo ? 'Camera ON' : 'Camera off');
-      document.getElementById('groupMessages').innerHTML = state.roomMessages.map(function (m) {
-        return '<div class="comment-bubble"><strong>' + esc(m.sender) + ':</strong> ' + esc(m.text) + ' <span class="muted" style="font-size:10px;">(' + esc(m.time) + ')</span></div>';
-      }).join('');
+      document.getElementById('roomStatusBar').textContent = `Audio connected • ${state.roomMuted?'Mic muted':'Mic live'} • ${state.roomVideo?'Camera ON':'Camera off'}`;
+      document.getElementById('groupMessages').innerHTML = state.roomMessages.map(m => `<div class="comment-bubble"><strong>${esc(m.sender)}:</strong> ${esc(m.text)}</div>`).join('');
     }
     function renderMarket() {
-      document.getElementById('marketGrid').innerHTML = state.listings.map(function (item) {
-        const mediaHtml = renderMediaGrid(item.photoUrls, item.photoUrl, item.title);
-        return '<div class="card">' +
-          mediaHtml +
-          '<div style="font-weight:800;font-size:15px;">' + esc(item.title) + '</div>' +
-          '<div class="market-price">&#8369;' + Number(item.price).toLocaleString() + '</div>' +
-          '<p class="muted" style="font-size:12px;margin-bottom:8px;">' + esc(item.desc) + '</p>' +
-          '<div class="pill">Seller: ' + esc(item.seller) + '</div></div>';
-      }).join('');
+      document.getElementById('marketGrid').innerHTML = state.listings.map(it => `<div class="card">${renderMediaGrid(it.photoUrls,it.photoUrl,it.title)}<div style="font-weight:800;font-size:15px;">${esc(it.title)}</div><div class="market-price">&#8369;${Number(it.price).toLocaleString()}</div><p class="muted" style="font-size:12px;margin-bottom:8px;">${esc(it.desc)}</p><div class="pill">Seller: ${esc(it.seller)}</div></div>`).join('');
     }
     function renderFriends() {
-      document.getElementById('onlineFriendsList').innerHTML = state.friends.map(function (f) {
-        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-          '<div style="display:flex;align-items:center;gap:8px;min-width:0;">' +
-          '<div class="avatar avatar-sm">' + esc(initials(f.name)) + '</div>' +
-          '<div style="min-width:0;"><div style="font-size:12px;font-weight:800;">' + esc(f.name) + '</div>' +
-          '<div class="muted" style="font-size:10px;">' + esc(f.status) + '</div></div></div>' +
-          '<button type="button" class="btn-subtle" style="padding:4px 8px;font-size:11px;" onclick="openDmChat(\'' + esc(f.name) + '\')">Chat</button>' +
-          '</div>';
-      }).join('');
-
-      document.getElementById('friendsGrid').innerHTML = state.friends.map(function (f) {
-        return '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-          '<div style="display:flex;align-items:center;gap:10px;">' +
-          '<div class="avatar">' + esc(initials(f.name)) + '</div>' +
-          '<div><div style="font-weight:800;">' + esc(f.name) + '</div>' +
-          '<div class="muted" style="font-size:12px;">' + esc(f.handle) + ' • ' + esc(f.status) + '</div></div></div>' +
-          '<button type="button" class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="openDmChat(\'' + esc(f.name) + '\')">Message</button>' +
-          '</div>';
-      }).join('');
+      document.getElementById('onlineFriendsList').innerHTML = state.friends.map(f => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div style="display:flex;align-items:center;gap:8px;min-width:0;"><div class="avatar avatar-sm">${esc(initials(f.name))}</div><div style="min-width:0;"><div style="font-size:12px;font-weight:800;">${esc(f.name)}</div><div class="muted" style="font-size:10px;">${esc(f.status)}</div></div></div><button type="button" class="btn-subtle" style="padding:4px 8px;font-size:11px;" onclick="openDmChat('${esc(f.name)}')">Chat</button></div>`).join('');
+      document.getElementById('friendsGrid').innerHTML = state.friends.map(f => `<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;"><div class="avatar">${esc(initials(f.name))}</div><div><div style="font-weight:800;">${esc(f.name)}</div><div class="muted" style="font-size:12px;">${esc(f.handle)} • ${esc(f.status)}</div></div></div><button type="button" class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="openDmChat('${esc(f.name)}')">Message</button></div>`).join('');
     }
     function renderProfile() {
       const av = initials(state.userName);
-      document.getElementById('navAvatar').textContent = av;
-      document.getElementById('sideAvatar').textContent = av;
-      document.getElementById('profileAvatar').textContent = av;
+      ['navAvatar','sideAvatar','profileAvatar'].forEach(id => document.getElementById(id).textContent = av);
       document.getElementById('navUserName').textContent = state.userName;
       document.getElementById('sideUserName').textContent = state.userName;
       document.getElementById('profileName').textContent = state.userName;
@@ -1243,293 +591,79 @@
       document.getElementById('statFriends').textContent = state.friends.length;
       document.getElementById('statListings').textContent = state.listings.length;
     }
-    function renderAll() {
-      applyMode(); renderProfile(); renderFeed(); renderRoom(); renderMarket(); renderFriends();
-    }
+    function renderAll() { applyMode(); renderProfile(); renderFeed(); renderRoom(); renderMarket(); renderFriends(); }
 
-    /* =========================================================================
-       4. SUPABASE AUTH
-       ========================================================================= */
-    const SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSHlF7u2s1iZcw';
-    const ADMIN_UID = '56b115ac-17bc-45d8-87c5-2f5a7d9a7a34';
-    const ADMIN_EMAIL = 'mikestar2977@gmail.com';
-
-    const sb = (window.supabase && typeof window.supabase.createClient === 'function')
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
-    window.sb = sb;
-
-    let currentAuthUser = null;
-    let isAdminUser = false;
-    let adminUsersCache = [];
-
-    function setAuthStatus(msg, isError) {
-      const el = document.getElementById('authStatusMsg');
-      if (!el) return;
-      el.textContent = msg;
-      el.style.color = isError ? 'var(--danger)' : 'var(--success)';
-      el.style.borderColor = isError ? 'rgba(239,68,68,0.4)' : 'rgba(34,197,94,0.4)';
-      el.classList.remove('hidden');
-    }
-    function switchAuthTab(tab) {
-      const isLogin = tab === 'login';
-      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
-      document.getElementById('signupForm').classList.toggle('hidden', isLogin);
-      document.getElementById('authTabLogin').className = isLogin ? 'btn-primary' : 'btn-subtle';
-      document.getElementById('authTabSignup').className = !isLogin ? 'btn-primary' : 'btn-subtle';
-      document.getElementById('authStatusMsg').classList.add('hidden');
-    }
-    function openAuthModal(tab) {
-      if (currentAuthUser) { handleLogout(); return; }
-      switchAuthTab(tab || 'login');
-      document.getElementById('authModal').classList.remove('hidden');
-    }
-    function closeAuthModal() {
-      document.getElementById('authModal').classList.add('hidden');
-    }
-
+    // Auth & Admin
+    function setAuthStatus(msg, err) { const el = document.getElementById('authStatusMsg'); el.textContent = msg; el.style.color = err ? 'var(--danger)' : 'var(--success)'; el.classList.remove('hidden'); }
+    function switchAuthTab(tab) { const l = tab === 'login'; document.getElementById('loginForm').classList.toggle('hidden', !l); document.getElementById('signupForm').classList.toggle('hidden', l); document.getElementById('authTabLogin').className = l ? 'btn-primary' : 'btn-subtle'; document.getElementById('authTabSignup').className = !l ? 'btn-primary' : 'btn-subtle'; document.getElementById('authStatusMsg').classList.add('hidden'); }
+    function openAuthModal(tab) { if (currentAuthUser) return handleLogout(); switchAuthTab(tab || 'login'); document.getElementById('authModal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
     function checkAdminAccess(username, role, user) {
-      const cleanUser = String(username || '').trim().toLowerCase();
-      const cleanRole = String(role || '').trim().toLowerCase();
-      const uid = user && user.id ? String(user.id) : '';
-      const email = user && user.email ? String(user.email).trim().toLowerCase() : '';
-
-      isAdminUser = (
-        cleanUser === 'globalconnect_admin' ||
-        cleanRole === 'admin' ||
-        uid === ADMIN_UID ||
-        email === ADMIN_EMAIL
-      );
-
-      const tabBtn = document.getElementById('adminNavTab');
-      if (tabBtn) tabBtn.classList.toggle('hidden', !isAdminUser);
-      const idLbl = document.getElementById('adminIdentityLabel');
-      if (idLbl) idLbl.textContent = state.userHandle || 'globalconnect_admin';
-      if (!isAdminUser) {
-        const adminView = document.getElementById('view-admin');
-        if (adminView && !adminView.classList.contains('hidden')) switchTab('feed');
-      }
+      isAdminUser = ['globalconnect_admin'].includes(String(username||'').toLowerCase()) || String(role||'').toLowerCase() === 'admin' || user?.id === ADMIN_UID || String(user?.email||'').toLowerCase() === ADMIN_EMAIL;
+      document.getElementById('adminNavTab').classList.toggle('hidden', !isAdminUser);
+      if (!isAdminUser && !document.getElementById('view-admin').classList.contains('hidden')) switchTab('feed');
     }
-
     async function handleLoginSubmit(e) {
       e.preventDefault();
-      if (!sb) { setAuthStatus('Supabase SDK not loaded.', true); return; }
-
-      const username = document.getElementById('loginUsername').value.trim();
-      const password = document.getElementById('loginPassword').value;
-      const btn = document.getElementById('loginSubmitBtn');
-      btn.disabled = true; btn.textContent = 'Logging in...';
-
-      try {
-        const cleanUser = username.toLowerCase();
-        const email = (cleanUser === 'globalconnect_admin' || cleanUser === 'mikestar')
-          ? ADMIN_EMAIL
-          : cleanUser + '@globalconnect.local';
-
-        const { data, error } = await sb.auth.signInWithPassword({ email: email, password: password });
-        if (error) {
-          setAuthStatus('Login failed: ' + error.message, true);
-          return;
-        }
-        currentAuthUser = data.user;
-        await applyAuthUser(data.user, username);
-        closeAuthModal();
-        showToast('Welcome back, ' + (state.userHandle || username) + '!');
-      } finally {
-        btn.disabled = false; btn.textContent = 'Log In';
-      }
+      const u = document.getElementById('loginUsername').value.trim(), p = document.getElementById('loginPassword').value;
+      const email = ['globalconnect_admin','mikestar'].includes(u.toLowerCase()) ? ADMIN_EMAIL : u.toLowerCase() + '@globalconnect.local';
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: p });
+      if (error) return setAuthStatus('Login failed: ' + error.message, true);
+      currentAuthUser = data.user; await applyAuthUser(data.user, u); closeAuthModal(); showToast('Welcome back!');
     }
-
     async function handleSignupSubmit(e) {
       e.preventDefault();
-      if (!sb) { setAuthStatus('Supabase SDK not loaded.', true); return; }
-
-      const usernameEl = document.getElementById('signupUsername');
-      const fullNameEl = document.getElementById('signupFullName');
-      const passwordEl = document.getElementById('signupPassword');
-      if (!usernameEl || !fullNameEl || !passwordEl) {
-        setAuthStatus('Sign up form fields are missing.', true);
-        return;
-      }
-
-      const cleanUser = usernameEl.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-      const fullName = fullNameEl.value.trim();
-      const password = passwordEl.value;
-
-      if (cleanUser.length < 3) {
-        setAuthStatus('Username must be at least 3 characters (letters, numbers, underscore).', true);
-        return;
-      }
-
-      const autoEmail = cleanUser + '@globalconnect.local';
-      const btn = document.getElementById('signupSubmitBtn');
-      if (btn) { btn.disabled = true; btn.textContent = 'Creating account...'; }
-
-      try {
-        const { data, error } = await sb.auth.signUp({
-          email: autoEmail,
-          password: password,
-          options: {
-            data: { username: cleanUser, full_name: fullName }
-          }
-        });
-        if (error) {
-          setAuthStatus('Sign up error: ' + error.message, true);
-          return;
-        }
-        if (data && data.user) {
-          await sb.from('gc_users').upsert({
-            id: data.user.id,
-            name: fullName,
-            username: cleanUser,
-            role: 'member'
-          });
-        }
-        setAuthStatus('Account created! You can log in now.', false);
-        document.getElementById('signupForm').reset();
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Create Account'; }
-      }
+      const cleanUser = document.getElementById('signupUsername').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
+      const fullName = document.getElementById('signupFullName').value.trim();
+      const password = document.getElementById('signupPassword').value;
+      const { data, error } = await sb.auth.signUp({ email: cleanUser + '@globalconnect.local', password, options: { data: { username: cleanUser, full_name: fullName } } });
+      if (error) return setAuthStatus('Sign up error: ' + error.message, true);
+      if (data?.user) await sb.from('gc_users').upsert({ id: data.user.id, name: fullName, username: cleanUser, role: 'member' });
+      setAuthStatus('Account created! You can log in now.', false); document.getElementById('signupForm').reset();
+      syncDirectoryFromSupabase();
     }
-
-    async function handleLogout() {
-      if (sb) await sb.auth.signOut();
-      currentAuthUser = null;
-      state.userName = 'Guest';
-      state.userHandle = '';
-      saveState();
-      renderProfile();
-      checkAdminAccess('', '', null);
-      document.getElementById('authNavLabel').textContent = 'Sign In';
-      showToast('Signed out.');
-    }
-
-    async function applyAuthUser(user, fallbackUsername) {
-      const meta = (user && user.user_metadata) || {};
-      let uname = meta.username || fallbackUsername || '';
-      let role = meta.role || '';
-      let displayName = meta.full_name || meta.username || fallbackUsername || 'Member';
-
-      if (sb && user && user.id) {
-        try {
-          const { data: row, error } = await sb
-            .from('gc_users')
-            .select('id, name, username, role')
-            .eq('id', user.id)
-            .maybeSingle();
-
-          if (!error && row) {
-            if (row.username) uname = row.username;
-            if (row.role) role = row.role;
-            displayName = row.name || row.username || displayName;
-          } else if (error) {
-            console.warn('gc_users fetch error:', error.message);
-          }
-        } catch (err) {
-          console.warn('gc_users exception:', err);
-        }
+    async function handleLogout() { if (sb) await sb.auth.signOut(); }
+    async function applyAuthUser(user, fallback) {
+      const meta = user?.user_metadata || {};
+      let uname = meta.username || fallback || '', role = meta.role || '', name = meta.full_name || uname || 'Member';
+      if (sb && user?.id) {
+        const { data: row } = await sb.from('gc_users').select('id, name, username, role').eq('id', user.id).maybeSingle();
+        if (row) { uname = row.username || uname; role = row.role || role; name = row.name || name; }
       }
-
-      if (user && (user.id === ADMIN_UID || String(user.email || '').toLowerCase() === ADMIN_EMAIL)) {
-        if (!uname) uname = 'globalconnect_admin';
-        if (!role) role = 'admin';
-        if (displayName === 'Member') displayName = 'Global Connect Admin';
-      }
-
-      state.userName = displayName;
-      state.userHandle = uname;
-      saveState();
-      renderProfile();
+      state.userName = name; state.userHandle = uname; saveState(); renderProfile();
       checkAdminAccess(uname, role, user);
       document.getElementById('authNavLabel').textContent = 'Sign Out';
     }
-
-    /* =========================================================================
-       5. ADMIN PANEL LOGIC
-       ========================================================================= */
     function renderAdminPanel() {
       document.getElementById('adminStatPosts').textContent = state.posts.length;
       document.getElementById('adminStatMarket').textContent = state.listings.length;
-      const box = document.getElementById('adminPostsList');
-      if (!box) return;
-      box.innerHTML = state.posts.map(function (p) {
-        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);">' +
-          '<div><div style="font-size:12px;font-weight:800;">' + esc(p.author) + '</div><div class="muted" style="font-size:11px;">' + esc(p.text || '[Photo post]') + '</div></div>' +
-          '<button class="btn-danger-soft" type="button" onclick="deleteAdminPost(\'' + p.id + '\')">Delete</button></div>';
-      }).join('');
+      document.getElementById('adminPostsList').innerHTML = state.posts.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);"><div><div style="font-size:12px;font-weight:800;">${esc(p.author)}</div><div class="muted" style="font-size:11px;">${esc(p.text||'[Photo post]')}</div></div><button class="btn-danger-soft" type="button" onclick="deleteAdminPost('${p.id}')">Delete</button></div>`).join('');
     }
-    function deleteAdminPost(id) {
-      state.posts = state.posts.filter(function (p) { return p.id !== id; });
-      saveState();
-      renderFeed();
-      renderAdminPanel();
-      showToast('Post deleted.');
-    }
-
+    async function deleteAdminPost(id) { state.posts = state.posts.filter(p => p.id !== id); if (sb) await sb.from('gc_posts').delete().eq('id', id).catch(() => {}); saveState(); renderFeed(); renderAdminPanel(); }
     async function loadAdminUsers() {
-      const box = document.getElementById('adminUsersList');
-      if (!sb || !isAdminUser || !box) return;
-      box.innerHTML = '<p class="muted" style="font-size:12px;">Loading users from Supabase...</p>';
-
-      const { data, error } = await sb
-        .from('gc_users')
-        .select('id, name, username, role')
-        .order('username', { ascending: true });
-
-      if (error) {
-        box.innerHTML = '<p style="font-size:12px;color:var(--danger);">Error loading users: ' + esc(error.message) + '</p>';
-        return;
-      }
-
-      adminUsersCache = data || [];
-      document.getElementById('adminStatUsers').textContent = adminUsersCache.length;
-      filterAdminUsers();
+      if (!sb || !isAdminUser) return;
+      const { data } = await sb.from('gc_users').select('id, name, username, role').order('username', { ascending: true });
+      adminUsersCache = data || []; document.getElementById('adminStatUsers').textContent = adminUsersCache.length; filterAdminUsers();
     }
-
     function filterAdminUsers() {
-      const box = document.getElementById('adminUsersList');
-      if (!box) return;
       const q = (document.getElementById('adminUserSearch').value || '').trim().toLowerCase();
-      const rows = adminUsersCache.filter(function (u) {
-        return !q ||
-          String(u.username || '').toLowerCase().includes(q) ||
-          String(u.name || '').toLowerCase().includes(q) ||
-          String(u.role || '').toLowerCase().includes(q);
-      });
-
-      if (!rows.length) {
-        box.innerHTML = '<p class="muted" style="font-size:12px;">No matching users found.</p>';
-        return;
-      }
-
-      box.innerHTML = rows.map(function (u) {
-        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);">' +
-          '<div><div style="font-size:13px;font-weight:800;">' + esc(u.username || 'no-username') + ' <span class="pill">' + esc(u.role || 'member') + '</span></div>' +
-          '<div class="muted" style="font-size:11px;">' + esc(u.name || '') + ' • ' + esc(u.id || '') + '</div></div>' +
-          '</div>';
-      }).join('');
+      const rows = adminUsersCache.filter(u => !q || [u.username,u.name,u.role].some(v => String(v||'').toLowerCase().includes(q)));
+      document.getElementById('adminUsersList').innerHTML = rows.map(u => `<div style="padding:8px 10px;border-radius:10px;background:var(--bg-subtle);"><div style="font-size:13px;font-weight:800;">${esc(u.username)} <span class="pill">${esc(u.role||'member')}</span></div><div class="muted" style="font-size:11px;">${esc(u.name||'')} • ${esc(u.id||'')}</div></div>`).join('');
     }
 
     if (sb) {
-      sb.auth.getSession().then(function (res) {
-        if (res && res.data && res.data.session && res.data.session.user) {
-          currentAuthUser = res.data.session.user;
-          applyAuthUser(currentAuthUser);
+      sb.auth.getSession().then(res => { if (res?.data?.session?.user) { currentAuthUser = res.data.session.user; applyAuthUser(currentAuthUser); } });
+      sb.auth.onAuthStateChange((_ev, session) => {
+        if (session?.user) { currentAuthUser = session.user; applyAuthUser(currentAuthUser); }
+        else {
+          currentAuthUser = null; state.userName = 'Guest'; state.userHandle = ''; saveState(); renderProfile();
+          checkAdminAccess('', '', null); document.getElementById('authNavLabel').textContent = 'Sign In';
         }
       });
-      sb.auth.onAuthStateChange(function (_event, session) {
-        if (session && session.user) {
-          currentAuthUser = session.user;
-          applyAuthUser(currentAuthUser);
-        } else {
-          currentAuthUser = null;
-          checkAdminAccess('', '');
-          document.getElementById('authNavLabel').textContent = 'Sign In';
-        }
-      });
+      syncDirectoryFromSupabase();
+      syncContentFromSupabase();
+      setupRealtimeSync();
     }
-
     renderAll();
   </script>
 </body>
