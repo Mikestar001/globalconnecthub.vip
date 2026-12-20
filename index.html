@@ -108,9 +108,24 @@
       width: 100%; max-height: 460px; object-fit: cover; border-radius: 12px;
       border: 1px solid var(--border-color); margin-bottom: 10px; display: block;
     }
+    .post-media-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px; margin-bottom: 10px;
+    }
+    .post-media-grid img {
+      width: 100%; max-height: 300px; object-fit: cover; border-radius: 10px;
+      border: 1px solid var(--border-color); display: block;
+    }
     .photo-upload-bar { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
-    .photo-preview-wrap { position: relative; display: inline-block; margin-top: 10px; max-width: 280px; }
-    .photo-preview-wrap img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-color); display: block; }
+    .photo-preview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .photo-preview-item {
+      position: relative; border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border-color); aspect-ratio: 1 / 1;
+    }
+    .photo-preview-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .photo-remove-btn {
       position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%;
       border: none; background: rgba(2,6,23,0.82); color: #fff; font-weight: 800; cursor: pointer;
@@ -215,16 +230,13 @@
 
           <div class="photo-upload-bar">
             <label for="postPhotoInput" class="btn-subtle" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
-              <span>&#128247;</span><span>Add Photo</span>
+              <span>&#128247;</span><span>Add Photos</span>
             </label>
-            <input id="postPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePostPhotoSelect(event)" />
+            <input id="postPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePostPhotoSelect(event)" />
             <span id="postPhotoName" class="muted" style="font-size:12px;"></span>
           </div>
 
-          <div id="postPhotoPreviewWrap" class="photo-preview-wrap hidden">
-            <img id="postPhotoPreview" alt="Selected post preview" />
-            <button type="button" class="photo-remove-btn" onclick="clearPostPhoto()" aria-label="Remove photo">&times;</button>
-          </div>
+          <div id="postPhotoPreviewGrid" class="photo-preview-grid hidden"></div>
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap;">
             <select id="postMood" class="field-input" style="width:auto;">
@@ -270,8 +282,18 @@
             <input id="mktPrice" class="field-input" type="number" placeholder="Price (PHP)" min="1" />
           </div>
           <textarea id="mktDesc" class="field-input" rows="2" placeholder="Description, condition, location..."></textarea>
+
+          <div class="photo-upload-bar">
+            <label for="mktPhotoInput" class="btn-subtle" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+              <span>&#128247;</span><span>Add Product Photos</span>
+            </label>
+            <input id="mktPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handleMarketPhotoSelect(event)" />
+            <span id="mktPhotoName" class="muted" style="font-size:12px;"></span>
+          </div>
+          <div id="mktPhotoPreviewGrid" class="photo-preview-grid hidden"></div>
+
           <div style="display:flex;justify-content:flex-end;margin-top:8px;">
-            <button class="btn-primary" onclick="createMarketListing()" type="button">Publish Listing</button>
+            <button id="mktSubmitBtn" class="btn-primary" onclick="createMarketListing()" type="button">Publish Listing</button>
           </div>
         </div>
         <div id="marketGrid" class="grid-2"></div>
@@ -417,13 +439,13 @@
         {
           id: 'p1', author: 'Maria Santos', mood: 'Connecting', time: 'Just now',
           text: 'Welcome to Global Connect! Sign up with your email to confirm your account, then log in anytime using your desired username.',
-          photoUrl: '',
+          photoUrl: '', photoUrls: [],
           likes: 12, liked: false, comments: [{ author: 'Mark Reyes', text: 'Excited for everyone to join!' }]
         }
       ],
       listings: [
-        { id: 'm1', title: 'LED Desk Lamp', price: 850, seller: 'Maria Santos', desc: 'Warm white, barely used. Available for pickup or shipping.' },
-        { id: 'm2', title: 'Wireless Mechanical Keyboard', price: 2400, seller: 'Mark Reyes', desc: 'RGB backlit, tactile switches, complete box.' }
+        { id: 'm1', title: 'LED Desk Lamp', price: 850, seller: 'Maria Santos', desc: 'Warm white, barely used. Available for pickup or shipping.', photoUrls: [] },
+        { id: 'm2', title: 'Wireless Mechanical Keyboard', price: 2400, seller: 'Mark Reyes', desc: 'RGB backlit, tactile switches, complete box.', photoUrls: [] }
       ],
       roomMessages: [
         { sender: 'Maria Santos', text: 'Welcome to the Global Connect Live Room!', time: 'Now' }
@@ -434,8 +456,8 @@
 
     let state = loadState();
     let toastTimer = null;
-    let pendingPostPhotoFile = null;
-    let pendingPostPhotoPreviewUrl = '';
+    let pendingPostPhotos = [];
+    let pendingMarketPhotos = [];
 
     function loadState() {
       try {
@@ -495,42 +517,71 @@
     }
 
     /* =========================================================================
-       3. FEED PHOTO UPLOAD, ROOM, MARKETPLACE & PROFILE
+       3. MULTI-PHOTO UPLOAD (FEED & MARKETPLACE), ROOM & PROFILE
        ========================================================================= */
-    function handlePostPhotoSelect(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        showToast('Please select an image file.');
+    function addFilesToQueue(event, queue, maxCount) {
+      const files = Array.from(event.target.files || []);
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) continue;
+        if (file.size > 6 * 1024 * 1024) {
+          showToast('Skipped ' + file.name + ' (max 6MB per photo).');
+          continue;
+        }
+        if (queue.length >= maxCount) {
+          showToast('Maximum of ' + maxCount + ' photos per upload.');
+          break;
+        }
+        queue.push({ file: file, url: URL.createObjectURL(file) });
+      }
+      event.target.value = '';
+    }
+    function renderPreviewGrid(gridId, nameId, queue, removeFnName) {
+      const grid = document.getElementById(gridId);
+      const nameEl = document.getElementById(nameId);
+      if (!grid) return;
+      if (!queue.length) {
+        grid.classList.add('hidden');
+        grid.innerHTML = '';
+        if (nameEl) nameEl.textContent = '';
         return;
       }
-      if (file.size > 6 * 1024 * 1024) {
-        showToast('Image must be 6MB or smaller.');
-        return;
-      }
-      if (pendingPostPhotoPreviewUrl && pendingPostPhotoPreviewUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(pendingPostPhotoPreviewUrl);
-      }
-      pendingPostPhotoFile = file;
-      pendingPostPhotoPreviewUrl = URL.createObjectURL(file);
-      document.getElementById('postPhotoName').textContent = file.name;
-      document.getElementById('postPhotoPreview').src = pendingPostPhotoPreviewUrl;
-      document.getElementById('postPhotoPreviewWrap').classList.remove('hidden');
+      if (nameEl) nameEl.textContent = queue.length + ' photo(s) selected';
+      grid.classList.remove('hidden');
+      grid.innerHTML = queue.map(function (item, idx) {
+        return '<div class="photo-preview-item">' +
+          '<img src="' + item.url + '" alt="Preview ' + (idx + 1) + '" />' +
+          '<button type="button" class="photo-remove-btn" onclick="' + removeFnName + '(' + idx + ')" aria-label="Remove">&times;</button>' +
+          '</div>';
+      }).join('');
     }
-
-    function clearPostPhoto() {
-      pendingPostPhotoFile = null;
-      if (pendingPostPhotoPreviewUrl && pendingPostPhotoPreviewUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(pendingPostPhotoPreviewUrl);
-      }
-      pendingPostPhotoPreviewUrl = '';
-      const input = document.getElementById('postPhotoInput');
-      if (input) input.value = '';
-      document.getElementById('postPhotoName').textContent = '';
-      document.getElementById('postPhotoPreview').removeAttribute('src');
-      document.getElementById('postPhotoPreviewWrap').classList.add('hidden');
+    function handlePostPhotoSelect(e) {
+      addFilesToQueue(e, pendingPostPhotos, 10);
+      renderPreviewGrid('postPhotoPreviewGrid', 'postPhotoName', pendingPostPhotos, 'removePostPhoto');
     }
-
+    function removePostPhoto(idx) {
+      const item = pendingPostPhotos.splice(idx, 1)[0];
+      if (item && item.url.startsWith('blob:')) URL.revokeObjectURL(item.url);
+      renderPreviewGrid('postPhotoPreviewGrid', 'postPhotoName', pendingPostPhotos, 'removePostPhoto');
+    }
+    function clearPostPhotos() {
+      pendingPostPhotos.forEach(function (item) { if (item.url.startsWith('blob:')) URL.revokeObjectURL(item.url); });
+      pendingPostPhotos = [];
+      renderPreviewGrid('postPhotoPreviewGrid', 'postPhotoName', pendingPostPhotos, 'removePostPhoto');
+    }
+    function handleMarketPhotoSelect(e) {
+      addFilesToQueue(e, pendingMarketPhotos, 10);
+      renderPreviewGrid('mktPhotoPreviewGrid', 'mktPhotoName', pendingMarketPhotos, 'removeMarketPhoto');
+    }
+    function removeMarketPhoto(idx) {
+      const item = pendingMarketPhotos.splice(idx, 1)[0];
+      if (item && item.url.startsWith('blob:')) URL.revokeObjectURL(item.url);
+      renderPreviewGrid('mktPhotoPreviewGrid', 'mktPhotoName', pendingMarketPhotos, 'removeMarketPhoto');
+    }
+    function clearMarketPhotos() {
+      pendingMarketPhotos.forEach(function (item) { if (item.url.startsWith('blob:')) URL.revokeObjectURL(item.url); });
+      pendingMarketPhotos = [];
+      renderPreviewGrid('mktPhotoPreviewGrid', 'mktPhotoName', pendingMarketPhotos, 'removeMarketPhoto');
+    }
     function fileToDataUrl(file) {
       return new Promise(function (resolve, reject) {
         const reader = new FileReader();
@@ -539,58 +590,58 @@
         reader.readAsDataURL(file);
       });
     }
+    async function uploadPhotoBatch(queue, folder) {
+      const urls = [];
+      for (const item of queue) {
+        const file = item.file;
+        let uploadedUrl = '';
+        if (sb) {
+          const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const owner = (currentAuthUser && currentAuthUser.id) ? currentAuthUser.id : 'guest';
+          const filePath = folder + '/' + owner + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + (ext || 'jpg');
 
-    async function uploadPostPhoto(file) {
-      if (!file) return '';
-      if (sb) {
-        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const owner = (currentAuthUser && currentAuthUser.id) ? currentAuthUser.id : 'guest';
-        const filePath = 'posts/' + owner + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + (ext || 'jpg');
-
-        const { error } = await sb.storage.from(POST_BUCKET).upload(filePath, file, {
-          cacheControl: '3600',
-          upsert: false
-        });
-        if (!error) {
-          const pub = sb.storage.from(POST_BUCKET).getPublicUrl(filePath);
-          if (pub && pub.data && pub.data.publicUrl) return pub.data.publicUrl;
-        } else {
-          console.warn('Supabase photo upload fallback:', error.message);
+          const { error } = await sb.storage.from(POST_BUCKET).upload(filePath, file, { cacheControl: '3600', upsert: false });
+          if (!error) {
+            const pub = sb.storage.from(POST_BUCKET).getPublicUrl(filePath);
+            if (pub && pub.data && pub.data.publicUrl) uploadedUrl = pub.data.publicUrl;
+          } else {
+            console.warn('Supabase photo upload fallback:', error.message);
+          }
         }
+        if (!uploadedUrl) uploadedUrl = await fileToDataUrl(file);
+        urls.push(uploadedUrl);
       }
-      return await fileToDataUrl(file);
+      return urls;
     }
 
     async function createPost() {
       const input = document.getElementById('postText');
       const btn = document.getElementById('postSubmitBtn');
       const text = input.value.trim();
-      if (!text && !pendingPostPhotoFile) {
-        showToast('Write something or attach a photo first.');
+      if (!text && !pendingPostPhotos.length) {
+        showToast('Write something or attach at least one photo.');
         return;
       }
       const mood = document.getElementById('postMood').value;
       btn.disabled = true;
-      btn.textContent = pendingPostPhotoFile ? 'Uploading...' : 'Posting...';
+      btn.textContent = pendingPostPhotos.length ? 'Uploading...' : 'Posting...';
 
       try {
-        let photoUrl = '';
-        if (pendingPostPhotoFile) {
-          photoUrl = await uploadPostPhoto(pendingPostPhotoFile);
-        }
+        const photoUrls = await uploadPhotoBatch(pendingPostPhotos, 'posts');
         state.posts.unshift({
           id: 'p_' + Date.now(),
           author: state.userName,
           mood: mood,
           time: 'Just now',
           text: text,
-          photoUrl: photoUrl,
+          photoUrl: photoUrls[0] || '',
+          photoUrls: photoUrls,
           likes: 0,
           liked: false,
           comments: []
         });
         input.value = '';
-        clearPostPhoto();
+        clearPostPhotos();
         saveState();
         renderAll();
         showToast('Post published!');
@@ -640,18 +691,36 @@
       saveState();
       renderRoom();
     }
-    function createMarketListing() {
+    async function createMarketListing() {
       const title = document.getElementById('mktTitle').value.trim();
       const price = parseFloat(document.getElementById('mktPrice').value || '0');
       const desc = document.getElementById('mktDesc').value.trim();
+      const btn = document.getElementById('mktSubmitBtn');
       if (!title || price <= 0) { showToast('Enter a valid title and price.'); return; }
-      state.listings.unshift({ id: 'm_' + Date.now(), title: title, price: price, seller: state.userName, desc: desc || 'Available now.' });
-      document.getElementById('mktTitle').value = '';
-      document.getElementById('mktPrice').value = '';
-      document.getElementById('mktDesc').value = '';
-      saveState();
-      renderAll();
-      showToast('Listing published!');
+
+      btn.disabled = true;
+      btn.textContent = pendingMarketPhotos.length ? 'Uploading...' : 'Publishing...';
+      try {
+        const photoUrls = await uploadPhotoBatch(pendingMarketPhotos, 'market');
+        state.listings.unshift({
+          id: 'm_' + Date.now(),
+          title: title,
+          price: price,
+          seller: state.userName,
+          desc: desc || 'Available now.',
+          photoUrls: photoUrls
+        });
+        document.getElementById('mktTitle').value = '';
+        document.getElementById('mktPrice').value = '';
+        document.getElementById('mktDesc').value = '';
+        clearMarketPhotos();
+        saveState();
+        renderAll();
+        showToast('Listing published!');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Publish Listing';
+      }
     }
     async function saveProfile() {
       const n = document.getElementById('profileNameInput').value.trim();
@@ -667,14 +736,24 @@
       showToast('Profile saved!');
     }
 
+    function renderMediaGrid(urls, legacySingleUrl, altText) {
+      const list = Array.isArray(urls) && urls.length ? urls : (legacySingleUrl ? [legacySingleUrl] : []);
+      if (!list.length) return '';
+      if (list.length === 1) {
+        return '<img class="post-media" src="' + esc(list[0]) + '" alt="' + esc(altText) + '" loading="lazy" />';
+      }
+      return '<div class="post-media-grid">' +
+        list.map(function (u) {
+          return '<img src="' + esc(u) + '" alt="' + esc(altText) + '" loading="lazy" />';
+        }).join('') + '</div>';
+    }
+
     function renderFeed() {
       document.getElementById('feedContainer').innerHTML = state.posts.map(function (p) {
         const commentsHtml = (p.comments || []).map(function (c) {
           return '<div class="comment-bubble"><strong>' + esc(c.author) + ':</strong> ' + esc(c.text) + '</div>';
         }).join('');
-        const mediaHtml = p.photoUrl
-          ? '<img class="post-media" src="' + esc(p.photoUrl) + '" alt="Post photo by ' + esc(p.author) + '" loading="lazy" />'
-          : '';
+        const mediaHtml = renderMediaGrid(p.photoUrls, p.photoUrl, 'Post photo by ' + p.author);
         return '<article class="card">' +
           '<div class="post-header"><div style="display:flex;align-items:center;gap:10px;">' +
           '<div class="avatar avatar-sm">' + esc(initials(p.author)) + '</div>' +
@@ -702,7 +781,10 @@
     }
     function renderMarket() {
       document.getElementById('marketGrid').innerHTML = state.listings.map(function (item) {
-        return '<div class="card"><div style="font-weight:800;font-size:15px;">' + esc(item.title) + '</div>' +
+        const mediaHtml = renderMediaGrid(item.photoUrls, item.photoUrl, item.title);
+        return '<div class="card">' +
+          mediaHtml +
+          '<div style="font-weight:800;font-size:15px;">' + esc(item.title) + '</div>' +
           '<div class="market-price">&#8369;' + Number(item.price).toLocaleString() + '</div>' +
           '<p class="muted" style="font-size:12px;margin-bottom:8px;">' + esc(item.desc) + '</p>' +
           '<div class="pill">Seller: ' + esc(item.seller) + '</div></div>';
