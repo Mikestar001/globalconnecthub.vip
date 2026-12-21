@@ -9,6 +9,7 @@
   <meta property="og:description" content="Connecting People, Connecting the World." />
   <meta property="og:url" content="https://globalconnecthub.vip" />
   <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127758;</text></svg>" />
   <title>Global Connect — Connecting People, Connecting the World</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -61,38 +62,20 @@
     }
     .ctrl-pill:hover { border-color: var(--accent); }
 
-    /* Incoming Call Banner */
     .incoming-call-banner {
-      position: fixed;
-      top: 68px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(520px, calc(100vw - 24px));
-      background: #0f172a;
-      color: #f8fafc;
-      border: 1px solid var(--accent);
-      border-radius: 16px;
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      z-index: 180;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      width: min(520px, calc(100vw - 24px)); background: #0f172a; color: #f8fafc;
+      border: 1px solid var(--accent); border-radius: 16px; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      z-index: 180; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
       animation: ringPulse 1.4s ease-in-out infinite;
     }
     @keyframes ringPulse {
       0%, 100% { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 0 rgba(56, 189, 248, 0.45); }
       50% { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 10px rgba(56, 189, 248, 0); }
     }
-    .btn-accept {
-      background: var(--success); color: #052e16; border: none; border-radius: 10px;
-      padding: 8px 14px; font-size: 12px; font-weight: 900; cursor: pointer;
-    }
-    .btn-decline {
-      background: var(--danger); color: #ffffff; border: none; border-radius: 10px;
-      padding: 8px 14px; font-size: 12px; font-weight: 900; cursor: pointer;
-    }
+    .btn-accept { background: var(--success); color: #052e16; border: none; border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 900; cursor: pointer; }
+    .btn-decline { background: var(--danger); color: #ffffff; border: none; border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 900; cursor: pointer; }
 
     main { max-width: 1120px; margin: 18px auto; padding: 0 14px; display: grid; grid-template-columns: 260px 1fr; gap: 18px; }
     @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
@@ -100,31 +83,16 @@
     .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 14px; }
     .stack { display: flex; flex-direction: column; gap: 14px; }
 
-    .btn-primary {
-      background: var(--accent); color: #0f172a; border: none; border-radius: 10px;
-      padding: 8px 14px; font-size: 13px; font-weight: 800; cursor: pointer;
-    }
+    .btn-primary { background: var(--accent); color: #0f172a; border: none; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 800; cursor: pointer; }
     body.mode-day .btn-primary { color: #ffffff; }
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-subtle {
-      background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border-color);
-      border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    .btn-danger-soft {
-      background: rgba(239,68,68,0.14); color: var(--danger); border: 1px solid rgba(239,68,68,0.35);
-      border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .field-input, textarea.field-input, select.field-input {
-      width: 100%; background: var(--bg-subtle); color: var(--text-main);
-      border: 1px solid var(--border-color); border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none;
-    }
+    .btn-subtle { background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-danger-soft { background: rgba(239,68,68,0.14); color: var(--danger); border: 1px solid rgba(239,68,68,0.35); border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .field-input, textarea.field-input, select.field-input { width: 100%; background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none; }
     .field-input:focus { border-color: var(--accent); }
 
-    .avatar {
-      width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #6366f1);
-      color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; flex-shrink: 0;
-    }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; flex-shrink: 0; }
     .avatar-sm { width: 30px; height: 30px; font-size: 11px; }
 
     .post-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -152,11 +120,7 @@
     .market-price { font-size: 17px; font-weight: 900; color: var(--accent); margin: 4px 0; }
     .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--bg-subtle); border: 1px solid var(--border-color); }
 
-    .dm-dock {
-      position: fixed; bottom: 16px; right: 16px; width: 340px; max-width: calc(100vw - 24px);
-      height: 460px; max-height: 75vh; background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: 16px; box-shadow: 0 18px 45px rgba(0,0,0,0.55); display: flex; flex-direction: column; z-index: 120; overflow: hidden;
-    }
+    .dm-dock { position: fixed; bottom: 16px; right: 16px; width: 340px; max-width: calc(100vw - 24px); height: 460px; max-height: 75vh; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 18px 45px rgba(0,0,0,0.55); display: flex; flex-direction: column; z-index: 120; overflow: hidden; }
     .dm-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); gap: 8px; }
     .dm-icon-btn { background: transparent; border: none; color: var(--text-main); font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
     .dm-icon-btn:hover { background: rgba(56,189,248,0.16); }
@@ -175,17 +139,10 @@
     .modal-card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
     .modal-close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; line-height: 1; }
 
-    #toast {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      background: #0f172a; color: #f8fafc; border: 1px solid var(--accent);
-      padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 200;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-    }
+    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #f8fafc; border: 1px solid var(--accent); padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 200; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
   </style>
 </head>
 <body>
-
-  <!-- INCOMING CALL BANNER -->
   <div id="incomingCallBanner" class="incoming-call-banner hidden" role="alertdialog" aria-live="assertive">
     <div style="display:flex;align-items:center;gap:10px;min-width:0;">
       <div class="avatar" id="incomingCallAvatar">GC</div>
@@ -200,7 +157,6 @@
     </div>
   </div>
 
-  <!-- HEADER -->
   <header>
     <div class="brand">
       <div class="brand-dot">&#127758;</div>
@@ -226,7 +182,6 @@
     </div>
   </header>
 
-  <!-- MAIN CONTENT -->
   <main>
     <aside class="stack">
       <div class="card">
@@ -348,7 +303,6 @@
     </section>
   </main>
 
-  <!-- SUPABASE AUTH MODAL -->
   <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target.id==='authModal')closeAuthModal()">
     <div class="card modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -374,7 +328,6 @@
     </div>
   </div>
 
-  <!-- MESSENGER-STYLE DIRECT CHAT DOCK -->
   <div id="dmDock" class="dm-dock hidden" role="dialog" aria-label="Direct chat">
     <div class="dm-header">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;">
@@ -401,7 +354,7 @@
         <button type="button" class="btn-danger-soft" style="padding:8px 16px;" onclick="endDmCall(true)">End</button>
       </div>
     </div>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127758;</text></svg>" />
+
     <div id="dmMessages" class="dm-messages"></div>
     <form class="dm-composer" onsubmit="sendDmMessage(event)">
       <label for="dmPhotoInput" class="dm-icon-btn" title="Send Photo" style="margin:0;">&#128247;</label>
@@ -439,6 +392,7 @@
     let dmLocalStream = null, pc = null, dmCallMuted = false, dmCallCamOff = false;
     let inboxChannel = null, activeCallRoom = null, activeCallPeerKey = null, pendingIncomingCall = null;
     const pendingIceQueue = [];
+    const missingTables = new Set();
 
     function loadState() {
       try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw)); } catch (e) {}
@@ -450,6 +404,7 @@
     function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 2800); }
     function peerKey(v) { return String(v || 'guest').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_') || 'guest'; }
     function callRoomId(a, b) { return [peerKey(a), peerKey(b)].sort().join('__'); }
+    function isMissingTableError(err) { return !!(err && (err.code === 'PGRST205' || err.status === 404 || /404|schema cache|does not exist/i.test(err.message || ''))); }
 
     function switchTab(tab) {
       ['feed', 'groups', 'market', 'friends', 'profile', 'admin'].forEach(t => document.getElementById('view-' + t)?.classList.toggle('hidden', t !== tab));
@@ -508,9 +463,9 @@
     }
 
     async function syncPostToSupabase(p) {
-      if (!sb || !p) return;
+      if (!sb || !p || missingTables.has('gc_posts')) return;
       const { error } = await sb.from('gc_posts').update({ likes: p.likes || 0, comments: Array.isArray(p.comments) ? p.comments : [] }).eq('id', p.id);
-      if (error) showToast('Sync error: ' + error.message);
+      if (error) { if (isMissingTableError(error)) missingTables.add('gc_posts'); else showToast('Sync error: ' + error.message); }
     }
     async function createPost() {
       const input = document.getElementById('postText'), btn = document.getElementById('postSubmitBtn'), text = input.value.trim();
@@ -521,7 +476,10 @@
         const photoUrls = await uploadPhotoBatch(pendingPostPhotos, 'posts');
         const post = { id: 'p_' + Date.now(), author: state.userName, mood, time: 'Just now', text, photoUrl: photoUrls[0] || '', photoUrls, likes: 0, liked: false, comments: [] };
         state.posts.unshift(post);
-        if (sb) { const { error } = await sb.from('gc_posts').insert(post); if (error) showToast('Post sync error: ' + error.message); }
+        if (sb && !missingTables.has('gc_posts')) {
+          const { error } = await sb.from('gc_posts').insert(post);
+          if (error) { if (isMissingTableError(error)) missingTables.add('gc_posts'); else showToast('Post sync error: ' + error.message); }
+        }
         input.value = ''; clearPostPhotos(); saveState(); renderAll(); showToast('Post published!');
       } finally { btn.disabled = false; btn.textContent = 'Post Update'; }
     }
@@ -540,7 +498,10 @@
       e.preventDefault(); const inp = document.getElementById('groupMsgInput'), text = inp.value.trim(); if (!text) return;
       const msg = { sender: state.userName, text, time: 'Now' };
       state.roomMessages.push(msg);
-      if (sb) { const { error } = await sb.from('gc_room_messages').insert(msg); if (error) showToast('Room sync error: ' + error.message); }
+      if (sb && !missingTables.has('gc_room_messages')) {
+        const { error } = await sb.from('gc_room_messages').insert(msg);
+        if (error) { if (isMissingTableError(error)) missingTables.add('gc_room_messages'); else showToast('Room sync error: ' + error.message); }
+      }
       inp.value = ''; saveState(); renderRoom();
     }
     function toggleRoomMute() { state.roomMuted = !state.roomMuted; saveState(); renderRoom(); }
@@ -554,7 +515,10 @@
         const photoUrls = await uploadPhotoBatch(pendingMarketPhotos, 'market');
         const item = { id: 'm_' + Date.now(), title, price, seller: state.userName, desc: desc || 'Available now.', photoUrls };
         state.listings.unshift(item);
-        if (sb) { const { error } = await sb.from('gc_listings').insert(item); if (error) showToast('Market sync error: ' + error.message); }
+        if (sb && !missingTables.has('gc_listings')) {
+          const { error } = await sb.from('gc_listings').insert(item);
+          if (error) { if (isMissingTableError(error)) missingTables.add('gc_listings'); else showToast('Market sync error: ' + error.message); }
+        }
         document.getElementById('mktTitle').value = ''; document.getElementById('mktPrice').value = ''; document.getElementById('mktDesc').value = '';
         clearMarketPhotos(); saveState(); renderAll(); showToast('Listing published!');
       } finally { btn.disabled = false; btn.textContent = 'Publish Listing'; }
@@ -566,17 +530,10 @@
       saveState(); renderAll(); showToast('Profile saved!');
     }
 
-    /* =========================================================================
-       3B. DM CHAT + INCOMING CALL BANNER + WEBRTC SIGNALING
-       ========================================================================= */
     function openDmChat(name) {
-      activeDmPartner = name;
-      state.dms[name] = state.dms[name] || [];
-      document.getElementById('dmPartnerName').textContent = name;
-      document.getElementById('dmAvatar').textContent = initials(name);
-      document.getElementById('dmDock').classList.remove('hidden');
-      renderDmMessages();
-      document.getElementById('dmInput').focus();
+      activeDmPartner = name; state.dms[name] = state.dms[name] || [];
+      document.getElementById('dmPartnerName').textContent = name; document.getElementById('dmAvatar').textContent = initials(name);
+      document.getElementById('dmDock').classList.remove('hidden'); renderDmMessages(); document.getElementById('dmInput').focus();
     }
     function closeDmChat() { endDmCall(true); document.getElementById('dmDock').classList.add('hidden'); activeDmPartner = null; }
     function renderDmMessages() {
@@ -590,14 +547,8 @@
     function sendUserSignal(targetKey, event, payload) {
       if (!sb || !targetKey) return;
       const ch = sb.channel('gc-calls-' + peerKey(targetKey), { config: { broadcast: { self: false } } });
-      ch.subscribe(status => {
-        if (status === 'SUBSCRIBED') {
-          ch.send({ type: 'broadcast', event, payload });
-          setTimeout(() => ch.unsubscribe(), 1200);
-        }
-      });
+      ch.subscribe(status => { if (status === 'SUBSCRIBED') { ch.send({ type: 'broadcast', event, payload }); setTimeout(() => ch.unsubscribe(), 1200); } });
     }
-
     function setupIncomingCallInbox() {
       if (!sb) return;
       inboxChannel?.unsubscribe();
@@ -605,177 +556,75 @@
       inboxChannel = sb.channel('gc-calls-' + myKey, { config: { broadcast: { self: false } } })
         .on('broadcast', { event: 'incoming-call' }, ({ payload }) => {
           if (!payload) return;
-          if (activeCallRoom) {
-            sendUserSignal(payload.callerKey, 'call-busy', { by: state.userName });
-            return;
-          }
+          if (activeCallRoom) return sendUserSignal(payload.callerKey, 'call-busy', { by: state.userName });
           pendingIncomingCall = payload;
           document.getElementById('incomingCallAvatar').textContent = initials(payload.callerName);
           document.getElementById('incomingCallTitle').textContent = payload.callerName || 'Member';
-          document.getElementById('incomingCallMeta').textContent = (payload.callType === 'video' ? 'Incoming Video Call' : 'Incoming Voice Call');
+          document.getElementById('incomingCallMeta').textContent = payload.callType === 'video' ? 'Incoming Video Call' : 'Incoming Voice Call';
           document.getElementById('incomingCallBanner').classList.remove('hidden');
         })
-        .on('broadcast', { event: 'call-accepted' }, async ({ payload }) => {
-          if (!payload || payload.roomId !== activeCallRoom) return;
-          document.getElementById('dmCallStatus').textContent = 'Connected';
-          await createAndSendOffer(activeCallRoom, payload.calleeKey);
-        })
-        .on('broadcast', { event: 'call-declined' }, ({ payload }) => {
-          if (!payload || payload.roomId !== activeCallRoom) return;
-          showToast((payload.calleeName || 'Member') + ' declined the call.');
-          endDmCall(false);
-        })
-        .on('broadcast', { event: 'call-busy' }, () => {
-          showToast('Member is currently in another call.');
-          endDmCall(false);
-        })
-        .on('broadcast', { event: 'webrtc-offer' }, async ({ payload }) => {
-          if (!payload || payload.roomId !== activeCallRoom || !pc) return;
-          await pc.setRemoteDescription(new RTCSessionDescription(payload.offer));
-          while (pendingIceQueue.length) {
-            await pc.addIceCandidate(new RTCIceCandidate(pendingIceQueue.shift())).catch(() => {});
-          }
-          const ans = await pc.createAnswer();
-          await pc.setLocalDescription(ans);
-          sendUserSignal(payload.callerKey, 'webrtc-answer', { roomId: payload.roomId, answer: ans });
-          document.getElementById('dmCallStatus').textContent = 'Connected';
-        })
-        .on('broadcast', { event: 'webrtc-answer' }, async ({ payload }) => {
-          if (!payload || payload.roomId !== activeCallRoom || !pc) return;
-          await pc.setRemoteDescription(new RTCSessionDescription(payload.answer));
-          while (pendingIceQueue.length) {
-            await pc.addIceCandidate(new RTCIceCandidate(pendingIceQueue.shift())).catch(() => {});
-          }
-          document.getElementById('dmCallStatus').textContent = 'Connected';
-        })
-        .on('broadcast', { event: 'ice-candidate' }, async ({ payload }) => {
-          if (!payload || payload.roomId !== activeCallRoom || !payload.candidate) return;
-          if (pc && pc.remoteDescription) {
-            await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
-          } else {
-            pendingIceQueue.push(payload.candidate);
-          }
-        })
-        .on('broadcast', { event: 'hangup' }, ({ payload }) => {
-          if (!payload || payload.roomId !== activeCallRoom) return;
-          showToast('Call ended.');
-          endDmCall(false);
-        })
+        .on('broadcast', { event: 'call-accepted' }, async ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom) return; document.getElementById('dmCallStatus').textContent = 'Connected'; await createAndSendOffer(activeCallRoom, payload.calleeKey); })
+        .on('broadcast', { event: 'call-declined' }, ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom) return; showToast((payload.calleeName || 'Member') + ' declined the call.'); endDmCall(false); })
+        .on('broadcast', { event: 'call-busy' }, () => { showToast('Member is currently in another call.'); endDmCall(false); })
+        .on('broadcast', { event: 'webrtc-offer' }, async ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom || !pc) return; await pc.setRemoteDescription(new RTCSessionDescription(payload.offer)); while (pendingIceQueue.length) await pc.addIceCandidate(new RTCIceCandidate(pendingIceQueue.shift())).catch(() => {}); const ans = await pc.createAnswer(); await pc.setLocalDescription(ans); sendUserSignal(payload.callerKey, 'webrtc-answer', { roomId: payload.roomId, answer: ans }); document.getElementById('dmCallStatus').textContent = 'Connected'; })
+        .on('broadcast', { event: 'webrtc-answer' }, async ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom || !pc) return; await pc.setRemoteDescription(new RTCSessionDescription(payload.answer)); while (pendingIceQueue.length) await pc.addIceCandidate(new RTCIceCandidate(pendingIceQueue.shift())).catch(() => {}); document.getElementById('dmCallStatus').textContent = 'Connected'; })
+        .on('broadcast', { event: 'ice-candidate' }, async ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom || !payload.candidate) return; if (pc && pc.remoteDescription) await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {}); else pendingIceQueue.push(payload.candidate); })
+        .on('broadcast', { event: 'hangup' }, ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom) return; showToast('Call ended.'); endDmCall(false); })
         .subscribe();
     }
-
     async function initPeerConnection(callType, targetPeerKey, roomId) {
       const isVideo = callType === 'video';
       dmLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo }).catch(() => null);
-      const localVid = document.getElementById('dmLocalVideo');
-      const avatarEl = document.getElementById('dmVoiceAvatar');
-      if (dmLocalStream && isVideo) {
-        localVid.srcObject = dmLocalStream;
-        localVid.classList.remove('hidden');
-        avatarEl.classList.add('hidden');
-      } else {
-        localVid.classList.add('hidden');
-        avatarEl.classList.remove('hidden');
-      }
+      const localVid = document.getElementById('dmLocalVideo'), avatarEl = document.getElementById('dmVoiceAvatar');
+      if (dmLocalStream && isVideo) { localVid.srcObject = dmLocalStream; localVid.classList.remove('hidden'); avatarEl.classList.add('hidden'); }
+      else { localVid.classList.add('hidden'); avatarEl.classList.remove('hidden'); }
       pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
       dmLocalStream?.getTracks().forEach(t => pc.addTrack(t, dmLocalStream));
-      pc.ontrack = ev => {
-        const rem = document.getElementById('dmRemoteVideo');
-        rem.srcObject = ev.streams[0];
-        rem.classList.remove('hidden');
-        avatarEl.classList.add('hidden');
-      };
-      pc.onicecandidate = ev => {
-        if (ev.candidate) sendUserSignal(targetPeerKey, 'ice-candidate', { roomId, candidate: ev.candidate });
-      };
+      pc.ontrack = ev => { const rem = document.getElementById('dmRemoteVideo'); rem.srcObject = ev.streams[0]; rem.classList.remove('hidden'); avatarEl.classList.add('hidden'); };
+      pc.onicecandidate = ev => { if (ev.candidate) sendUserSignal(targetPeerKey, 'ice-candidate', { roomId, candidate: ev.candidate }); };
     }
-
     async function createAndSendOffer(roomId, targetPeerKey) {
       if (!pc) return;
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      sendUserSignal(targetPeerKey, 'webrtc-offer', {
-        roomId,
-        callerKey: peerKey(state.userHandle || currentAuthUser?.id || state.userName),
-        offer
-      });
+      const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+      sendUserSignal(targetPeerKey, 'webrtc-offer', { roomId, callerKey: peerKey(state.userHandle || currentAuthUser?.id || state.userName), offer });
     }
-
     async function startDmCall(type) {
       if (!activeDmPartner) return;
-      const isVideo = type === 'video';
-      const myKey = peerKey(state.userHandle || currentAuthUser?.id || state.userName);
-      const targetKey = peerKey(activeDmPartner);
-      activeCallRoom = callRoomId(myKey, targetKey);
-      activeCallPeerKey = targetKey;
-
+      const isVideo = type === 'video', myKey = peerKey(state.userHandle || currentAuthUser?.id || state.userName), targetKey = peerKey(activeDmPartner);
+      activeCallRoom = callRoomId(myKey, targetKey); activeCallPeerKey = targetKey;
       openDmChat(activeDmPartner);
       document.getElementById('dmCallOverlay').classList.remove('hidden');
       document.getElementById('dmCallName').textContent = activeDmPartner;
       document.getElementById('dmCallStatus').textContent = 'Ringing...';
       document.getElementById('dmVoiceAvatar').textContent = initials(activeDmPartner);
       dmCallMuted = false; dmCallCamOff = !isVideo;
-      document.getElementById('dmMuteCallBtn').textContent = 'Mute';
-      document.getElementById('dmCamCallBtn').textContent = isVideo ? 'Cam Off' : 'Cam On';
-
+      document.getElementById('dmMuteCallBtn').textContent = 'Mute'; document.getElementById('dmCamCallBtn').textContent = isVideo ? 'Cam Off' : 'Cam On';
       await initPeerConnection(type, targetKey, activeCallRoom);
-      sendUserSignal(targetKey, 'incoming-call', {
-        roomId: activeCallRoom,
-        callerKey: myKey,
-        callerName: state.userName,
-        callType: type
-      });
+      sendUserSignal(targetKey, 'incoming-call', { roomId: activeCallRoom, callerKey: myKey, callerName: state.userName, callType: type });
     }
-
     async function acceptIncomingCall() {
-      const call = pendingIncomingCall;
-      pendingIncomingCall = null;
-      document.getElementById('incomingCallBanner').classList.add('hidden');
-      if (!call) return;
-
-      activeDmPartner = call.callerName || 'Member';
-      activeCallRoom = call.roomId;
-      activeCallPeerKey = call.callerKey;
+      const call = pendingIncomingCall; pendingIncomingCall = null; document.getElementById('incomingCallBanner').classList.add('hidden'); if (!call) return;
+      activeDmPartner = call.callerName || 'Member'; activeCallRoom = call.roomId; activeCallPeerKey = call.callerKey;
       openDmChat(activeDmPartner);
       document.getElementById('dmCallOverlay').classList.remove('hidden');
-      document.getElementById('dmCallName').textContent = activeDmPartner;
-      document.getElementById('dmCallStatus').textContent = 'Connecting...';
+      document.getElementById('dmCallName').textContent = activeDmPartner; document.getElementById('dmCallStatus').textContent = 'Connecting...';
       document.getElementById('dmVoiceAvatar').textContent = initials(activeDmPartner);
-
       await initPeerConnection(call.callType || 'audio', call.callerKey, call.roomId);
-      sendUserSignal(call.callerKey, 'call-accepted', {
-        roomId: call.roomId,
-        calleeKey: peerKey(state.userHandle || currentAuthUser?.id || state.userName),
-        calleeName: state.userName
-      });
+      sendUserSignal(call.callerKey, 'call-accepted', { roomId: call.roomId, calleeKey: peerKey(state.userHandle || currentAuthUser?.id || state.userName), calleeName: state.userName });
     }
-
     function declineIncomingCall() {
-      const call = pendingIncomingCall;
-      pendingIncomingCall = null;
-      document.getElementById('incomingCallBanner').classList.add('hidden');
-      if (!call) return;
-      sendUserSignal(call.callerKey, 'call-declined', {
-        roomId: call.roomId,
-        calleeName: state.userName
-      });
+      const call = pendingIncomingCall; pendingIncomingCall = null; document.getElementById('incomingCallBanner').classList.add('hidden'); if (!call) return;
+      sendUserSignal(call.callerKey, 'call-declined', { roomId: call.roomId, calleeName: state.userName });
       showToast('Declined call from ' + (call.callerName || 'Member') + '.');
     }
-
     function toggleDmCallMute() { if (!dmLocalStream) return; dmCallMuted = !dmCallMuted; dmLocalStream.getAudioTracks().forEach(t => t.enabled = !dmCallMuted); document.getElementById('dmMuteCallBtn').textContent = dmCallMuted ? 'Unmute' : 'Mute'; }
     function toggleDmCallCam() { const tr = dmLocalStream?.getVideoTracks() || []; if (!tr.length) return showToast('Start a Video Call to use camera.'); dmCallCamOff = !dmCallCamOff; tr.forEach(t => t.enabled = !dmCallCamOff); document.getElementById('dmCamCallBtn').textContent = dmCallCamOff ? 'Cam On' : 'Cam Off'; }
     function endDmCall(notifyPeer) {
-      if (notifyPeer && activeCallPeerKey && activeCallRoom) {
-        sendUserSignal(activeCallPeerKey, 'hangup', { roomId: activeCallRoom });
-      }
-      pendingIceQueue.length = 0;
-      activeCallRoom = null;
-      activeCallPeerKey = null;
-      pc?.close(); pc = null;
-      dmLocalStream?.getTracks().forEach(t => t.stop()); dmLocalStream = null;
+      if (notifyPeer && activeCallPeerKey && activeCallRoom) sendUserSignal(activeCallPeerKey, 'hangup', { roomId: activeCallRoom });
+      pendingIceQueue.length = 0; activeCallRoom = null; activeCallPeerKey = null;
+      pc?.close(); pc = null; dmLocalStream?.getTracks().forEach(t => t.stop()); dmLocalStream = null;
       ['dmLocalVideo','dmRemoteVideo'].forEach(id => { const v = document.getElementById(id); if (v) { v.srcObject = null; v.classList.add('hidden'); } });
-      document.getElementById('dmVoiceAvatar').classList.remove('hidden');
-      document.getElementById('dmCallOverlay').classList.add('hidden');
+      document.getElementById('dmVoiceAvatar').classList.remove('hidden'); document.getElementById('dmCallOverlay').classList.add('hidden');
     }
 
     function renderMediaGrid(urls, legacySingleUrl, altText) {
@@ -809,17 +658,40 @@
     function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
     function checkAdminAccess(username, role, user) { isAdminUser = ['globalconnect_admin'].includes(String(username||'').toLowerCase()) || String(role||'').toLowerCase() === 'admin' || user?.id === ADMIN_UID || String(user?.email||'').toLowerCase() === ADMIN_EMAIL; document.getElementById('adminNavTab').classList.toggle('hidden', !isAdminUser); if (!isAdminUser && !document.getElementById('view-admin').classList.contains('hidden')) switchTab('feed'); }
     async function handleLoginSubmit(e) { e.preventDefault(); const u = document.getElementById('loginUsername').value.trim(), p = document.getElementById('loginPassword').value; const email = ['globalconnect_admin','mikestar'].includes(u.toLowerCase()) ? ADMIN_EMAIL : u.toLowerCase() + '@globalconnect.local'; const { data, error } = await sb.auth.signInWithPassword({ email, password: p }); if (error) return setAuthStatus('Login failed: ' + error.message, true); currentAuthUser = data.user; await applyAuthUser(data.user, u); closeAuthModal(); showToast('Welcome back!'); }
-    async function handleSignupSubmit(e) { e.preventDefault(); const cleanUser = document.getElementById('signupUsername').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,''), fullName = document.getElementById('signupFullName').value.trim(), password = document.getElementById('signupPassword').value; const { data, error } = await sb.auth.signUp({ email: cleanUser + '@globalconnect.local', password, options: { data: { username: cleanUser, full_name: fullName } } }); if (error) return setAuthStatus('Sign up error: ' + error.message, true); if (data?.user) await sb.from('gc_users').upsert({ id: data.user.id, name: fullName, username: cleanUser, role: 'member' }); setAuthStatus('Account created! You can log in now.', false); document.getElementById('signupForm').reset(); syncDirectoryFromSupabase(); }
+    async function handleSignupSubmit(e) { e.preventDefault(); const cleanUser = document.getElementById('signupUsername').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,''), fullName = document.getElementById('signupFullName').value.trim(), password = document.getElementById('signupPassword').value; const { data, error } = await sb.auth.signUp({ email: cleanUser + '@globalconnect.local', password, options: { data: { username: cleanUser, full_name: fullName } } }); if (error) return setAuthStatus('Sign up error: ' + error.message, true); if (data?.user && !missingTables.has('gc_users')) await sb.from('gc_users').upsert({ id: data.user.id, name: fullName, username: cleanUser, role: 'member' }); setAuthStatus('Account created! You can log in now.', false); document.getElementById('signupForm').reset(); syncDirectoryFromSupabase(); }
     async function handleLogout() { if (sb) await sb.auth.signOut(); }
-    async function applyAuthUser(user, fallback) { const meta = user?.user_metadata || {}; let uname = meta.username || fallback || '', role = meta.role || '', name = meta.full_name || uname || 'Member'; if (sb && user?.id) { const { data: row } = await sb.from('gc_users').select('id, name, username, role').eq('id', user.id).maybeSingle(); if (row) { uname = row.username || uname; role = row.role || role; name = row.name || name; } } state.userName = name; state.userHandle = uname; saveState(); renderProfile(); checkAdminAccess(uname, role, user); document.getElementById('authNavLabel').textContent = 'Sign Out'; setupIncomingCallInbox(); }
+    async function applyAuthUser(user, fallback) { const meta = user?.user_metadata || {}; let uname = meta.username || fallback || '', role = meta.role || '', name = meta.full_name || uname || 'Member'; if (sb && user?.id && !missingTables.has('gc_users')) { const { data: row, error } = await sb.from('gc_users').select('id, name, username, role').eq('id', user.id).maybeSingle(); if (error && isMissingTableError(error)) missingTables.add('gc_users'); if (row) { uname = row.username || uname; role = row.role || role; name = row.name || name; } } state.userName = name; state.userHandle = uname; saveState(); renderProfile(); checkAdminAccess(uname, role, user); document.getElementById('authNavLabel').textContent = 'Sign Out'; setupIncomingCallInbox(); }
 
-    async function syncDirectoryFromSupabase() { if (!sb) return; const { data } = await sb.from('gc_users').select('id, name, username, role').order('name', { ascending: true }).limit(50); if (!Array.isArray(data) || !data.length) return; state.friends = data.map(u => ({ id: u.id, name: u.name || u.username || 'Member', handle: '@' + (u.username || 'member'), status: u.role === 'admin' ? 'Admin' : 'Member' })); saveState(); renderFriends(); renderProfile(); }
-    async function syncContentFromSupabase() { if (!sb) return; const [p, m, r] = await Promise.all([sb.from('gc_posts').select('*').order('created_at', { ascending: false }).limit(30), sb.from('gc_listings').select('*').order('created_at', { ascending: false }).limit(30), sb.from('gc_room_messages').select('*').order('created_at', { ascending: true }).limit(50)]); if (!p.error && Array.isArray(p.data)) state.posts = p.data; if (!m.error && Array.isArray(m.data)) state.listings = m.data; if (!r.error && Array.isArray(r.data)) state.roomMessages = r.data; saveState(); renderAll(); }
-    function setupRealtimeSync() { if (!sb) return; sb.channel('gc-live-sync').on('postgres_changes', { event: '*', schema: 'public', table: 'gc_users' }, () => syncDirectoryFromSupabase()).on('postgres_changes', { event: '*', schema: 'public', table: 'gc_posts' }, () => syncContentFromSupabase()).on('postgres_changes', { event: '*', schema: 'public', table: 'gc_listings' }, () => syncContentFromSupabase()).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_room_messages' }, p => { state.roomMessages.push(p.new); renderRoom(); }).subscribe(); }
+    async function safeSelectTable(table, orderCol, ascending, limit) {
+      if (!sb || missingTables.has(table)) return null;
+      const { data, error } = await sb.from(table).select('*').order(orderCol, { ascending }).limit(limit);
+      if (error) { if (isMissingTableError(error)) missingTables.add(table); return null; }
+      return Array.isArray(data) ? data : null;
+    }
+    async function syncDirectoryFromSupabase() {
+      const data = await safeSelectTable('gc_users', 'name', true, 50);
+      if (!data?.length) return;
+      state.friends = data.map(u => ({ id: u.id, name: u.name || u.username || 'Member', handle: '@' + (u.username || 'member'), status: u.role === 'admin' ? 'Admin' : 'Member' }));
+      saveState(); renderFriends(); renderProfile();
+    }
+    async function syncContentFromSupabase() {
+      const [p, m, r] = await Promise.all([safeSelectTable('gc_posts', 'created_at', false, 30), safeSelectTable('gc_listings', 'created_at', false, 30), safeSelectTable('gc_room_messages', 'created_at', true, 50)]);
+      if (p) state.posts = p; if (m) state.listings = m; if (r) state.roomMessages = r;
+      saveState(); renderAll();
+    }
+    function setupRealtimeSync() {
+      if (!sb) return;
+      const ch = sb.channel('gc-live-sync');
+      if (!missingTables.has('gc_users')) ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_users' }, () => syncDirectoryFromSupabase());
+      if (!missingTables.has('gc_posts')) ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_posts' }, () => syncContentFromSupabase());
+      if (!missingTables.has('gc_listings')) ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_listings' }, () => syncContentFromSupabase());
+      if (!missingTables.has('gc_room_messages')) ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_room_messages' }, p => { state.roomMessages.push(p.new); renderRoom(); });
+      ch.subscribe();
+    }
 
     function renderAdminPanel() { document.getElementById('adminStatPosts').textContent = state.posts.length; document.getElementById('adminStatMarket').textContent = state.listings.length; document.getElementById('adminPostsList').innerHTML = state.posts.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);"><div><div style="font-size:12px;font-weight:800;">${esc(p.author)}</div><div class="muted" style="font-size:11px;">${esc(p.text||'[Photo post]')}</div></div><button class="btn-danger-soft" type="button" onclick="deleteAdminPost('${p.id}')">Delete</button></div>`).join(''); }
-    async function deleteAdminPost(id) { state.posts = state.posts.filter(p => p.id !== id); if (sb) { const { error } = await sb.from('gc_posts').delete().eq('id', id); if (error) showToast('Delete sync error: ' + error.message); } saveState(); renderFeed(); renderAdminPanel(); }
-    async function loadAdminUsers() { if (!sb || !isAdminUser) return; const { data } = await sb.from('gc_users').select('id, name, username, role').order('username', { ascending: true }); adminUsersCache = data || []; document.getElementById('adminStatUsers').textContent = adminUsersCache.length; filterAdminUsers(); }
+    async function deleteAdminPost(id) { state.posts = state.posts.filter(p => p.id !== id); if (sb && !missingTables.has('gc_posts')) { const { error } = await sb.from('gc_posts').delete().eq('id', id); if (error && !isMissingTableError(error)) showToast('Delete sync error: ' + error.message); } saveState(); renderFeed(); renderAdminPanel(); }
+    async function loadAdminUsers() { if (!sb || !isAdminUser || missingTables.has('gc_users')) return; const { data } = await sb.from('gc_users').select('id, name, username, role').order('username', { ascending: true }); adminUsersCache = data || []; document.getElementById('adminStatUsers').textContent = adminUsersCache.length; filterAdminUsers(); }
     function filterAdminUsers() { const q = (document.getElementById('adminUserSearch').value || '').trim().toLowerCase(); const rows = adminUsersCache.filter(u => !q || [u.username,u.name,u.role].some(v => String(v||'').toLowerCase().includes(q))); document.getElementById('adminUsersList').innerHTML = rows.map(u => `<div style="padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);"><div style="font-size:13px;font-weight:800;">${esc(u.username)} <span class="pill">${esc(u.role||'member')}</span></div><div class="muted" style="font-size:11px;">${esc(u.name||'')} • ${esc(u.id||'')}</div></div>`).join(''); }
 
     if (sb) {
