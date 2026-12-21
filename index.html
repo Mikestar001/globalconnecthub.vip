@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127758;</text></svg>" />
-  <title>Global Connect — Social &amp; Conference</title>
+  <title>Global Connect — Connecting People, Connecting the World</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root { --bg:#0b1120; --card:#111827; --subtle:#1e293b; --text:#f8fafc; --muted:#94a3b8; --border:#334155; --accent:#38bdf8; --danger:#ef4444; --ok:#22c55e; --warn:#f59e0b; --r:14px; }
@@ -89,7 +89,6 @@
   </header>
 
   <main>
-    <!-- Friendster-style Profile Sidebar -->
     <aside class="stack">
       <div class="card">
         <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
@@ -104,7 +103,6 @@
     </aside>
 
     <section class="stack">
-      <!-- WALL -->
       <div id="view-feed" class="stack">
         <div class="card">
           <textarea id="postText" class="inp" rows="3" placeholder="Share an update on your wall..."></textarea>
@@ -118,7 +116,6 @@
         <div id="feedList" class="stack"></div>
       </div>
 
-      <!-- ZOOM ROOM -->
       <div id="view-zoom" class="stack hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
@@ -143,7 +140,6 @@
         </div>
       </div>
 
-      <!-- MARKETPLACE -->
       <div id="view-market" class="stack hidden">
         <div class="card">
           <h2 style="font-size:16px;font-weight:900;margin-bottom:8px;">Post Marketplace Listing</h2>
@@ -161,10 +157,8 @@
         <div id="marketList" class="grid-2"></div>
       </div>
 
-      <!-- MEMBERS -->
       <div id="view-friends" class="stack hidden"><div class="card"><h2 style="font-size:16px;font-weight:900;margin-bottom:10px;">Community Directory</h2><div id="friendsList" class="grid-2"></div></div></div>
 
-      <!-- PROFILE (VIEW + EDIT + CHANGE PASSWORD) -->
       <div id="view-profile" class="stack hidden">
         <div class="card stack">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -179,14 +173,12 @@
             <button class="btn" id="editProfBtn" onclick="toggleProfileEdit(true)" type="button">Edit Profile</button>
           </div>
 
-          <!-- VIEW MODE -->
           <div id="profViewBox" class="stack" style="gap:8px;padding-top:6px;border-top:1px solid var(--border);">
             <div><span class="muted" style="font-size:11px;font-weight:700;">DISPLAY NAME</span><div id="viewProfName" style="font-weight:700;font-size:14px;">Guest</div></div>
             <div><span class="muted" style="font-size:11px;font-weight:700;">BIRTHDATE</span><div id="viewProfBday" style="font-size:13px;">Not set</div></div>
             <div><span class="muted" style="font-size:11px;font-weight:700;">BIO / INFO</span><div id="viewProfBio" style="font-size:13px;white-space:pre-wrap;">No bio yet.</div></div>
           </div>
 
-          <!-- EDIT MODE (HIDDEN BY DEFAULT) -->
           <div id="profEditBox" class="stack hidden" style="gap:10px;padding-top:10px;border-top:1px solid var(--border);">
             <div><label class="muted" style="font-size:11px;font-weight:700;">Profile Photo</label><input type="file" accept="image/*" class="inp" onchange="pickAvatar(event)" /></div>
             <div><label class="muted" style="font-size:11px;font-weight:700;">Display Name</label><input id="profName" class="inp" placeholder="Your full name" /></div>
@@ -207,7 +199,6 @@
         </div>
       </div>
 
-      <!-- ADMIN PANEL -->
       <div id="view-admin" class="stack hidden">
         <div class="card" style="border-color:rgba(245,158,11,.5);">
           <h2 style="font-size:18px;font-weight:900;color:var(--warn);">Admin Control Panel</h2>
@@ -219,7 +210,6 @@
     </section>
   </main>
 
-  <!-- 1-ON-1 DM & VOICE/VIDEO CALL -->
   <div id="dmDock" class="dm-dock hidden">
     <div class="dm-head">
       <strong id="dmTitle" style="font-size:13px;">Chat</strong>
@@ -249,7 +239,6 @@
     </form>
   </div>
 
-  <!-- AUTH MODAL -->
   <div id="authModal" class="modal hidden" onclick="if(event.target.id==='authModal')closeAuth()">
     <div class="card stack" style="width:100%;max-width:400px;">
       <div style="display:flex;justify-content:space-between;align-items:center;"><strong id="authTitle">Sign In</strong><button class="btn-sub" onclick="closeAuth()" type="button">&times;</button></div>
@@ -258,10 +247,10 @@
         <button class="btn-sub" id="tabSignup" onclick="setAuthMode('signup')" type="button">Sign Up</button>
       </div>
       <form id="authForm" onsubmit="submitAuth(event)" class="stack" style="gap:8px;">
-        <input id="authUser" class="inp" required placeholder="Username (e.g. juandelacruz)" />
+        <input id="authUser" class="inp" required placeholder="Username or Admin Email" />
         <input id="authFullName" class="inp hidden" placeholder="Full Name" />
         <input id="authPass" class="inp" type="password" required minlength="6" placeholder="Password" />
-        <button class="btn" type="submit">Continue</button>
+        <button class="btn" id="authSubmitBtn" type="submit">Continue</button>
       </form>
     </div>
   </div>
@@ -269,8 +258,9 @@
   <div id="toast" class="hidden"></div>
 
   <script>
-    const SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co/rest/v1/';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSHlF7u2s1iZcw';
+    const RAW_SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
+    const SUPABASE_URL = RAW_SUPABASE_URL.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSHlF7u2s1iZcw'.trim();
     const ADMIN_UID = '56b115ac-17bc-45d8-87c5-2f5a7d9a7a34';
     const ADMIN_EMAIL = 'mikestar2977@gmail.com';
     const BUCKET = 'wall_photos';
@@ -278,7 +268,7 @@
 
     let me = { id: null, name: 'Guest', handle: '', role: 'member', bio: '', birthdate: '', avatarUrl: '' };
     let isAdmin = false, members = [], posts = [], listings = [], roomMsgs = [], dmMsgs = [];
-    let activePartner = null, authMode = 'login', pendingAvatarFile = null;
+    let activePartner = null, authMode = 'login', authBusy = false, pendingAvatarFile = null;
     const filesQueue = { post: [], mkt: [], room: [], dm: [] };
 
     let inboxCh = null, pendingCall = null, activeRoom = null, activePeerKey = null;
@@ -289,7 +279,7 @@
     const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const keyOf = v => String(v || 'guest').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_') || 'guest';
     const myKey = () => keyOf(me.handle || me.id || me.name);
-    const toast = msg => { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), 2600); };
+    const toast = msg => { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), 2800); };
 
     function switchTab(t) { ['feed','zoom','market','friends','profile','admin'].forEach(x => document.getElementById('view-'+x)?.classList.toggle('hidden', x!==t)); document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab===t)); if (t==='admin') renderAdmin(); }
     function toggleTheme() { document.body.classList.toggle('day'); document.getElementById('themeLabel').textContent = document.body.classList.contains('day') ? 'Dark' : 'Light'; }
@@ -354,6 +344,7 @@
     }
 
     async function createPost() {
+      if (!me.id) return toast('Sign in first to post.');
       const text = document.getElementById('postText').value.trim();
       const photo_urls = await uploadFiles('post');
       if (!text && !photo_urls.length) return toast('Add text or photos.');
@@ -364,7 +355,8 @@
     }
     async function likePost(id) { const p = posts.find(x => x.id===id); if (!p) return; await sb.from('gc_posts').update({ likes: (p.likes||0)+1 }).eq('id', id); loadFeed(); }
     async function addComment(e, id) {
-      e.preventDefault(); const inp = document.getElementById('c_'+id); const text = inp.value.trim(); if (!text) return;
+      e.preventDefault(); if (!me.id) return toast('Sign in first to comment.');
+      const inp = document.getElementById('c_'+id); const text = inp.value.trim(); if (!text) return;
       const p = posts.find(x => x.id===id); if (!p) return;
       const comments = [...(p.comments||[]), { author: me.name, text }];
       await sb.from('gc_posts').update({ comments }).eq('id', id); inp.value = ''; loadFeed();
@@ -389,6 +381,7 @@
     }
 
     async function createListing() {
+      if (!me.id) return toast('Sign in first to publish.');
       const title = document.getElementById('mktTitle').value.trim(), price = Number(document.getElementById('mktPrice').value || 0);
       const photo_urls = await uploadFiles('mkt');
       if (!title || price <= 0) return toast('Enter title and price.');
@@ -398,7 +391,8 @@
       loadMarket();
     }
     async function sendRoomMsg(e) {
-      e.preventDefault(); const text = document.getElementById('roomInput').value.trim();
+      e.preventDefault(); if (!me.id) return toast('Sign in first to chat.');
+      const text = document.getElementById('roomInput').value.trim();
       const photo_urls = await uploadFiles('room');
       if (!text && !photo_urls.length) return;
       const { error } = await sb.from('gc_room_messages').insert({ id: 'r_'+Date.now(), sender: me.name, sender_key: myKey(), text, photo_urls, time: 'Now' });
@@ -411,11 +405,12 @@
     async function loadDm() {
       if (!activePartner) return;
       const thread_key = [myKey(), keyOf(activePartner.username || activePartner.id || activePartner.name)].sort().join('__');
-      const { data } = await sb.from('gc_dm_messages').select('*').eq('thread_key', thread_key).order('created_at', { ascending: true }).limit(80);
+      const { data, error } = await sb.from('gc_dm_messages').select('*').eq('thread_key', thread_key).order('created_at', { ascending: true }).limit(80);
+      if (error) return;
       dmMsgs = data || []; renderDm();
     }
     async function sendDm(e) {
-      e.preventDefault(); if (!activePartner) return;
+      e.preventDefault(); if (!activePartner || !me.id) return toast('Sign in first.');
       const text = document.getElementById('dmInput').value.trim();
       const photo_urls = await uploadFiles('dm');
       if (!text && !photo_urls.length) return;
@@ -479,7 +474,6 @@
     function toggleCallTrack(kind) { const tr = kind==='audio'?callStream?.getAudioTracks():callStream?.getVideoTracks(); tr?.forEach(t => t.enabled = !t.enabled); }
     function endCall(notify) { if (notify && activePeerKey && activeRoom) signalUser(activePeerKey, 'hangup', { room: activeRoom }); callPc?.close(); callPc = null; callStream?.getTracks().forEach(t=>t.stop()); callStream = null; activeRoom = null; activePeerKey = null; document.getElementById('dmOverlay').classList.add('hidden'); }
 
-    /* Zoom Room + Admin Mute/Unmute & Kick */
     function adminMutePeer(targetKey, muted) { if (!isAdmin || !zoomCh) return; zoomCh.send({ type: 'broadcast', event: 'z-admin-mute', payload: { to: targetKey, muted } }); toast((muted?'Muted ':'Unmuted ') + targetKey); }
     function adminMuteAll() { if (!isAdmin || !zoomCh) return; zoomCh.send({ type: 'broadcast', event: 'z-admin-mute', payload: { to: '*', muted: true } }); toast('Muted all participants.'); }
     function adminKickPeer(targetKey) { if (!isAdmin || !zoomCh) return; zoomCh.send({ type: 'broadcast', event: 'z-admin-kick', payload: { to: targetKey } }); }
@@ -539,15 +533,15 @@
     }
     function renderMembers() {
       const card = m => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="display:flex;gap:8px;align-items:center;">${m.avatar_url?`<img class="avatar avatar-sm" src="${esc(m.avatar_url)}" alt="" />`:`<div class="avatar avatar-sm">GC</div>`}<div><div style="font-weight:800;font-size:13px;">${esc(m.name)}</div><div class="muted" style="font-size:11px;">@${esc(m.username||'member')}</div></div></div><button class="btn-sub" onclick='openDm(${JSON.stringify(m)})' type="button">Chat</button></div>`;
-      document.getElementById('sideMembers').innerHTML = members.slice(0,5).map(card).join('');
-      document.getElementById('friendsList').innerHTML = members.map(card).join('');
+      document.getElementById('sideMembers').innerHTML = members.slice(0,5).map(card).join('') || '<div class="muted" style="font-size:12px;">No members loaded yet.</div>';
+      document.getElementById('friendsList').innerHTML = members.map(card).join('') || '<div class="muted" style="font-size:12px;">No members loaded yet.</div>';
       renderAdmin();
     }
     function renderFeed() {
-      document.getElementById('feedList').innerHTML = posts.map(p => `<article class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${esc(p.author)}</strong> <span class="badge">${esc(p.mood)}</span></div>${isAdmin?`<button class="btn-danger" onclick="deletePost('${p.id}')" type="button">Delete</button>`:''}</div><p style="margin-top:6px;white-space:pre-wrap;">${esc(p.text)}</p>${mediaHtml(p.photo_urls)}<div style="display:flex;gap:8px;margin-top:8px;"><button class="btn-sub" onclick="likePost('${p.id}')" type="button">Like (${p.likes||0})</button></div>${(p.comments||[]).map((c,i)=>`<div class="comment-row"><span><strong>${esc(c.author)}:</strong> ${esc(c.text)}</span>${(isAdmin || c.author===me.name || p.author===me.name)?`<button class="btn-danger" style="padding:2px 6px;font-size:10px;" onclick="deleteComment('${p.id}',${i})" type="button">Del</button>`:''}</div>`).join('')}<form onsubmit="addComment(event,'${p.id}')" style="display:flex;gap:6px;margin-top:8px;"><input id="c_${p.id}" class="inp" placeholder="Write a comment..." /><button class="btn" type="submit">Send</button></form></article>`).join('');
+      document.getElementById('feedList').innerHTML = posts.map(p => `<article class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${esc(p.author)}</strong> <span class="badge">${esc(p.mood)}</span></div>${isAdmin?`<button class="btn-danger" onclick="deletePost('${p.id}')" type="button">Delete</button>`:''}</div><p style="margin-top:6px;white-space:pre-wrap;">${esc(p.text)}</p>${mediaHtml(p.photo_urls)}<div style="display:flex;gap:8px;margin-top:8px;"><button class="btn-sub" onclick="likePost('${p.id}')" type="button">Like (${p.likes||0})</button></div>${(p.comments||[]).map((c,i)=>`<div class="comment-row"><span><strong>${esc(c.author)}:</strong> ${esc(c.text)}</span>${(isAdmin || c.author===me.name || p.author===me.name)?`<button class="btn-danger" style="padding:2px 6px;font-size:10px;" onclick="deleteComment('${p.id}',${i})" type="button">Del</button>`:''}</div>`).join('')}<form onsubmit="addComment(event,'${p.id}')" style="display:flex;gap:6px;margin-top:8px;"><input id="c_${p.id}" class="inp" placeholder="Write a comment..." /><button class="btn" type="submit">Send</button></form></article>`).join('') || '<div class="card muted" style="font-size:13px;">No wall posts yet.</div>';
       renderAdmin();
     }
-    function renderMarket() { document.getElementById('marketList').innerHTML = listings.map(it => `<div class="card">${mediaHtml(it.photo_urls)}<div style="font-weight:800;">${esc(it.title)}</div><div class="price">&#8369;${Number(it.price).toLocaleString()}</div><div class="muted" style="font-size:12px;">${esc(it.desc)}</div><div class="badge" style="margin-top:6px;">Seller: ${esc(it.seller)}</div></div>`).join(''); }
+    function renderMarket() { document.getElementById('marketList').innerHTML = listings.map(it => `<div class="card">${mediaHtml(it.photo_urls)}<div style="font-weight:800;">${esc(it.title)}</div><div class="price">&#8369;${Number(it.price).toLocaleString()}</div><div class="muted" style="font-size:12px;">${esc(it.desc)}</div><div class="badge" style="margin-top:6px;">Seller: ${esc(it.seller)}</div></div>`).join('') || '<div class="card muted" style="font-size:13px;">No listings yet.</div>'; }
     function renderRoom() { document.getElementById('roomList').innerHTML = roomMsgs.map(m => `<div class="card" style="padding:10px;"><strong>${esc(m.sender)}:</strong> ${esc(m.text)}${mediaHtml(m.photo_urls)}</div>`).join(''); }
     function renderDm() { const box = document.getElementById('dmMsgs'); box.innerHTML = dmMsgs.map(m => `<div class="dm-bub ${m.sender_key===myKey()?'me':'them'}">${esc(m.text)}${mediaHtml(m.photo_urls)}</div>`).join(''); box.scrollTop = box.scrollHeight; }
     function renderAdmin() {
@@ -556,26 +550,36 @@
       document.getElementById('adminPosts').innerHTML = posts.map(p => `<div class="comment-row"><span><strong>${esc(p.author)}:</strong> ${esc((p.text||'[Photo]').slice(0,55))}</span><button class="btn-danger" onclick="deletePost('${p.id}')" type="button">Delete</button></div>`).join('');
     }
 
-    async function loadMembers() { const { data } = await sb.from('gc_users').select('*').order('name'); members = data || []; renderMembers(); }
-    async function loadFeed() { const { data } = await sb.from('gc_posts').select('*').order('created_at', { ascending: false }).limit(40); posts = data || []; renderFeed(); }
-    async function loadMarket() { const { data } = await sb.from('gc_listings').select('*').order('created_at', { ascending: false }).limit(40); listings = data || []; renderMarket(); }
-    async function loadRoom() { const { data } = await sb.from('gc_room_messages').select('*').order('created_at', { ascending: true }).limit(60); roomMsgs = data || []; renderRoom(); }
+    async function loadMembers() { const { data, error } = await sb.from('gc_users').select('*').order('name'); if (!error) { members = data || []; renderMembers(); } }
+    async function loadFeed() { const { data, error } = await sb.from('gc_posts').select('*').order('created_at', { ascending: false }).limit(40); if (!error) { posts = data || []; renderFeed(); } }
+    async function loadMarket() { const { data, error } = await sb.from('gc_listings').select('*').order('created_at', { ascending: false }).limit(40); if (!error) { listings = data || []; renderMarket(); } }
+    async function loadRoom() { const { data, error } = await sb.from('gc_room_messages').select('*').order('created_at', { ascending: true }).limit(60); if (!error) { roomMsgs = data || []; renderRoom(); } }
 
     async function submitAuth(e) {
       e.preventDefault();
-      const u = document.getElementById('authUser').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
-      const p = document.getElementById('authPass').value;
-      const email = ['globalconnect_admin','mikestar'].includes(u) ? ADMIN_EMAIL : u + '@globalconnect.local';
-      if (authMode === 'login') {
-        const { error } = await sb.auth.signInWithPassword({ email, password: p });
-        if (error) return toast(error.message);
-        closeAuth();
-      } else {
-        const fullName = document.getElementById('authFullName').value.trim() || u;
-        const { data, error } = await sb.auth.signUp({ email, password: p, options: { data: { username: u, full_name: fullName } } });
-        if (error) return toast(error.message);
-        if (data?.user) await sb.from('gc_users').upsert({ id: data.user.id, name: fullName, username: u, role: 'member' });
-        toast('Account created! Now Log In.'); setAuthMode('login');
+      if (authBusy) return;
+      authBusy = true;
+      const btn = document.getElementById('authSubmitBtn');
+      btn.disabled = true;
+      try {
+        const raw = document.getElementById('authUser').value.trim().toLowerCase();
+        const u = raw.replace(/[^a-z0-9_]/g,'');
+        const p = document.getElementById('authPass').value;
+        const email = raw.includes('@') ? raw : (['globalconnect_admin','mikestar'].includes(u) ? ADMIN_EMAIL : u + '@globalconnect.local');
+        if (authMode === 'login') {
+          const { error } = await sb.auth.signInWithPassword({ email, password: p });
+          if (error) return toast(error.message);
+          closeAuth();
+        } else {
+          const fullName = document.getElementById('authFullName').value.trim() || u;
+          const { data, error } = await sb.auth.signUp({ email, password: p, options: { data: { username: u, full_name: fullName } } });
+          if (error) return toast(error.message);
+          if (data?.user) await sb.from('gc_users').upsert({ id: data.user.id, name: fullName, username: u, role: 'member' });
+          toast('Account created! Now Log In.'); setAuthMode('login');
+        }
+      } finally {
+        authBusy = false;
+        btn.disabled = false;
       }
     }
     async function applySession(user) {
@@ -588,6 +592,7 @@
       isAdmin = handle === 'globalconnect_admin' || role === 'admin' || user.id === ADMIN_UID || user.email === ADMIN_EMAIL;
       document.getElementById('authBtn').textContent = 'Sign Out';
       renderProfile(); setupCallInbox();
+      Promise.all([loadMembers(), loadFeed(), loadMarket(), loadRoom()]);
     }
 
     sb.auth.getSession().then(({ data }) => applySession(data?.session?.user || null));
