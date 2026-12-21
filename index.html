@@ -165,7 +165,48 @@
       <div id="view-friends" class="stack hidden"><div class="card"><h2 style="font-size:16px;font-weight:900;margin-bottom:10px;">Community Directory</h2><div id="friendsList" class="grid-2"></div></div></div>
 
       <!-- PROFILE -->
+      <!-- PROFILE -->
       <div id="view-profile" class="stack hidden">
+        <div class="card stack">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div style="display:flex;gap:12px;align-items:center;">
+              <img id="profAvatarImg" class="avatar hidden" style="width:62px;height:62px;" alt="Profile" />
+              <div id="profAvatarTxt" class="avatar" style="width:62px;height:62px;font-size:20px;">GC</div>
+              <div>
+                <h2 id="profTitle" style="font-size:20px;font-weight:900;">Guest</h2>
+                <div id="profHandle" class="muted" style="font-size:12px;">Sign in to edit</div>
+              </div>
+            </div>
+            <button class="btn" id="editProfBtn" onclick="toggleProfileEdit(true)" type="button">Edit Profile</button>
+          </div>
+
+          <!-- VIEW MODE -->
+          <div id="profViewBox" class="stack" style="gap:8px;padding-top:6px;border-top:1px solid var(--border);">
+            <div><span class="muted" style="font-size:11px;font-weight:700;">DISPLAY NAME</span><div id="viewProfName" style="font-weight:700;font-size:14px;">Guest</div></div>
+            <div><span class="muted" style="font-size:11px;font-weight:700;">BIRTHDATE</span><div id="viewProfBday" style="font-size:13px;">Not set</div></div>
+            <div><span class="muted" style="font-size:11px;font-weight:700;">BIO / INFO</span><div id="viewProfBio" style="font-size:13px;white-space:pre-wrap;">No bio yet.</div></div>
+          </div>
+
+          <!-- EDIT MODE (HIDDEN BY DEFAULT) -->
+          <div id="profEditBox" class="stack hidden" style="gap:10px;padding-top:10px;border-top:1px solid var(--border);">
+            <div><label class="muted" style="font-size:11px;font-weight:700;">Profile Photo</label><input type="file" accept="image/*" class="inp" onchange="pickAvatar(event)" /></div>
+            <div><label class="muted" style="font-size:11px;font-weight:700;">Display Name</label><input id="profName" class="inp" placeholder="Your full name" /></div>
+            <div><label class="muted" style="font-size:11px;font-weight:700;">Birthdate</label><input id="profBday" type="date" class="inp" /></div>
+            <div><label class="muted" style="font-size:11px;font-weight:700;">Bio / Info</label><textarea id="profBio" class="inp" rows="3" placeholder="Tell something about yourself..."></textarea></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" onclick="saveProfile()" type="button">Save Info</button>
+              <button class="btn-sub" onclick="toggleProfileEdit(false)" type="button">Cancel</button>
+            </div>
+
+            <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px;" class="stack">
+              <strong style="font-size:13px;">Change Password</strong>
+              <input id="profNewPass" type="password" class="inp" minlength="6" placeholder="New password (min 6 chars)" />
+              <input id="profConfirmPass" type="password" class="inp" minlength="6" placeholder="Confirm new password" />
+              <button class="btn-warn" onclick="changePassword()" type="button" style="align-self:flex-start;">Update Password</button>
+            </div>
+          </div>
+        </div>
+      </div>
         <div class="card stack">
           <div style="display:flex;gap:12px;align-items:center;">
             <img id="profAvatarImg" class="avatar hidden" style="width:62px;height:62px;" alt="Profile" />
