@@ -4,364 +4,216 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
-  <meta name="description" content="Global Connect — Connecting People, Connecting the World. Share updates, join live video & voice rooms, and trade in the marketplace." />
-  <meta property="og:title" content="Global Connect" />
-  <meta property="og:description" content="Connecting People, Connecting the World." />
-  <meta property="og:url" content="https://globalconnecthub.vip" />
-  <meta property="og:type" content="website" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127758;</text></svg>" />
   <title>Global Connect — Connecting People, Connecting the World</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root {
-      --bg-page: #0b1120;
-      --bg-card: #111827;
-      --bg-subtle: #1e293b;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border-color: #334155;
-      --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
-      --danger: #ef4444;
-      --success: #22c55e;
-      --radius: 14px;
-    }
-    body.mode-day {
-      --bg-page: #f1f5f9;
-      --bg-card: #ffffff;
-      --bg-subtle: #f8fafc;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --border-color: #cbd5e1;
-      --accent: #0284c7;
-      --accent-hover: #0369a1;
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg-page); color: var(--text-main); min-height: 100vh; padding-bottom: 60px; }
-    .hidden { display: none !important; }
-    .muted { color: var(--text-muted); }
-
-    header {
-      position: sticky; top: 0; z-index: 40;
-      background: var(--bg-card); border-bottom: 1px solid var(--border-color);
-      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 18px; letter-spacing: -0.3px; }
-    .brand-dot { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #0ea5e9, #6366f1); display: grid; place-items: center; color: #fff; font-size: 18px; }
-    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .nav-tab {
-      background: transparent; color: var(--text-muted); border: 1px solid transparent;
-      padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    .nav-tab.active, .nav-tab:hover { background: var(--bg-subtle); color: var(--text-main); border-color: var(--border-color); }
-    .nav-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .ctrl-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
-      background: var(--bg-subtle); border: 1px solid var(--border-color); color: var(--text-main);
-      font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-    .ctrl-pill:hover { border-color: var(--accent); }
-
-    .incoming-call-banner {
-      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
-      width: min(520px, calc(100vw - 24px)); background: #0f172a; color: #f8fafc;
-      border: 1px solid var(--accent); border-radius: 16px; padding: 12px 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      z-index: 180; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-      animation: ringPulse 1.4s ease-in-out infinite;
-    }
-    @keyframes ringPulse {
-      0%, 100% { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 0 rgba(56, 189, 248, 0.45); }
-      50% { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 10px rgba(56, 189, 248, 0); }
-    }
-    .btn-accept { background: var(--success); color: #052e16; border: none; border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 900; cursor: pointer; }
-    .btn-decline { background: var(--danger); color: #ffffff; border: none; border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 900; cursor: pointer; }
-
-    main { max-width: 1120px; margin: 18px auto; padding: 0 14px; display: grid; grid-template-columns: 260px 1fr; gap: 18px; }
-    @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
-
-    .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 14px; }
-    .stack { display: flex; flex-direction: column; gap: 14px; }
-
-    .btn-primary { background: var(--accent); color: #0f172a; border: none; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 800; cursor: pointer; }
-    body.mode-day .btn-primary { color: #ffffff; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-subtle { background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
-    .btn-danger-soft { background: rgba(239,68,68,0.14); color: var(--danger); border: 1px solid rgba(239,68,68,0.35); border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .field-input, textarea.field-input, select.field-input { width: 100%; background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 10px; padding: 9px 12px; font-size: 13px; outline: none; }
-    .field-input:focus { border-color: var(--accent); }
-
-    .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; flex-shrink: 0; }
-    .avatar-sm { width: 30px; height: 30px; font-size: 11px; }
-
-    .post-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
-    .post-body { font-size: 14px; line-height: 1.5; margin-bottom: 10px; white-space: pre-wrap; }
-    .post-media { width: 100%; max-height: 460px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 10px; display: block; }
-    .post-media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 10px; }
-    .post-media-grid img { width: 100%; max-height: 300px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border-color); display: block; }
-    .photo-upload-bar { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
-    .photo-preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 10px; }
-    .photo-preview-item { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); aspect-ratio: 1 / 1; }
-    .photo-preview-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .photo-remove-btn { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(2,6,23,0.82); color: #fff; font-weight: 800; cursor: pointer; }
-    .post-actions { display: flex; gap: 8px; border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 10px; }
-    .comment-bubble { background: var(--bg-subtle); border-radius: 10px; padding: 8px 10px; font-size: 12px; margin-top: 6px; }
-    .comment-form { display: flex; gap: 6px; margin-top: 8px; }
-    .comment-replies { margin-left: 22px; padding-left: 10px; border-left: 2px solid var(--border-color); margin-top: 6px; }
-    .comment-actions-row { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
-    .reply-toggle-btn, .delete-comment-btn { background: transparent; border: none; font-size: 11px; font-weight: 700; cursor: pointer; padding: 0; }
-    .reply-toggle-btn { color: var(--accent); }
-    .delete-comment-btn { color: var(--danger); }
-    .reply-toggle-btn:hover, .delete-comment-btn:hover { text-decoration: underline; }
-    .reply-form { display: flex; gap: 6px; margin-top: 6px; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-    .market-price { font-size: 17px; font-weight: 900; color: var(--accent); margin: 4px 0; }
-    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--bg-subtle); border: 1px solid var(--border-color); }
-
-    .dm-dock { position: fixed; bottom: 16px; right: 16px; width: 340px; max-width: calc(100vw - 24px); height: 460px; max-height: 75vh; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 18px 45px rgba(0,0,0,0.55); display: flex; flex-direction: column; z-index: 120; overflow: hidden; }
-    .dm-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-color); gap: 8px; }
-    .dm-icon-btn { background: transparent; border: none; color: var(--text-main); font-size: 16px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
-    .dm-icon-btn:hover { background: rgba(56,189,248,0.16); }
-    .dm-messages { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-    .dm-bubble { max-width: 80%; padding: 8px 11px; border-radius: 14px; font-size: 12.5px; line-height: 1.4; word-wrap: break-word; }
-    .dm-bubble.me { align-self: flex-end; background: var(--accent); color: #0f172a; border-bottom-right-radius: 4px; }
-    body.mode-day .dm-bubble.me { color: #ffffff; }
-    .dm-bubble.them { align-self: flex-start; background: var(--bg-subtle); color: var(--text-main); border-bottom-left-radius: 4px; }
-    .dm-bubble img { width: 100%; max-width: 200px; border-radius: 10px; margin-top: 4px; display: block; }
-    .dm-composer { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--border-color); background: var(--bg-card); }
-    .dm-call-overlay { position: absolute; inset: 0; background: #020617; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 20px 14px; color: #f8fafc; }
-    .dm-video-box { width: 100%; flex: 1; background: #0f172a; border-radius: 12px; margin: 12px 0; overflow: hidden; display: grid; place-items: center; position: relative; }
-    .dm-video-box video { width: 100%; height: 100%; object-fit: cover; }
-
-    .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(2,6,23,0.78); display: grid; place-items: center; padding: 16px; }
-    .modal-card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
-    .modal-close-btn { background: transparent; border: none; color: var(--text-muted); font-size: 24px; cursor: pointer; line-height: 1; }
-
-    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #f8fafc; border: 1px solid var(--accent); padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; z-index: 200; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+    :root { --bg:#0b1120; --card:#111827; --subtle:#1e293b; --text:#f8fafc; --muted:#94a3b8; --border:#334155; --accent:#38bdf8; --danger:#ef4444; --ok:#22c55e; --r:14px; }
+    body.day { --bg:#f1f5f9; --card:#fff; --subtle:#f8fafc; --text:#0f172a; --muted:#64748b; --border:#cbd5e1; --accent:#0284c7; }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;}
+    body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:64px;}
+    .hidden{display:none!important;} .muted{color:var(--muted);}
+    header{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;}
+    .brand-dot{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#0ea5e9,#6366f1);display:grid;place-items:center;color:#fff;}
+    .tabs{display:flex;gap:6px;flex-wrap:wrap;}
+    .tab{background:transparent;color:var(--muted);border:1px solid transparent;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;}
+    .tab.active,.tab:hover{background:var(--subtle);color:var(--text);border-color:var(--border);}
+    .pill-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--subtle);border:1px solid var(--border);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;}
+    main{max-width:1140px;margin:18px auto;padding:0 14px;display:grid;grid-template-columns:265px 1fr;gap:18px;}
+    @media(max-width:840px){main{grid-template-columns:1fr;}}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;}
+    .stack{display:flex;flex-direction:column;gap:14px;}
+    .btn{background:var(--accent);color:#0f172a;border:none;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:800;cursor:pointer;}
+    body.day .btn{color:#fff;}
+    .btn-sub{background:var(--subtle);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;}
+    .btn-danger{background:rgba(239,68,68,.16);color:var(--danger);border:1px solid rgba(239,68,68,.4);border-radius:10px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer;}
+    .btn-ok{background:var(--ok);color:#052e16;border:none;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:900;cursor:pointer;}
+    .inp,textarea.inp,select.inp{width:100%;background:var(--subtle);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:13px;outline:none;}
+    .avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;flex-shrink:0;overflow:hidden;object-fit:cover;}
+    .avatar-sm{width:30px;height:30px;font-size:11px;}
+    .grid-2{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+    .media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:10px 0;}
+    .media-grid img{width:100%;max-height:280px;object-fit:cover;border-radius:10px;border:1px solid var(--border);}
+    .preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:8px;}
+    .preview-grid img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;border:1px solid var(--border);}
+    .price{font-size:17px;font-weight:900;color:var(--accent);margin:4px 0;}
+    .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--subtle);border:1px solid var(--border);}
+    .banner{position:fixed;top:66px;left:50%;transform:translateX(-50%);width:min(540px,calc(100vw - 24px));background:#0f172a;color:#f8fafc;border:1px solid var(--accent);border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:190;box-shadow:0 20px 50px rgba(0,0,0,.65);}
+    .zoom-stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;background:#020617;padding:12px;border-radius:12px;border:1px solid var(--border);margin-bottom:12px;}
+    .tile{position:relative;aspect-ratio:16/10;background:#0f172a;border-radius:10px;overflow:hidden;border:1px solid var(--border);display:grid;place-items:center;}
+    .tile video{width:100%;height:100%;object-fit:cover;}
+    .tile-tag{position:absolute;bottom:8px;left:8px;background:rgba(2,6,23,.78);color:#fff;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;}
+    .dm-dock{position:fixed;bottom:16px;right:16px;width:350px;max-width:calc(100vw - 24px);height:470px;max-height:76vh;background:var(--card);border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column;z-index:130;overflow:hidden;box-shadow:0 18px 45px rgba(0,0,0,.55);}
+    .dm-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--subtle);border-bottom:1px solid var(--border);}
+    .dm-msgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;}
+    .dm-bub{max-width:82%;padding:8px 11px;border-radius:14px;font-size:12.5px;}
+    .dm-bub.me{align-self:flex-end;background:var(--accent);color:#0f172a;}
+    body.day .dm-bub.me{color:#fff;}
+    .dm-bub.them{align-self:flex-start;background:var(--subtle);}
+    .dm-overlay{position:absolute;inset:0;background:#020617;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:16px;color:#fff;}
+    .modal{position:fixed;inset:0;z-index:150;background:rgba(2,6,23,.78);display:grid;place-items:center;padding:16px;}
+    #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;border:1px solid var(--accent);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;z-index:220;}
   </style>
 </head>
 <body>
-  <div id="incomingCallBanner" class="incoming-call-banner hidden" role="alertdialog" aria-live="assertive">
+  <div id="incomingBanner" class="banner hidden">
     <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-      <div class="avatar" id="incomingCallAvatar">GC</div>
-      <div style="min-width:0;">
-        <div id="incomingCallTitle" style="font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Incoming Call</div>
-        <div id="incomingCallMeta" class="muted" style="font-size:11px;">Voice call</div>
-      </div>
+      <div class="avatar" id="incAvatar">GC</div>
+      <div><div id="incTitle" style="font-weight:900;font-size:14px;">Incoming Call</div><div id="incMeta" class="muted" style="font-size:11px;">Voice call</div></div>
     </div>
-    <div style="display:flex;gap:8px;flex-shrink:0;">
-      <button type="button" class="btn-accept" onclick="acceptIncomingCall()">Accept</button>
-      <button type="button" class="btn-decline" onclick="declineIncomingCall()">Decline</button>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-ok" type="button" onclick="acceptCall()">Accept</button>
+      <button class="btn-danger" type="button" onclick="declineCall()">Decline</button>
     </div>
   </div>
 
   <header>
-    <div class="brand">
-      <div class="brand-dot">&#127758;</div>
-      <div>
-        <div>Global Connect</div>
-        <div class="muted" style="font-size:10px;font-weight:600;">Connecting People, Connecting the World</div>
-      </div>
-    </div>
-
-    <nav class="nav-tabs" aria-label="Main navigation">
-      <button class="nav-tab active" data-tab="feed" onclick="switchTab('feed')" type="button">Feed</button>
-      <button class="nav-tab" data-tab="groups" onclick="switchTab('groups')" type="button">Live Rooms</button>
-      <button class="nav-tab" data-tab="market" onclick="switchTab('market')" type="button">Marketplace</button>
-      <button class="nav-tab" data-tab="friends" onclick="switchTab('friends')" type="button">Friends</button>
-      <button class="nav-tab" data-tab="profile" onclick="switchTab('profile')" type="button">Profile</button>
-      <button id="adminNavTab" class="nav-tab hidden" data-tab="admin" onclick="switchTab('admin')" type="button" style="color:#f59e0b;border-color:rgba(245,158,11,0.4);">&#128737;&#65039; Admin Panel</button>
+    <div class="brand"><div class="brand-dot">&#127758;</div><div><div>Global Connect</div><div class="muted" style="font-size:10px;">Connecting People, Connecting the World</div></div></div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="feed" onclick="switchTab('feed')" type="button">Feed</button>
+      <button class="tab" data-tab="zoom" onclick="switchTab('zoom')" type="button">Zoom Room</button>
+      <button class="tab" data-tab="market" onclick="switchTab('market')" type="button">Marketplace</button>
+      <button class="tab" data-tab="friends" onclick="switchTab('friends')" type="button">Friends</button>
+      <button class="tab" data-tab="profile" onclick="switchTab('profile')" type="button">Profile</button>
     </nav>
-
-    <div class="nav-controls">
-      <button class="ctrl-pill" onclick="toggleMode()" type="button"><span id="modeIcon">&#9728;&#65039;</span><span id="modeLabel">Light</span></button>
-      <div class="ctrl-pill" onclick="switchTab('profile')" title="View profile"><span class="avatar avatar-sm" id="navAvatar">GC</span><span id="navUserName">Guest</span></div>
-      <button id="authNavBtn" class="ctrl-pill" onclick="openAuthModal('login')" type="button"><span>&#128274;</span><span id="authNavLabel">Sign In</span></button>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button class="pill-btn" onclick="toggleTheme()" type="button"><span id="themeLabel">Light</span></button>
+      <button class="pill-btn" onclick="switchTab('profile')" type="button"><span id="navName">Guest</span></button>
+      <button class="pill-btn" id="authBtn" onclick="openAuth()" type="button">Sign In</button>
     </div>
   </header>
 
   <main>
     <aside class="stack">
       <div class="card">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-          <div class="avatar" id="sideAvatar">GC</div>
-          <div><div id="sideUserName" style="font-weight:800;font-size:15px;">Guest</div><div id="sideUserHandle" class="muted" style="font-size:12px;">Not signed in</div></div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
+          <img id="sideAvatarImg" class="avatar hidden" alt="Avatar" />
+          <div id="sideAvatarTxt" class="avatar">GC</div>
+          <div><div id="sideName" style="font-weight:800;">Guest</div><div id="sideHandle" class="muted" style="font-size:12px;">Not signed in</div></div>
         </div>
-        <p id="sideBio" class="muted" style="font-size:12px;line-height:1.4;margin-bottom:12px;">Sign in or create an account to post updates, join live rooms, and connect globally.</p>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px;padding-top:10px;border-top:1px solid var(--border-color);">
-          <div><div id="statPosts" style="font-weight:900;">0</div><div class="muted" style="font-size:10px;">Posts</div></div>
-          <div><div id="statFriends" style="font-weight:900;">4</div><div class="muted" style="font-size:10px;">Friends</div></div>
-          <div><div id="statListings" style="font-weight:900;">0</div><div class="muted" style="font-size:10px;">Market</div></div>
-        </div>
+        <p id="sideBio" class="muted" style="font-size:12px;margin-bottom:8px;">Global Connect member.</p>
+        <div id="sideBday" class="badge hidden"></div>
       </div>
-
-      <div class="card">
-        <h3 style="font-size:13px;font-weight:800;margin-bottom:8px;">Active Members</h3>
-        <div id="onlineFriendsList" class="stack" style="gap:8px;"></div>
-      </div>
+      <div class="card"><h3 style="font-size:13px;font-weight:800;margin-bottom:8px;">Members</h3><div id="sideMembers" class="stack" style="gap:8px;"></div></div>
     </aside>
 
     <section class="stack">
       <div id="view-feed" class="stack">
         <div class="card">
-          <textarea id="postText" class="field-input" rows="3" placeholder="What's on your mind? Share an update with the world..."></textarea>
-          <div class="photo-upload-bar">
-            <label for="postPhotoInput" class="btn-subtle" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;"><span>&#128247;</span><span>Add Photos</span></label>
-            <input id="postPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePostPhotoSelect(event)" />
-            <span id="postPhotoName" class="muted" style="font-size:12px;"></span>
+          <textarea id="postText" class="inp" rows="3" placeholder="Share an update on the wall..."></textarea>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+            <label class="btn-sub" style="cursor:pointer;">Photos <input type="file" accept="image/*" multiple class="hidden" onchange="pickPhotos(event,'post')" /></label>
+            <select id="postMood" class="inp" style="width:auto;"><option>Connecting</option><option>Coffee Time</option><option>Live Session</option></select>
+            <button class="btn" id="postBtn" onclick="createPost()" type="button" style="margin-left:auto;">Post Update</button>
           </div>
-          <div id="postPhotoPreviewGrid" class="photo-preview-grid hidden"></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;flex-wrap:wrap;">
-            <select id="postMood" class="field-input" style="width:auto;">
-              <option value="Connecting">Connecting</option>
-              <option value="Coffee Time">Coffee Time</option>
-              <option value="Live Session">Live Session</option>
-              <option value="Marketplace Deal">Marketplace Deal</option>
-            </select>
-            <button id="postSubmitBtn" class="btn-primary" onclick="createPost()" type="button">Post Update</button>
-          </div>
+          <div id="postPreview" class="preview-grid hidden"></div>
         </div>
-        <div id="feedContainer" class="stack"></div>
+        <div id="feedList" class="stack"></div>
       </div>
 
-      <div id="view-groups" class="stack hidden">
+      <div id="view-zoom" class="stack hidden">
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <div><h2 style="font-size:17px;font-weight:900;">Global Group Chat &amp; Live Room</h2><p class="muted" style="font-size:12px;">Real-time community hangout at globalconnecthub.vip</p></div>
-            <div style="display:flex;gap:6px;">
-              <button id="roomMuteBtn" class="btn-subtle" onclick="toggleRoomMute()" type="button">Mute Mic</button>
-              <button id="roomVideoBtn" class="btn-subtle" onclick="toggleRoomVideo()" type="button">Start Video</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <div><h2 style="font-size:17px;font-weight:900;">Global Zoom Room</h2><div id="zoomStatus" class="muted" style="font-size:12px;">Ready • 0 participants</div></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn" id="joinZoomBtn" onclick="joinZoomRoom()" type="button">Join Room</button>
+              <button class="btn-sub" id="micZoomBtn" onclick="toggleZoomTrack('audio')" type="button">Mic</button>
+              <button class="btn-sub" id="camZoomBtn" onclick="toggleZoomTrack('video')" type="button">Camera</button>
+              <button class="btn-sub" onclick="shareZoomScreen()" type="button">Share Screen</button>
+              <button class="btn-danger" onclick="leaveZoomRoom()" type="button">Leave</button>
             </div>
           </div>
-          <div id="roomStatusBar" class="pill" style="margin-bottom:10px;">Audio connected • Mic live • Camera off</div>
-          <div id="groupMessages" class="stack" style="gap:8px;max-height:320px;overflow-y:auto;padding:8px;background:var(--bg-subtle);border-radius:10px;margin-bottom:10px;"></div>
-          <form onsubmit="sendGroupMessage(event)" style="display:flex;gap:8px;">
-            <input id="groupMsgInput" class="field-input" type="text" placeholder="Message the global room..." />
-            <button class="btn-primary" type="submit">Send</button>
+          <div id="zoomStage" class="zoom-stage"></div>
+          <div id="roomList" class="stack" style="gap:8px;max-height:260px;overflow-y:auto;margin-bottom:10px;"></div>
+          <form onsubmit="sendRoomMsg(event)" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <label class="btn-sub" style="cursor:pointer;">Photos <input type="file" accept="image/*" multiple class="hidden" onchange="pickPhotos(event,'room')" /></label>
+            <input id="roomInput" class="inp" style="flex:1;min-width:180px;" placeholder="Chat in group room..." />
+            <button class="btn" type="submit">Send</button>
           </form>
+          <div id="roomPreview" class="preview-grid hidden"></div>
         </div>
       </div>
 
       <div id="view-market" class="stack hidden">
         <div class="card">
-          <h2 style="font-size:16px;font-weight:900;margin-bottom:10px;">Post a Marketplace Listing</h2>
+          <h2 style="font-size:16px;font-weight:900;margin-bottom:8px;">Post Marketplace Listing</h2>
           <div style="display:grid;grid-template-columns:1fr 140px;gap:8px;margin-bottom:8px;">
-            <input id="mktTitle" class="field-input" type="text" placeholder="Product title" />
-            <input id="mktPrice" class="field-input" type="number" placeholder="Price (PHP)" min="1" />
+            <input id="mktTitle" class="inp" placeholder="Item title" />
+            <input id="mktPrice" class="inp" type="number" min="1" placeholder="Price (PHP)" />
           </div>
-          <textarea id="mktDesc" class="field-input" rows="2" placeholder="Description, condition, location..."></textarea>
-          <div class="photo-upload-bar">
-            <label for="mktPhotoInput" class="btn-subtle" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;"><span>&#128247;</span><span>Add Product Photos</span></label>
-            <input id="mktPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handleMarketPhotoSelect(event)" />
-            <span id="mktPhotoName" class="muted" style="font-size:12px;"></span>
+          <textarea id="mktDesc" class="inp" rows="2" placeholder="Details..."></textarea>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+            <label class="btn-sub" style="cursor:pointer;">Photos <input type="file" accept="image/*" multiple class="hidden" onchange="pickPhotos(event,'mkt')" /></label>
+            <button class="btn" id="mktBtn" onclick="createListing()" type="button" style="margin-left:auto;">Publish</button>
           </div>
-          <div id="mktPhotoPreviewGrid" class="photo-preview-grid hidden"></div>
-          <div style="display:flex;justify-content:flex-end;margin-top:8px;"><button id="mktSubmitBtn" class="btn-primary" onclick="createMarketListing()" type="button">Publish Listing</button></div>
+          <div id="mktPreview" class="preview-grid hidden"></div>
         </div>
-        <div id="marketGrid" class="grid-2"></div>
+        <div id="marketList" class="grid-2"></div>
       </div>
 
-      <div id="view-friends" class="stack hidden">
-        <div class="card"><h2 style="font-size:16px;font-weight:900;margin-bottom:10px;">Community Directory</h2><div id="friendsGrid" class="grid-2"></div></div>
-      </div>
+      <div id="view-friends" class="stack hidden"><div class="card"><h2 style="font-size:16px;font-weight:900;margin-bottom:10px;">Community Directory</h2><div id="friendsList" class="grid-2"></div></div></div>
 
       <div id="view-profile" class="stack hidden">
-        <div class="card">
-          <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap;">
-            <div class="avatar" id="profileAvatar" style="width:58px;height:58px;font-size:20px;">GC</div>
-            <div><h2 id="profileName" style="font-size:20px;font-weight:900;">Guest</h2><div id="profileHandle" class="muted" style="font-size:13px;">Sign in to manage your Global Connect profile</div></div>
+        <div class="card stack">
+          <div style="display:flex;gap:12px;align-items:center;">
+            <img id="profAvatarImg" class="avatar hidden" style="width:62px;height:62px;" alt="Profile" />
+            <div id="profAvatarTxt" class="avatar" style="width:62px;height:62px;font-size:20px;">GC</div>
+            <div><h2 id="profTitle" style="font-size:20px;font-weight:900;">Guest</h2><div id="profHandle" class="muted" style="font-size:12px;">Sign in to edit</div></div>
           </div>
-          <label style="font-size:11px;font-weight:700;">Display Name</label>
-          <input id="profileNameInput" class="field-input" type="text" style="margin:4px 0 8px;" />
-          <label style="font-size:11px;font-weight:700;">Bio</label>
-          <textarea id="profileBioInput" class="field-input" rows="2" style="margin:4px 0 10px;"></textarea>
-          <button class="btn-primary" onclick="saveProfile()" type="button">Save Profile</button>
+          <div><label class="muted" style="font-size:11px;font-weight:700;">Profile Photo</label><input type="file" accept="image/*" class="inp" onchange="pickAvatar(event)" /></div>
+          <div><label class="muted" style="font-size:11px;font-weight:700;">Display Name</label><input id="profName" class="inp" /></div>
+          <div><label class="muted" style="font-size:11px;font-weight:700;">Birthdate</label><input id="profBday" type="date" class="inp" /></div>
+          <div><label class="muted" style="font-size:11px;font-weight:700;">Bio</label><textarea id="profBio" class="inp" rows="3"></textarea></div>
+          <button class="btn" onclick="saveProfile()" type="button">Save Profile</button>
         </div>
-      </div>
-
-      <div id="view-admin" class="stack hidden">
-        <div class="card" style="border-color:rgba(245,158,11,0.45);">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-            <div><h2 style="font-size:18px;font-weight:900;color:#f59e0b;">&#128737;&#65039; Global Connect Admin Panel</h2><p class="muted" style="font-size:12px;">Logged in as <strong id="adminIdentityLabel">globalconnect_admin</strong></p></div>
-            <button class="btn-subtle" type="button" onclick="loadAdminUsers()">&#8635; Refresh Users</button>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;">
-            <div style="padding:10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);"><div id="adminStatUsers" style="font-size:20px;font-weight:900;">0</div><div class="muted" style="font-size:11px;">Registered Users</div></div>
-            <div style="padding:10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);"><div id="adminStatPosts" style="font-size:20px;font-weight:900;">0</div><div class="muted" style="font-size:11px;">Feed Posts</div></div>
-            <div style="padding:10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);"><div id="adminStatMarket" style="font-size:20px;font-weight:900;">0</div><div class="muted" style="font-size:11px;">Marketplace Items</div></div>
-          </div>
-        </div>
-        <div class="card">
-          <h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">Registered Users (<code>public.gc_users</code>)</h3>
-          <input id="adminUserSearch" class="field-input" type="text" placeholder="Search by username, name, or email..." oninput="filterAdminUsers()" style="margin-bottom:10px;" />
-          <div id="adminUsersList" class="stack" style="gap:8px;max-height:360px;overflow-y:auto;"><p class="muted" style="font-size:12px;">Click Refresh Users to load Supabase records.</p></div>
-        </div>
-        <div class="card"><h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">Feed Moderation</h3><div id="adminPostsList" class="stack" style="gap:8px;max-height:280px;overflow-y:auto;"></div></div>
       </div>
     </section>
   </main>
 
-  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" onclick="if(event.target.id==='authModal')closeAuthModal()">
-    <div class="card modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="font-size:17px;font-weight:900;">&#127758; Global Connect Account</h3>
-        <button type="button" class="modal-close-btn" onclick="closeAuthModal()" aria-label="Close">&times;</button>
+  <div id="dmDock" class="dm-dock hidden">
+    <div class="dm-head">
+      <strong id="dmTitle" style="font-size:13px;">Chat</strong>
+      <div style="display:flex;gap:4px;">
+        <button class="btn-sub" onclick="startCall('audio')" type="button">Voice</button>
+        <button class="btn-sub" onclick="startCall('video')" type="button">Video</button>
+        <button class="btn-sub" onclick="closeDm()" type="button">&times;</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-        <button id="authTabLogin" type="button" class="btn-primary" onclick="switchAuthTab('login')">Log In</button>
-        <button id="authTabSignup" type="button" class="btn-subtle" onclick="switchAuthTab('signup')">Sign Up</button>
-      </div>
-      <div id="authStatusMsg" class="hidden" style="padding:9px 12px;border-radius:10px;font-size:12px;font-weight:600;border:1px solid var(--border-color);background:var(--bg-subtle);"></div>
-      <form id="loginForm" onsubmit="handleLoginSubmit(event)" style="display:flex;flex-direction:column;gap:9px;">
-        <div><label style="font-size:11px;font-weight:700;">Username</label><input id="loginUsername" class="field-input" type="text" placeholder="Enter your username" required autocomplete="username" /></div>
-        <div><label style="font-size:11px;font-weight:700;">Password</label><input id="loginPassword" class="field-input" type="password" placeholder="Enter your password" required autocomplete="current-password" /></div>
-        <button id="loginSubmitBtn" class="btn-primary" type="submit" style="margin-top:4px;padding:10px;">Log In</button>
-      </form>
-      <form id="signupForm" class="hidden" onsubmit="handleSignupSubmit(event)" style="display:flex;flex-direction:column;gap:9px;">
-        <div><label style="font-size:11px;font-weight:700;">Desired Username</label><input id="signupUsername" class="field-input" type="text" placeholder="e.g. juandelacruz" required minlength="3" autocomplete="username" /></div>
-        <div><label style="font-size:11px;font-weight:700;">Full Name</label><input id="signupFullName" class="field-input" type="text" placeholder="e.g. Juan Dela Cruz" required autocomplete="name" /></div>
-        <div><label style="font-size:11px;font-weight:700;">Password</label><input id="signupPassword" class="field-input" type="password" placeholder="Min. 6 characters" required minlength="6" autocomplete="new-password" /></div>
-        <button id="signupSubmitBtn" class="btn-primary" type="submit" style="margin-top:4px;padding:10px;">Create Account</button>
-      </form>
     </div>
+    <div id="dmOverlay" class="dm-overlay hidden">
+      <div><div id="callPeer" style="font-weight:900;">Member</div><div id="callStatus" class="muted" style="font-size:12px;">Ringing...</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;margin:10px 0;">
+        <video id="callRemoteVid" autoplay playsinline style="width:100%;height:100%;object-fit:cover;background:#0f172a;border-radius:10px;"></video>
+        <video id="callLocalVid" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;background:#0f172a;border-radius:10px;"></video>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="btn-sub" onclick="toggleCallTrack('audio')" type="button">Mute</button>
+        <button class="btn-sub" onclick="toggleCallTrack('video')" type="button">Cam</button>
+        <button class="btn-danger" onclick="endCall(true)" type="button">End</button>
+      </div>
+    </div>
+    <div id="dmMsgs" class="dm-msgs"></div>
+    <form onsubmit="sendDm(event)" style="display:flex;gap:6px;padding:8px;border-top:1px solid var(--border);align-items:center;">
+      <label class="btn-sub" style="cursor:pointer;">Img <input type="file" accept="image/*" multiple class="hidden" onchange="pickPhotos(event,'dm')" /></label>
+      <input id="dmInput" class="inp" placeholder="Message..." style="padding:7px 10px;" />
+      <button class="btn" type="submit">Send</button>
+    </form>
   </div>
 
-  <div id="dmDock" class="dm-dock hidden" role="dialog" aria-label="Direct chat">
-    <div class="dm-header">
-      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-        <div class="avatar avatar-sm" id="dmAvatar">GC</div>
-        <div style="min-width:0;"><div id="dmPartnerName" style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Member</div><div class="muted" style="font-size:10px;">Active now</div></div>
+  <div id="authModal" class="modal hidden" onclick="if(event.target.id==='authModal')closeAuth()">
+    <div class="card stack" style="width:100%;max-width:400px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><strong id="authTitle">Sign In</strong><button class="btn-sub" onclick="closeAuth()" type="button">&times;</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <button class="btn" id="tabLogin" onclick="setAuthMode('login')" type="button">Log In</button>
+        <button class="btn-sub" id="tabSignup" onclick="setAuthMode('signup')" type="button">Sign Up</button>
       </div>
-      <div style="display:flex;align-items:center;gap:2px;">
-        <button type="button" class="dm-icon-btn" title="Voice Call" onclick="startDmCall('audio')">&#128222;</button>
-        <button type="button" class="dm-icon-btn" title="Video Call" onclick="startDmCall('video')">&#128249;</button>
-        <button type="button" class="dm-icon-btn" title="Close" onclick="closeDmChat()">&times;</button>
-      </div>
+      <form id="authForm" onsubmit="submitAuth(event)" class="stack" style="gap:8px;">
+        <input id="authUser" class="inp" required placeholder="Username (e.g. juandelacruz)" />
+        <input id="authFullName" class="inp hidden" placeholder="Full Name" />
+        <input id="authPass" class="inp" type="password" required minlength="6" placeholder="Password" />
+        <button class="btn" type="submit">Continue</button>
+      </form>
     </div>
-
-    <div id="dmCallOverlay" class="dm-call-overlay hidden">
-      <div style="text-align:center;"><div id="dmCallName" style="font-size:16px;font-weight:900;">Member</div><div id="dmCallStatus" class="muted" style="font-size:12px;">Connecting...</div></div>
-      <div class="dm-video-box">
-        <video id="dmRemoteVideo" autoplay playsinline class="hidden"></video>
-        <video id="dmLocalVideo" autoplay playsinline muted class="hidden" style="position:absolute;width:96px;height:72px;bottom:8px;right:8px;border-radius:8px;border:1px solid #38bdf8;"></video>
-        <div id="dmVoiceAvatar" class="avatar" style="width:76px;height:76px;font-size:28px;">GC</div>
-      </div>
-      <div style="display:flex;gap:10px;">
-        <button type="button" id="dmMuteCallBtn" class="btn-subtle" onclick="toggleDmCallMute()">Mute</button>
-        <button type="button" id="dmCamCallBtn" class="btn-subtle" onclick="toggleDmCallCam()">Cam</button>
-        <button type="button" class="btn-danger-soft" style="padding:8px 16px;" onclick="endDmCall(true)">End</button>
-      </div>
-    </div>
-
-    <div id="dmMessages" class="dm-messages"></div>
-    <form class="dm-composer" onsubmit="sendDmMessage(event)">
-      <label for="dmPhotoInput" class="dm-icon-btn" title="Send Photo" style="margin:0;">&#128247;</label>
-      <input id="dmPhotoInput" type="file" accept="image/*" class="hidden" onchange="sendDmPhoto(event)" />
-      <input id="dmInput" class="field-input" type="text" placeholder="Message..." style="padding:7px 10px;" />
-      <button class="btn-primary" type="submit" style="padding:7px 12px;">Send</button>
-    </form>
   </div>
 
   <div id="toast" class="hidden"></div>
@@ -369,342 +221,282 @@
   <script>
     const SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSHlF7u2s1iZcw';
-    const ADMIN_UID = '56b115ac-17bc-45d8-87c5-2f5a7d9a7a34';
-    const ADMIN_EMAIL = 'mikestar2977@gmail.com';
-    const POST_BUCKET = 'wall_photos';
-    const STORAGE_KEY = 'gc_standalone_state_v1';
+    const BUCKET = 'wall_photos';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const DEFAULT_STATE = {
-      mode: 'night', userName: 'Guest', userHandle: '',
-      bio: 'Connecting people, connecting the world from Global Connect.',
-      friends: [
-        { id: 'f1', name: 'Maria Santos', handle: '@maria', status: 'Online in Live Room' },
-        { id: 'f2', name: 'Mark Reyes', handle: '@kuyamark', status: 'Hosting Community Chat' },
-        { id: 'f3', name: 'Bea Lim', handle: '@bealim', status: 'Exploring Marketplace' },
-        { id: 'f4', name: 'Carlo Cruz', handle: '@carlo', status: 'Online' }
-      ],
-      posts: [], listings: [], roomMessages: [], dms: {},
-      roomMuted: false, roomVideo: false
-    };
+    let me = { id: null, name: 'Guest', handle: '', bio: '', birthdate: '', avatarUrl: '' };
+    let members = [], posts = [], listings = [], roomMsgs = [], dmMsgs = [];
+    let activePartner = null, authMode = 'login', pendingAvatarFile = null;
+    const filesQueue = { post: [], mkt: [], room: [], dm: [] };
 
-    let state = loadState();
-    let toastTimer = null, pendingPostPhotos = [], pendingMarketPhotos = [], activeDmPartner = null;
-    let dmLocalStream = null, pc = null, dmCallMuted = false, dmCallCamOff = false;
-    let inboxChannel = null, activeCallRoom = null, activeCallPeerKey = null, pendingIncomingCall = null;
-    const pendingIceQueue = [];
-    const missingTables = new Set();
+    let inboxCh = null, pendingCall = null, activeRoom = null, activePeerKey = null;
+    let callPc = null, callStream = null; const iceQueue = [];
 
-    function loadState() {
-      try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw)); } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let zoomCh = null, zoomStream = null, zoomScreenTrack = null;
+    const zoomPeers = new Map(), zoomRoster = new Map();
+
+    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const keyOf = v => String(v || 'guest').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_') || 'guest';
+    const myKey = () => keyOf(me.handle || me.id || me.name);
+    const toast = msg => { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), 2600); };
+
+    function switchTab(t) { ['feed','zoom','market','friends','profile'].forEach(x => document.getElementById('view-'+x).classList.toggle('hidden', x!==t)); document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab===t)); }
+    function toggleTheme() { document.body.classList.toggle('day'); document.getElementById('themeLabel').textContent = document.body.classList.contains('day') ? 'Dark' : 'Light'; }
+    function openAuth() { if (me.id) return sb.auth.signOut(); document.getElementById('authModal').classList.remove('hidden'); }
+    function closeAuth() { document.getElementById('authModal').classList.add('hidden'); }
+    function setAuthMode(m) { authMode = m; document.getElementById('authTitle').textContent = m==='login'?'Sign In':'Create Account'; document.getElementById('authFullName').classList.toggle('hidden', m!=='signup'); document.getElementById('tabLogin').className = m==='login'?'btn':'btn-sub'; document.getElementById('tabSignup').className = m==='signup'?'btn':'btn-sub'; }
+
+    function pickPhotos(e, bucket) {
+      for (const f of Array.from(e.target.files || [])) if (f.type.startsWith('image/') && filesQueue[bucket].length < 10) filesQueue[bucket].push(f);
+      e.target.value = '';
+      const box = document.getElementById(bucket+'Preview');
+      if (!box) return;
+      box.classList.toggle('hidden', !filesQueue[bucket].length);
+      box.innerHTML = filesQueue[bucket].map(f => `<img src="${URL.createObjectURL(f)}" alt="preview" />`).join('');
     }
-    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
-    function esc(str) { return String(str || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
-    function initials(name) { const p = String(name || 'GC').trim().split(/\s+/); return ((p[0]?.[0] || 'G') + (p[1]?.[0] || '')).toUpperCase(); }
-    function showToast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 2800); }
-    function peerKey(v) { return String(v || 'guest').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_') || 'guest'; }
-    function callRoomId(a, b) { return [peerKey(a), peerKey(b)].sort().join('__'); }
-    function isMissingTableError(err) { return !!(err && (err.code === 'PGRST205' || err.status === 404 || /404|schema cache|does not exist/i.test(err.message || ''))); }
-
-    function switchTab(tab) {
-      ['feed', 'groups', 'market', 'friends', 'profile', 'admin'].forEach(t => document.getElementById('view-' + t)?.classList.toggle('hidden', t !== tab));
-      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
-      if (tab === 'admin') { if (!isAdminUser) return switchTab('feed'); renderAdminPanel(); loadAdminUsers(); }
-      window.scrollTo(0, 0);
-    }
-    function toggleMode() { state.mode = state.mode === 'night' ? 'day' : 'night'; saveState(); applyMode(); }
-    function applyMode() {
-      const isDay = state.mode === 'day';
-      document.body.classList.toggle('mode-day', isDay);
-      document.getElementById('modeIcon').innerHTML = isDay ? '&#127769;' : '&#9728;&#65039;';
-      document.getElementById('modeLabel').textContent = isDay ? 'Dark' : 'Light';
-    }
-
-    function addFilesToQueue(event, queue, maxCount) {
-      for (const file of Array.from(event.target.files || [])) {
-        if (!file.type.startsWith('image/')) continue;
-        if (file.size > 6 * 1024 * 1024) { showToast('Skipped ' + file.name + ' (max 6MB per photo).'); continue; }
-        if (queue.length >= maxCount) { showToast('Maximum of ' + maxCount + ' photos per upload.'); break; }
-        queue.push({ file, url: URL.createObjectURL(file) });
-      }
-      event.target.value = '';
-    }
-    function renderPreviewGrid(gridId, nameId, queue, removeFnName) {
-      const grid = document.getElementById(gridId), nameEl = document.getElementById(nameId);
-      if (!grid) return;
-      if (!queue.length) { grid.classList.add('hidden'); grid.innerHTML = ''; if (nameEl) nameEl.textContent = ''; return; }
-      if (nameEl) nameEl.textContent = queue.length + ' photo(s) selected';
-      grid.classList.remove('hidden');
-      grid.innerHTML = queue.map((item, idx) => `<div class="photo-preview-item"><img src="${item.url}" alt="Preview ${idx+1}" /><button type="button" class="photo-remove-btn" onclick="${removeFnName}(${idx})" aria-label="Remove">&times;</button></div>`).join('');
-    }
-    function handlePostPhotoSelect(e) { addFilesToQueue(e, pendingPostPhotos, 10); renderPreviewGrid('postPhotoPreviewGrid', 'postPhotoName', pendingPostPhotos, 'removePostPhoto'); }
-    function removePostPhoto(idx) { const item = pendingPostPhotos.splice(idx, 1)[0]; if (item?.url?.startsWith('blob:')) URL.revokeObjectURL(item.url); renderPreviewGrid('postPhotoPreviewGrid', 'postPhotoName', pendingPostPhotos, 'removePostPhoto'); }
-    function clearPostPhotos() { pendingPostPhotos.forEach(item => { if (item?.url?.startsWith('blob:')) URL.revokeObjectURL(item.url); }); pendingPostPhotos = []; renderPreviewGrid('postPhotoPreviewGrid', 'postPhotoName', pendingPostPhotos, 'removePostPhoto'); }
-    function handleMarketPhotoSelect(e) { addFilesToQueue(e, pendingMarketPhotos, 10); renderPreviewGrid('mktPhotoPreviewGrid', 'mktPhotoName', pendingMarketPhotos, 'removeMarketPhoto'); }
-    function removeMarketPhoto(idx) { const item = pendingMarketPhotos.splice(idx, 1)[0]; if (item?.url?.startsWith('blob:')) URL.revokeObjectURL(item.url); renderPreviewGrid('mktPhotoPreviewGrid', 'mktPhotoName', pendingMarketPhotos, 'removeMarketPhoto'); }
-    function clearMarketPhotos() { pendingMarketPhotos.forEach(item => { if (item?.url?.startsWith('blob:')) URL.revokeObjectURL(item.url); }); pendingMarketPhotos = []; renderPreviewGrid('mktPhotoPreviewGrid', 'mktPhotoName', pendingMarketPhotos, 'removeMarketPhoto'); }
-    function fileToDataUrl(file) { return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file); }); }
-
-    async function uploadPhotoBatch(queue, folder) {
+    async function uploadFiles(bucket) {
       const urls = [];
-      for (const item of queue) {
-        let uploadedUrl = '';
-        if (sb) {
-          const ext = (item.file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-          const owner = currentAuthUser?.id || 'guest';
-          const filePath = `${folder}/${owner}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
-          const { error } = await sb.storage.from(POST_BUCKET).upload(filePath, item.file, { cacheControl: '3600', upsert: false });
-          if (!error) uploadedUrl = sb.storage.from(POST_BUCKET).getPublicUrl(filePath)?.data?.publicUrl || '';
-        }
-        if (!uploadedUrl) uploadedUrl = await fileToDataUrl(item.file);
-        urls.push(uploadedUrl);
+      for (const f of filesQueue[bucket]) {
+        const ext = (f.name.split('.').pop() || 'jpg').replace(/[^a-z0-9]/gi,'') || 'jpg';
+        const path = `${bucket}/${myKey()}/${Date.now()}_${Math.random().toString(36).slice(2,7)}.${ext}`;
+        const { error } = await sb.storage.from(BUCKET).upload(path, f, { upsert: false });
+        if (!error) urls.push(sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
       }
+      filesQueue[bucket] = [];
+      const box = document.getElementById(bucket+'Preview'); if (box) { box.innerHTML = ''; box.classList.add('hidden'); }
       return urls;
     }
+    function pickAvatar(e) { const f = e.target.files?.[0]; if (f && f.type.startsWith('image/')) pendingAvatarFile = f; }
 
-    async function syncPostToSupabase(p) {
-      if (!sb || !p || missingTables.has('gc_posts')) return;
-      const { error } = await sb.from('gc_posts').update({ likes: p.likes || 0, comments: Array.isArray(p.comments) ? p.comments : [] }).eq('id', p.id);
-      if (error) { if (isMissingTableError(error)) missingTables.add('gc_posts'); else showToast('Sync error: ' + error.message); }
-    }
-    async function createPost() {
-      const input = document.getElementById('postText'), btn = document.getElementById('postSubmitBtn'), text = input.value.trim();
-      if (!text && !pendingPostPhotos.length) return showToast('Write something or attach at least one photo.');
-      const mood = document.getElementById('postMood').value;
-      btn.disabled = true; btn.textContent = pendingPostPhotos.length ? 'Uploading...' : 'Posting...';
-      try {
-        const photoUrls = await uploadPhotoBatch(pendingPostPhotos, 'posts');
-        const post = { id: 'p_' + Date.now(), author: state.userName, mood, time: 'Just now', text, photoUrl: photoUrls[0] || '', photoUrls, likes: 0, liked: false, comments: [] };
-        state.posts.unshift(post);
-        if (sb && !missingTables.has('gc_posts')) {
-          const { error } = await sb.from('gc_posts').insert(post);
-          if (error) { if (isMissingTableError(error)) missingTables.add('gc_posts'); else showToast('Post sync error: ' + error.message); }
-        }
-        input.value = ''; clearPostPhotos(); saveState(); renderAll(); showToast('Post published!');
-      } finally { btn.disabled = false; btn.textContent = 'Post Update'; }
-    }
-    function canDeleteItem(postAuthor, itemAuthor) {
-      const me = String(state.userName || '').trim().toLowerCase();
-      return isAdminUser || (me && (me === String(postAuthor || '').toLowerCase() || me === String(itemAuthor || '').toLowerCase()));
-    }
-    function toggleLike(id) { const p = state.posts.find(x => x.id === id); if (!p) return; p.liked = !p.liked; p.likes = (p.likes || 0) + (p.liked ? 1 : -1); saveState(); renderFeed(); syncPostToSupabase(p); }
-    function addComment(e, id) { e.preventDefault(); const inp = document.getElementById('c_' + id); const text = inp.value.trim(); if (!text) return; const p = state.posts.find(x => x.id === id); if (!p) return; p.comments = p.comments || []; p.comments.push({ id: 'cm_' + Date.now(), author: state.userName, text, replies: [] }); inp.value = ''; saveState(); renderFeed(); syncPostToSupabase(p); }
-    function toggleReplyBox(pid, idx, name) { const box = document.getElementById(`rf_${pid}_${idx}`); if (!box) return; box.classList.remove('hidden'); const inp = document.getElementById(`ri_${pid}_${idx}`); if (inp) { if (name) inp.value = '@' + name + ' '; inp.focus(); } }
-    function addReply(e, pid, idx) { e.preventDefault(); const inp = document.getElementById(`ri_${pid}_${idx}`); const text = inp?.value.trim(); if (!text) return; const p = state.posts.find(x => x.id === pid); if (!p?.comments?.[idx]) return; p.comments[idx].replies = p.comments[idx].replies || []; p.comments[idx].replies.push({ id: 'rp_' + Date.now(), author: state.userName, text }); inp.value = ''; saveState(); renderFeed(); syncPostToSupabase(p); }
-    function deleteComment(pid, idx) { const p = state.posts.find(x => x.id === pid); if (!p || !canDeleteItem(p.author, p.comments?.[idx]?.author)) return; p.comments.splice(idx, 1); saveState(); renderFeed(); syncPostToSupabase(p); }
-    function deleteReply(pid, idx, rIdx) { const p = state.posts.find(x => x.id === pid); if (!p || !canDeleteItem(p.author, p.comments?.[idx]?.replies?.[rIdx]?.author)) return; p.comments[idx].replies.splice(rIdx, 1); saveState(); renderFeed(); syncPostToSupabase(p); }
-
-    async function sendGroupMessage(e) {
-      e.preventDefault(); const inp = document.getElementById('groupMsgInput'), text = inp.value.trim(); if (!text) return;
-      const msg = { sender: state.userName, text, time: 'Now' };
-      state.roomMessages.push(msg);
-      if (sb && !missingTables.has('gc_room_messages')) {
-        const { error } = await sb.from('gc_room_messages').insert(msg);
-        if (error) { if (isMissingTableError(error)) missingTables.add('gc_room_messages'); else showToast('Room sync error: ' + error.message); }
-      }
-      inp.value = ''; saveState(); renderRoom();
-    }
-    function toggleRoomMute() { state.roomMuted = !state.roomMuted; saveState(); renderRoom(); }
-    function toggleRoomVideo() { state.roomVideo = !state.roomVideo; saveState(); renderRoom(); }
-
-    async function createMarketListing() {
-      const title = document.getElementById('mktTitle').value.trim(), price = parseFloat(document.getElementById('mktPrice').value || '0'), desc = document.getElementById('mktDesc').value.trim(), btn = document.getElementById('mktSubmitBtn');
-      if (!title || price <= 0) return showToast('Enter a valid title and price.');
-      btn.disabled = true; btn.textContent = pendingMarketPhotos.length ? 'Uploading...' : 'Publishing...';
-      try {
-        const photoUrls = await uploadPhotoBatch(pendingMarketPhotos, 'market');
-        const item = { id: 'm_' + Date.now(), title, price, seller: state.userName, desc: desc || 'Available now.', photoUrls };
-        state.listings.unshift(item);
-        if (sb && !missingTables.has('gc_listings')) {
-          const { error } = await sb.from('gc_listings').insert(item);
-          if (error) { if (isMissingTableError(error)) missingTables.add('gc_listings'); else showToast('Market sync error: ' + error.message); }
-        }
-        document.getElementById('mktTitle').value = ''; document.getElementById('mktPrice').value = ''; document.getElementById('mktDesc').value = '';
-        clearMarketPhotos(); saveState(); renderAll(); showToast('Listing published!');
-      } finally { btn.disabled = false; btn.textContent = 'Publish Listing'; }
-    }
     async function saveProfile() {
-      const n = document.getElementById('profileNameInput').value.trim(), b = document.getElementById('profileBioInput').value.trim();
-      if (n) state.userName = n; if (b) state.bio = b;
-      if (sb && currentAuthUser?.id && n) await sb.from('gc_users').update({ name: n }).eq('id', currentAuthUser.id);
-      saveState(); renderAll(); showToast('Profile saved!');
+      if (!me.id) return toast('Sign in first.');
+      let avatarUrl = me.avatarUrl;
+      if (pendingAvatarFile) { filesQueue.post = [pendingAvatarFile]; const [u] = await uploadFiles('post'); if (u) avatarUrl = u; pendingAvatarFile = null; }
+      const name = document.getElementById('profName').value.trim() || me.name;
+      const birthdate = document.getElementById('profBday').value || null;
+      const bio = document.getElementById('profBio').value.trim();
+      const { error } = await sb.from('gc_users').upsert({ id: me.id, name, username: me.handle, birthdate, bio, avatar_url: avatarUrl, updated_at: new Date().toISOString() });
+      if (error) return toast(error.message);
+      me = { ...me, name, birthdate: birthdate || '', bio, avatarUrl };
+      renderProfile(); loadMembers(); toast('Profile saved!');
     }
 
-    function openDmChat(name) {
-      activeDmPartner = name; state.dms[name] = state.dms[name] || [];
-      document.getElementById('dmPartnerName').textContent = name; document.getElementById('dmAvatar').textContent = initials(name);
-      document.getElementById('dmDock').classList.remove('hidden'); renderDmMessages(); document.getElementById('dmInput').focus();
+    async function createPost() {
+      const text = document.getElementById('postText').value.trim();
+      const photo_urls = await uploadFiles('post');
+      if (!text && !photo_urls.length) return toast('Add text or photos.');
+      const row = { id: 'p_'+Date.now(), author: me.name, author_id: me.id, mood: document.getElementById('postMood').value, time: 'Just now', text, photo_urls, likes: 0, comments: [] };
+      const { error } = await sb.from('gc_posts').insert(row);
+      if (error) return toast(error.message);
+      document.getElementById('postText').value = '';
+      loadFeed();
     }
-    function closeDmChat() { endDmCall(true); document.getElementById('dmDock').classList.add('hidden'); activeDmPartner = null; }
-    function renderDmMessages() {
-      const box = document.getElementById('dmMessages'); if (!box || !activeDmPartner) return;
-      box.innerHTML = (state.dms[activeDmPartner] || []).map(m => `<div class="dm-bubble ${m.sender === state.userName ? 'me' : 'them'}">${m.text ? `<div>${esc(m.text)}</div>` : ''}${m.photoUrl ? `<img src="${esc(m.photoUrl)}" alt="Chat photo" />` : ''}</div>`).join('');
-      box.scrollTop = box.scrollHeight;
+    async function likePost(id) { const p = posts.find(x => x.id===id); if (!p) return; await sb.from('gc_posts').update({ likes: (p.likes||0)+1 }).eq('id', id); loadFeed(); }
+    async function addComment(e, id) {
+      e.preventDefault(); const inp = document.getElementById('c_'+id); const text = inp.value.trim(); if (!text) return;
+      const p = posts.find(x => x.id===id); if (!p) return;
+      const comments = [...(p.comments||[]), { author: me.name, text }];
+      await sb.from('gc_posts').update({ comments }).eq('id', id); inp.value = ''; loadFeed();
     }
-    function sendDmMessage(e) { e.preventDefault(); if (!activeDmPartner) return; const inp = document.getElementById('dmInput'), text = inp.value.trim(); if (!text) return; state.dms[activeDmPartner].push({ sender: state.userName, text, photoUrl: '', time: 'Now' }); inp.value = ''; saveState(); renderDmMessages(); }
-    async function sendDmPhoto(e) { const file = e.target.files?.[0]; e.target.value = ''; if (!file || !activeDmPartner || !file.type.startsWith('image/')) return; showToast('Uploading photo...'); const [photoUrl] = await uploadPhotoBatch([{ file, url: '' }], 'chat'); if (!photoUrl) return; state.dms[activeDmPartner].push({ sender: state.userName, text: '', photoUrl, time: 'Now' }); saveState(); renderDmMessages(); }
 
-    function sendUserSignal(targetKey, event, payload) {
-      if (!sb || !targetKey) return;
-      const ch = sb.channel('gc-calls-' + peerKey(targetKey), { config: { broadcast: { self: false } } });
-      ch.subscribe(status => { if (status === 'SUBSCRIBED') { ch.send({ type: 'broadcast', event, payload }); setTimeout(() => ch.unsubscribe(), 1200); } });
+    async function createListing() {
+      const title = document.getElementById('mktTitle').value.trim(), price = Number(document.getElementById('mktPrice').value || 0);
+      const photo_urls = await uploadFiles('mkt');
+      if (!title || price <= 0) return toast('Enter title and price.');
+      const { error } = await sb.from('gc_listings').insert({ id: 'm_'+Date.now(), title, price, seller: me.name, seller_id: me.id, desc: document.getElementById('mktDesc').value.trim(), photo_urls });
+      if (error) return toast(error.message);
+      document.getElementById('mktTitle').value = ''; document.getElementById('mktPrice').value = ''; document.getElementById('mktDesc').value = '';
+      loadMarket();
     }
-    function setupIncomingCallInbox() {
-      if (!sb) return;
-      inboxChannel?.unsubscribe();
-      const myKey = peerKey(state.userHandle || currentAuthUser?.id || state.userName);
-      inboxChannel = sb.channel('gc-calls-' + myKey, { config: { broadcast: { self: false } } })
-        .on('broadcast', { event: 'incoming-call' }, ({ payload }) => {
-          if (!payload) return;
-          if (activeCallRoom) return sendUserSignal(payload.callerKey, 'call-busy', { by: state.userName });
-          pendingIncomingCall = payload;
-          document.getElementById('incomingCallAvatar').textContent = initials(payload.callerName);
-          document.getElementById('incomingCallTitle').textContent = payload.callerName || 'Member';
-          document.getElementById('incomingCallMeta').textContent = payload.callType === 'video' ? 'Incoming Video Call' : 'Incoming Voice Call';
-          document.getElementById('incomingCallBanner').classList.remove('hidden');
+
+    async function sendRoomMsg(e) {
+      e.preventDefault(); const text = document.getElementById('roomInput').value.trim();
+      const photo_urls = await uploadFiles('room');
+      if (!text && !photo_urls.length) return;
+      const { error } = await sb.from('gc_room_messages').insert({ id: 'r_'+Date.now(), sender: me.name, sender_key: myKey(), text, photo_urls, time: 'Now' });
+      if (error) return toast(error.message);
+      document.getElementById('roomInput').value = '';
+    }
+
+    function openDm(partner) {
+      activePartner = partner;
+      document.getElementById('dmTitle').textContent = partner.name;
+      document.getElementById('dmDock').classList.remove('hidden');
+      loadDm();
+    }
+    function closeDm() { endCall(true); document.getElementById('dmDock').classList.add('hidden'); activePartner = null; }
+    async function loadDm() {
+      if (!activePartner) return;
+      const thread_key = [myKey(), keyOf(activePartner.handle || activePartner.id || activePartner.name)].sort().join('__');
+      const { data } = await sb.from('gc_dm_messages').select('*').eq('thread_key', thread_key).order('created_at', { ascending: true }).limit(80);
+      dmMsgs = data || []; renderDm();
+    }
+    async function sendDm(e) {
+      e.preventDefault(); if (!activePartner) return;
+      const text = document.getElementById('dmInput').value.trim();
+      const photo_urls = await uploadFiles('dm');
+      if (!text && !photo_urls.length) return;
+      const peer = keyOf(activePartner.handle || activePartner.id || activePartner.name);
+      const thread_key = [myKey(), peer].sort().join('__');
+      const { error } = await sb.from('gc_dm_messages').insert({ id: 'd_'+Date.now(), thread_key, sender_key: myKey(), recipient_key: peer, sender_name: me.name, text, photo_urls });
+      if (error) return toast(error.message);
+      document.getElementById('dmInput').value = ''; loadDm();
+    }
+
+    function signalUser(targetKey, event, payload) {
+      const ch = sb.channel('gc-call-' + keyOf(targetKey), { config: { broadcast: { self: false } } });
+      ch.subscribe(s => { if (s === 'SUBSCRIBED') { ch.send({ type: 'broadcast', event, payload }); setTimeout(() => ch.unsubscribe(), 1000); } });
+    }
+    function setupCallInbox() {
+      inboxCh?.unsubscribe();
+      inboxCh = sb.channel('gc-call-' + myKey(), { config: { broadcast: { self: false } } })
+        .on('broadcast', { event: 'ring' }, ({ payload }) => {
+          if (activeRoom) return signalUser(payload.callerKey, 'busy', {});
+          pendingCall = payload;
+          document.getElementById('incTitle').textContent = payload.callerName;
+          document.getElementById('incMeta').textContent = payload.type === 'video' ? 'Incoming Video Call' : 'Incoming Voice Call';
+          document.getElementById('incomingBanner').classList.remove('hidden');
         })
-        .on('broadcast', { event: 'call-accepted' }, async ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom) return; document.getElementById('dmCallStatus').textContent = 'Connected'; await createAndSendOffer(activeCallRoom, payload.calleeKey); })
-        .on('broadcast', { event: 'call-declined' }, ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom) return; showToast((payload.calleeName || 'Member') + ' declined the call.'); endDmCall(false); })
-        .on('broadcast', { event: 'call-busy' }, () => { showToast('Member is currently in another call.'); endDmCall(false); })
-        .on('broadcast', { event: 'webrtc-offer' }, async ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom || !pc) return; await pc.setRemoteDescription(new RTCSessionDescription(payload.offer)); while (pendingIceQueue.length) await pc.addIceCandidate(new RTCIceCandidate(pendingIceQueue.shift())).catch(() => {}); const ans = await pc.createAnswer(); await pc.setLocalDescription(ans); sendUserSignal(payload.callerKey, 'webrtc-answer', { roomId: payload.roomId, answer: ans }); document.getElementById('dmCallStatus').textContent = 'Connected'; })
-        .on('broadcast', { event: 'webrtc-answer' }, async ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom || !pc) return; await pc.setRemoteDescription(new RTCSessionDescription(payload.answer)); while (pendingIceQueue.length) await pc.addIceCandidate(new RTCIceCandidate(pendingIceQueue.shift())).catch(() => {}); document.getElementById('dmCallStatus').textContent = 'Connected'; })
-        .on('broadcast', { event: 'ice-candidate' }, async ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom || !payload.candidate) return; if (pc && pc.remoteDescription) await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {}); else pendingIceQueue.push(payload.candidate); })
-        .on('broadcast', { event: 'hangup' }, ({ payload }) => { if (!payload || payload.roomId !== activeCallRoom) return; showToast('Call ended.'); endDmCall(false); })
+        .on('broadcast', { event: 'accept' }, async ({ payload }) => { if (payload.room === activeRoom) { document.getElementById('callStatus').textContent = 'Connected'; await sendOffer(payload.room, payload.calleeKey); } })
+        .on('broadcast', { event: 'decline' }, ({ payload }) => { if (payload.room === activeRoom) { toast('Declined'); endCall(false); } })
+        .on('broadcast', { event: 'offer' }, async ({ payload }) => { if (payload.room !== activeRoom || !callPc) return; await callPc.setRemoteDescription(payload.offer); while (iceQueue.length) await callPc.addIceCandidate(iceQueue.shift()).catch(()=>{}); const ans = await callPc.createAnswer(); await callPc.setLocalDescription(ans); signalUser(payload.callerKey, 'answer', { room: payload.room, answer: ans }); document.getElementById('callStatus').textContent = 'Connected'; })
+        .on('broadcast', { event: 'answer' }, async ({ payload }) => { if (payload.room === activeRoom && callPc) { await callPc.setRemoteDescription(payload.answer); while (iceQueue.length) await callPc.addIceCandidate(iceQueue.shift()).catch(()=>{}); } })
+        .on('broadcast', { event: 'ice' }, async ({ payload }) => { if (payload.room !== activeRoom) return; if (callPc?.remoteDescription) await callPc.addIceCandidate(payload.candidate).catch(()=>{}); else iceQueue.push(payload.candidate); })
+        .on('broadcast', { event: 'hangup' }, ({ payload }) => { if (payload.room === activeRoom) endCall(false); })
         .subscribe();
     }
-    async function initPeerConnection(callType, targetPeerKey, roomId) {
-      const isVideo = callType === 'video';
-      dmLocalStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo }).catch(() => null);
-      const localVid = document.getElementById('dmLocalVideo'), avatarEl = document.getElementById('dmVoiceAvatar');
-      if (dmLocalStream && isVideo) { localVid.srcObject = dmLocalStream; localVid.classList.remove('hidden'); avatarEl.classList.add('hidden'); }
-      else { localVid.classList.add('hidden'); avatarEl.classList.remove('hidden'); }
-      pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-      dmLocalStream?.getTracks().forEach(t => pc.addTrack(t, dmLocalStream));
-      pc.ontrack = ev => { const rem = document.getElementById('dmRemoteVideo'); rem.srcObject = ev.streams[0]; rem.classList.remove('hidden'); avatarEl.classList.add('hidden'); };
-      pc.onicecandidate = ev => { if (ev.candidate) sendUserSignal(targetPeerKey, 'ice-candidate', { roomId, candidate: ev.candidate }); };
+    async function initCallPc(type, peerKey, room) {
+      callStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type==='video' }).catch(()=>null);
+      if (callStream && type==='video') document.getElementById('callLocalVid').srcObject = callStream;
+      callPc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      callStream?.getTracks().forEach(t => callPc.addTrack(t, callStream));
+      callPc.ontrack = ev => { document.getElementById('callRemoteVid').srcObject = ev.streams[0]; };
+      callPc.onicecandidate = ev => { if (ev.candidate) signalUser(peerKey, 'ice', { room, candidate: ev.candidate }); };
     }
-    async function createAndSendOffer(roomId, targetPeerKey) {
-      if (!pc) return;
-      const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
-      sendUserSignal(targetPeerKey, 'webrtc-offer', { roomId, callerKey: peerKey(state.userHandle || currentAuthUser?.id || state.userName), offer });
+    async function sendOffer(room, peerKey) { const offer = await callPc.createOffer(); await callPc.setLocalDescription(offer); signalUser(peerKey, 'offer', { room, callerKey: myKey(), offer }); }
+    async function startCall(type) {
+      if (!activePartner) return;
+      activePeerKey = keyOf(activePartner.handle || activePartner.id || activePartner.name);
+      activeRoom = [myKey(), activePeerKey].sort().join('__');
+      document.getElementById('dmOverlay').classList.remove('hidden');
+      document.getElementById('callPeer').textContent = activePartner.name;
+      await initCallPc(type, activePeerKey, activeRoom);
+      signalUser(activePeerKey, 'ring', { room: activeRoom, callerKey: myKey(), callerName: me.name, type });
     }
-    async function startDmCall(type) {
-      if (!activeDmPartner) return;
-      const isVideo = type === 'video', myKey = peerKey(state.userHandle || currentAuthUser?.id || state.userName), targetKey = peerKey(activeDmPartner);
-      activeCallRoom = callRoomId(myKey, targetKey); activeCallPeerKey = targetKey;
-      openDmChat(activeDmPartner);
-      document.getElementById('dmCallOverlay').classList.remove('hidden');
-      document.getElementById('dmCallName').textContent = activeDmPartner;
-      document.getElementById('dmCallStatus').textContent = 'Ringing...';
-      document.getElementById('dmVoiceAvatar').textContent = initials(activeDmPartner);
-      dmCallMuted = false; dmCallCamOff = !isVideo;
-      document.getElementById('dmMuteCallBtn').textContent = 'Mute'; document.getElementById('dmCamCallBtn').textContent = isVideo ? 'Cam Off' : 'Cam On';
-      await initPeerConnection(type, targetKey, activeCallRoom);
-      sendUserSignal(targetKey, 'incoming-call', { roomId: activeCallRoom, callerKey: myKey, callerName: state.userName, callType: type });
+    async function acceptCall() {
+      const c = pendingCall; pendingCall = null; document.getElementById('incomingBanner').classList.add('hidden'); if (!c) return;
+      activeRoom = c.room; activePeerKey = c.callerKey;
+      openDm({ id: c.callerKey, name: c.callerName, handle: c.callerKey });
+      document.getElementById('dmOverlay').classList.remove('hidden');
+      document.getElementById('callPeer').textContent = c.callerName;
+      await initCallPc(c.type, c.callerKey, c.room);
+      signalUser(c.callerKey, 'accept', { room: c.room, calleeKey: myKey() });
     }
-    async function acceptIncomingCall() {
-      const call = pendingIncomingCall; pendingIncomingCall = null; document.getElementById('incomingCallBanner').classList.add('hidden'); if (!call) return;
-      activeDmPartner = call.callerName || 'Member'; activeCallRoom = call.roomId; activeCallPeerKey = call.callerKey;
-      openDmChat(activeDmPartner);
-      document.getElementById('dmCallOverlay').classList.remove('hidden');
-      document.getElementById('dmCallName').textContent = activeDmPartner; document.getElementById('dmCallStatus').textContent = 'Connecting...';
-      document.getElementById('dmVoiceAvatar').textContent = initials(activeDmPartner);
-      await initPeerConnection(call.callType || 'audio', call.callerKey, call.roomId);
-      sendUserSignal(call.callerKey, 'call-accepted', { roomId: call.roomId, calleeKey: peerKey(state.userHandle || currentAuthUser?.id || state.userName), calleeName: state.userName });
+    function declineCall() { const c = pendingCall; pendingCall = null; document.getElementById('incomingBanner').classList.add('hidden'); if (c) signalUser(c.callerKey, 'decline', { room: c.room }); }
+    function toggleCallTrack(kind) { const tr = kind==='audio'?callStream?.getAudioTracks():callStream?.getVideoTracks(); tr?.forEach(t => t.enabled = !t.enabled); }
+    function endCall(notify) { if (notify && activePeerKey && activeRoom) signalUser(activePeerKey, 'hangup', { room: activeRoom }); callPc?.close(); callPc = null; callStream?.getTracks().forEach(t=>t.stop()); callStream = null; activeRoom = null; activePeerKey = null; document.getElementById('dmOverlay').classList.add('hidden'); }
+
+    async function joinZoomRoom() {
+      if (zoomCh) return;
+      zoomStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }).catch(()=>null);
+      zoomRoster.set(myKey(), { name: me.name, stream: zoomStream });
+      zoomCh = sb.channel('gc-zoom-main', { config: { broadcast: { self: false } } });
+      const makePc = async (peer, createOffer) => {
+        if (zoomPeers.has(peer)) return zoomPeers.get(peer);
+        const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+        zoomStream?.getTracks().forEach(t => pc.addTrack(t, zoomStream));
+        pc.ontrack = ev => { zoomRoster.set(peer, { ...(zoomRoster.get(peer)||{name:peer}), stream: ev.streams[0] }); renderZoomStage(); };
+        pc.onicecandidate = ev => { if (ev.candidate) zoomCh.send({ type: 'broadcast', event: 'z-ice', payload: { to: peer, from: myKey(), candidate: ev.candidate } }); };
+        zoomPeers.set(peer, pc);
+        if (createOffer) { const offer = await pc.createOffer(); await pc.setLocalDescription(offer); zoomCh.send({ type: 'broadcast', event: 'z-offer', payload: { to: peer, from: myKey(), name: me.name, offer } }); }
+        return pc;
+      };
+      zoomCh.on('broadcast', { event: 'z-join' }, ({ payload }) => { zoomRoster.set(payload.from, { name: payload.name, stream: zoomRoster.get(payload.from)?.stream }); makePc(payload.from, true); renderZoomStage(); })
+        .on('broadcast', { event: 'z-offer' }, async ({ payload }) => { if (payload.to !== myKey()) return; zoomRoster.set(payload.from, { name: payload.name, stream: zoomRoster.get(payload.from)?.stream }); const pc = await makePc(payload.from, false); await pc.setRemoteDescription(payload.offer); const ans = await pc.createAnswer(); await pc.setLocalDescription(ans); zoomCh.send({ type: 'broadcast', event: 'z-answer', payload: { to: payload.from, from: myKey(), answer: ans } }); })
+        .on('broadcast', { event: 'z-answer' }, async ({ payload }) => { if (payload.to === myKey()) await zoomPeers.get(payload.from)?.setRemoteDescription(payload.answer); })
+        .on('broadcast', { event: 'z-ice' }, async ({ payload }) => { if (payload.to === myKey()) await zoomPeers.get(payload.from)?.addIceCandidate(payload.candidate).catch(()=>{}); })
+        .on('broadcast', { event: 'z-leave' }, ({ payload }) => { zoomPeers.get(payload.from)?.close(); zoomPeers.delete(payload.from); zoomRoster.delete(payload.from); renderZoomStage(); })
+        .subscribe(s => { if (s === 'SUBSCRIBED') { zoomCh.send({ type: 'broadcast', event: 'z-join', payload: { from: myKey(), name: me.name } }); renderZoomStage(); } });
     }
-    function declineIncomingCall() {
-      const call = pendingIncomingCall; pendingIncomingCall = null; document.getElementById('incomingCallBanner').classList.add('hidden'); if (!call) return;
-      sendUserSignal(call.callerKey, 'call-declined', { roomId: call.roomId, calleeName: state.userName });
-      showToast('Declined call from ' + (call.callerName || 'Member') + '.');
+    function toggleZoomTrack(kind) { const tr = kind==='audio'?zoomStream?.getAudioTracks():zoomStream?.getVideoTracks(); tr?.forEach(t => t.enabled = !t.enabled); }
+    async function shareZoomScreen() {
+      const scr = await navigator.mediaDevices.getDisplayMedia({ video: true }).catch(()=>null);
+      if (!scr) return;
+      zoomScreenTrack = scr.getVideoTracks()[0];
+      zoomPeers.forEach(pc => pc.getSenders().find(s => s.track?.kind==='video')?.replaceTrack(zoomScreenTrack));
+      zoomScreenTrack.onended = () => { const cam = zoomStream?.getVideoTracks()[0]; if (cam) zoomPeers.forEach(pc => pc.getSenders().find(s => s.track?.kind==='video')?.replaceTrack(cam)); };
     }
-    function toggleDmCallMute() { if (!dmLocalStream) return; dmCallMuted = !dmCallMuted; dmLocalStream.getAudioTracks().forEach(t => t.enabled = !dmCallMuted); document.getElementById('dmMuteCallBtn').textContent = dmCallMuted ? 'Unmute' : 'Mute'; }
-    function toggleDmCallCam() { const tr = dmLocalStream?.getVideoTracks() || []; if (!tr.length) return showToast('Start a Video Call to use camera.'); dmCallCamOff = !dmCallCamOff; tr.forEach(t => t.enabled = !dmCallCamOff); document.getElementById('dmCamCallBtn').textContent = dmCallCamOff ? 'Cam On' : 'Cam Off'; }
-    function endDmCall(notifyPeer) {
-      if (notifyPeer && activeCallPeerKey && activeCallRoom) sendUserSignal(activeCallPeerKey, 'hangup', { roomId: activeCallRoom });
-      pendingIceQueue.length = 0; activeCallRoom = null; activeCallPeerKey = null;
-      pc?.close(); pc = null; dmLocalStream?.getTracks().forEach(t => t.stop()); dmLocalStream = null;
-      ['dmLocalVideo','dmRemoteVideo'].forEach(id => { const v = document.getElementById(id); if (v) { v.srcObject = null; v.classList.add('hidden'); } });
-      document.getElementById('dmVoiceAvatar').classList.remove('hidden'); document.getElementById('dmCallOverlay').classList.add('hidden');
+    function leaveZoomRoom() { zoomCh?.send({ type: 'broadcast', event: 'z-leave', payload: { from: myKey() } }); zoomCh?.unsubscribe(); zoomCh = null; zoomPeers.forEach(pc=>pc.close()); zoomPeers.clear(); zoomRoster.clear(); zoomStream?.getTracks().forEach(t=>t.stop()); zoomStream = null; renderZoomStage(); }
+    function renderZoomStage() {
+      document.getElementById('zoomStatus').textContent = `${zoomCh?'Live':'Ready'} • ${zoomRoster.size} participants`;
+      document.getElementById('zoomStage').innerHTML = Array.from(zoomRoster.entries()).map(([k,v]) => `<div class="tile"><video id="zv_${k}" autoplay playsinline ${k===myKey()?'muted':''}></video><div class="tile-tag">${esc(v.name)}</div></div>`).join('');
+      for (const [k,v] of zoomRoster.entries()) { const el = document.getElementById('zv_'+k); if (el && v.stream) el.srcObject = v.stream; }
     }
 
-    function renderMediaGrid(urls, legacySingleUrl, altText) {
-      const list = Array.isArray(urls) && urls.length ? urls : (legacySingleUrl ? [legacySingleUrl] : []);
-      if (!list.length) return '';
-      return list.length === 1 ? `<img class="post-media" src="${esc(list[0])}" alt="${esc(altText)}" loading="lazy" />`
-        : `<div class="post-media-grid">${list.map(u => `<img src="${esc(u)}" alt="${esc(altText)}" loading="lazy" />`).join('')}</div>`;
+    const mediaHtml = urls => Array.isArray(urls) && urls.length ? `<div class="media-grid">${urls.map(u=>`<img src="${esc(u)}" loading="lazy" alt="photo" />`).join('')}</div>` : '';
+    function renderProfile() {
+      ['navName','sideName','profTitle'].forEach(id => document.getElementById(id).textContent = me.name);
+      document.getElementById('sideHandle').textContent = me.handle ? '@'+me.handle : 'Not signed in';
+      document.getElementById('profHandle').textContent = me.handle ? '@'+me.handle : 'Sign in to edit';
+      document.getElementById('sideBio').textContent = me.bio || 'Global Connect member.';
+      const bday = document.getElementById('sideBday'); bday.textContent = me.birthdate ? 'Born: '+me.birthdate : ''; bday.classList.toggle('hidden', !me.birthdate);
+      document.getElementById('profName').value = me.name; document.getElementById('profBday').value = me.birthdate; document.getElementById('profBio').value = me.bio;
+      ['side','prof'].forEach(p => { const img = document.getElementById(p+'AvatarImg'), txt = document.getElementById(p+'AvatarTxt'); if (me.avatarUrl) { img.src = me.avatarUrl; img.classList.remove('hidden'); txt.classList.add('hidden'); } else { img.classList.add('hidden'); txt.classList.remove('hidden'); } });
+    }
+    function renderMembers() {
+      const card = m => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="display:flex;gap:8px;align-items:center;">${m.avatar_url?`<img class="avatar avatar-sm" src="${esc(m.avatar_url)}" alt="" />`:`<div class="avatar avatar-sm">GC</div>`}<div><div style="font-weight:800;font-size:13px;">${esc(m.name)}</div><div class="muted" style="font-size:11px;">@${esc(m.username||'member')}</div></div></div><button class="btn-sub" onclick='openDm(${JSON.stringify(m)})' type="button">Chat</button></div>`;
+      document.getElementById('sideMembers').innerHTML = members.slice(0,5).map(card).join('');
+      document.getElementById('friendsList').innerHTML = members.map(card).join('');
     }
     function renderFeed() {
-      document.getElementById('feedContainer').innerHTML = state.posts.map(p => {
-        const commentsHtml = (p.comments || []).map((c, idx) => {
-          const repliesHtml = (c.replies || []).map((r, rIdx) => `<div class="comment-bubble" style="margin-top:4px;"><div><strong>${esc(r.author)}:</strong> ${esc(r.text)}</div><div class="comment-actions-row"><button type="button" class="reply-toggle-btn" onclick="toggleReplyBox('${p.id}',${idx},'${esc(r.author)}')">Reply</button>${canDeleteItem(p.author,r.author)?`<button type="button" class="delete-comment-btn" onclick="deleteReply('${p.id}',${idx},${rIdx})">Delete</button>`:''}</div></div>`).join('');
-          return `<div class="comment-bubble"><div><strong>${esc(c.author)}:</strong> ${esc(c.text)}</div><div class="comment-actions-row"><button type="button" class="reply-toggle-btn" onclick="toggleReplyBox('${p.id}',${idx},'${esc(c.author)}')">Reply</button>${canDeleteItem(p.author,c.author)?`<button type="button" class="delete-comment-btn" onclick="deleteComment('${p.id}',${idx})">Delete</button>`:''}</div>${repliesHtml?`<div class="comment-replies">${repliesHtml}</div>`:''}<form id="rf_${p.id}_${idx}" class="reply-form hidden" onsubmit="addReply(event,'${p.id}',${idx})"><input id="ri_${p.id}_${idx}" class="field-input" type="text" placeholder="Write a reply..." /><button class="btn-primary" type="submit">Send</button></form></div>`;
-        }).join('');
-        return `<article class="card"><div class="post-header"><div style="display:flex;align-items:center;gap:10px;"><div class="avatar avatar-sm">${esc(initials(p.author))}</div><div><div style="font-weight:800;font-size:14px;">${esc(p.author)} <span class="pill">${esc(p.mood)}</span></div><div class="muted" style="font-size:11px;">${esc(p.time || 'Just now')}</div></div></div></div>${p.text?`<p class="post-body">${esc(p.text)}</p>`:''}${renderMediaGrid(p.photoUrls,p.photoUrl,'Post photo')}<div class="post-actions"><button class="btn-subtle" type="button" onclick="toggleLike('${p.id}')">${p.liked?'&#10084;&#65039; ':'&#128077; '}${p.likes||0}</button></div>${commentsHtml}<form class="comment-form" onsubmit="addComment(event,'${p.id}')"><input id="c_${p.id}" class="field-input" type="text" placeholder="Write a comment..." /><button class="btn-primary" type="submit">Send</button></form></article>`;
-      }).join('');
+      document.getElementById('feedList').innerHTML = posts.map(p => `<article class="card"><div style="font-weight:800;">${esc(p.author)} <span class="badge">${esc(p.mood)}</span></div><p style="margin-top:6px;white-space:pre-wrap;">${esc(p.text)}</p>${mediaHtml(p.photo_urls)}<div style="display:flex;gap:8px;margin-top:8px;"><button class="btn-sub" onclick="likePost('${p.id}')" type="button">Like (${p.likes||0})</button></div>${(p.comments||[]).map(c=>`<div class="badge" style="display:block;margin-top:6px;border-radius:10px;"><strong>${esc(c.author)}:</strong> ${esc(c.text)}</div>`).join('')}<form onsubmit="addComment(event,'${p.id}')" style="display:flex;gap:6px;margin-top:8px;"><input id="c_${p.id}" class="inp" placeholder="Write a comment..." /><button class="btn" type="submit">Send</button></form></article>`).join('');
     }
-    function renderRoom() { document.getElementById('roomMuteBtn').textContent = state.roomMuted ? 'Unmute Mic' : 'Mute Mic'; document.getElementById('roomVideoBtn').textContent = state.roomVideo ? 'Stop Video' : 'Start Video'; document.getElementById('roomStatusBar').textContent = `Audio connected • ${state.roomMuted?'Mic muted':'Mic live'} • ${state.roomVideo?'Camera ON':'Camera off'}`; document.getElementById('groupMessages').innerHTML = state.roomMessages.map(m => `<div class="comment-bubble"><strong>${esc(m.sender)}:</strong> ${esc(m.text)} <span class="muted" style="font-size:10px;">(${esc(m.time||'Now')})</span></div>`).join(''); }
-    function renderMarket() { document.getElementById('marketGrid').innerHTML = state.listings.map(it => `<div class="card">${renderMediaGrid(it.photoUrls,it.photoUrl,it.title)}<div style="font-weight:800;font-size:15px;">${esc(it.title)}</div><div class="market-price">&#8369;${Number(it.price).toLocaleString()}</div><p class="muted" style="font-size:12px;margin-bottom:8px;">${esc(it.desc)}</p><div class="pill">Seller: ${esc(it.seller)}</div></div>`).join(''); }
-    function renderFriends() { document.getElementById('onlineFriendsList').innerHTML = state.friends.map(f => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div style="display:flex;align-items:center;gap:8px;min-width:0;"><div class="avatar avatar-sm">${esc(initials(f.name))}</div><div style="min-width:0;"><div style="font-size:12px;font-weight:800;">${esc(f.name)}</div><div class="muted" style="font-size:10px;">${esc(f.status)}</div></div></div><button type="button" class="btn-subtle" style="padding:4px 8px;font-size:11px;" onclick="openDmChat('${esc(f.name)}')">Chat</button></div>`).join(''); document.getElementById('friendsGrid').innerHTML = state.friends.map(f => `<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;"><div class="avatar">${esc(initials(f.name))}</div><div><div style="font-weight:800;">${esc(f.name)}</div><div class="muted" style="font-size:12px;">${esc(f.handle)} • ${esc(f.status)}</div></div></div><button type="button" class="btn-primary" style="padding:6px 12px;font-size:12px;" onclick="openDmChat('${esc(f.name)}')">Message</button></div>`).join(''); }
-    function renderProfile() { const av = initials(state.userName); ['navAvatar','sideAvatar','profileAvatar'].forEach(id => document.getElementById(id).textContent = av); document.getElementById('navUserName').textContent = state.userName; document.getElementById('sideUserName').textContent = state.userName; document.getElementById('profileName').textContent = state.userName; document.getElementById('sideUserHandle').textContent = state.userHandle ? '@' + state.userHandle : 'Not signed in'; document.getElementById('profileHandle').textContent = state.userHandle ? '@' + state.userHandle : 'Sign in to manage your profile'; document.getElementById('sideBio').textContent = state.bio; document.getElementById('profileNameInput').value = state.userName; document.getElementById('profileBioInput').value = state.bio; document.getElementById('statPosts').textContent = state.posts.length; document.getElementById('statFriends').textContent = state.friends.length; document.getElementById('statListings').textContent = state.listings.length; }
-    function renderAll() { applyMode(); renderProfile(); renderFeed(); renderRoom(); renderMarket(); renderFriends(); }
+    function renderMarket() { document.getElementById('marketList').innerHTML = listings.map(it => `<div class="card">${mediaHtml(it.photo_urls)}<div style="font-weight:800;">${esc(it.title)}</div><div class="price">&#8369;${Number(it.price).toLocaleString()}</div><div class="muted" style="font-size:12px;">${esc(it.desc)}</div><div class="badge" style="margin-top:6px;">Seller: ${esc(it.seller)}</div></div>`).join(''); }
+    function renderRoom() { document.getElementById('roomList').innerHTML = roomMsgs.map(m => `<div class="card" style="padding:10px;"><strong>${esc(m.sender)}:</strong> ${esc(m.text)}${mediaHtml(m.photo_urls)}</div>`).join(''); }
+    function renderDm() { const box = document.getElementById('dmMsgs'); box.innerHTML = dmMsgs.map(m => `<div class="dm-bub ${m.sender_key===myKey()?'me':'them'}">${esc(m.text)}${mediaHtml(m.photo_urls)}</div>`).join(''); box.scrollTop = box.scrollHeight; }
 
-    const sb = (window.supabase && typeof window.supabase.createClient === 'function') ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-    window.sb = sb;
-    let currentAuthUser = null, isAdminUser = false, adminUsersCache = [];
+    async function loadMembers() { const { data } = await sb.from('gc_users').select('*').order('name'); members = data || []; renderMembers(); }
+    async function loadFeed() { const { data } = await sb.from('gc_posts').select('*').order('created_at', { ascending: false }).limit(40); posts = data || []; renderFeed(); }
+    async function loadMarket() { const { data } = await sb.from('gc_listings').select('*').order('created_at', { ascending: false }).limit(40); listings = data || []; renderMarket(); }
+    async function loadRoom() { const { data } = await sb.from('gc_room_messages').select('*').order('created_at', { ascending: true }).limit(60); roomMsgs = data || []; renderRoom(); }
 
-    function setAuthStatus(msg, isError) { const el = document.getElementById('authStatusMsg'); el.textContent = msg; el.style.color = isError ? 'var(--danger)' : 'var(--success)'; el.classList.remove('hidden'); }
-    function switchAuthTab(tab) { const l = tab === 'login'; document.getElementById('loginForm').classList.toggle('hidden', !l); document.getElementById('signupForm').classList.toggle('hidden', l); document.getElementById('authTabLogin').className = l ? 'btn-primary' : 'btn-subtle'; document.getElementById('authTabSignup').className = !l ? 'btn-primary' : 'btn-subtle'; document.getElementById('authStatusMsg').classList.add('hidden'); }
-    function openAuthModal(tab) { if (currentAuthUser) return handleLogout(); switchAuthTab(tab || 'login'); document.getElementById('authModal').classList.remove('hidden'); }
-    function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
-    function checkAdminAccess(username, role, user) { isAdminUser = ['globalconnect_admin'].includes(String(username||'').toLowerCase()) || String(role||'').toLowerCase() === 'admin' || user?.id === ADMIN_UID || String(user?.email||'').toLowerCase() === ADMIN_EMAIL; document.getElementById('adminNavTab').classList.toggle('hidden', !isAdminUser); if (!isAdminUser && !document.getElementById('view-admin').classList.contains('hidden')) switchTab('feed'); }
-    async function handleLoginSubmit(e) { e.preventDefault(); const u = document.getElementById('loginUsername').value.trim(), p = document.getElementById('loginPassword').value; const email = ['globalconnect_admin','mikestar'].includes(u.toLowerCase()) ? ADMIN_EMAIL : u.toLowerCase() + '@globalconnect.local'; const { data, error } = await sb.auth.signInWithPassword({ email, password: p }); if (error) return setAuthStatus('Login failed: ' + error.message, true); currentAuthUser = data.user; await applyAuthUser(data.user, u); closeAuthModal(); showToast('Welcome back!'); }
-    async function handleSignupSubmit(e) { e.preventDefault(); const cleanUser = document.getElementById('signupUsername').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,''), fullName = document.getElementById('signupFullName').value.trim(), password = document.getElementById('signupPassword').value; const { data, error } = await sb.auth.signUp({ email: cleanUser + '@globalconnect.local', password, options: { data: { username: cleanUser, full_name: fullName } } }); if (error) return setAuthStatus('Sign up error: ' + error.message, true); if (data?.user && !missingTables.has('gc_users')) await sb.from('gc_users').upsert({ id: data.user.id, name: fullName, username: cleanUser, role: 'member' }); setAuthStatus('Account created! You can log in now.', false); document.getElementById('signupForm').reset(); syncDirectoryFromSupabase(); }
-    async function handleLogout() { if (sb) await sb.auth.signOut(); }
-    async function applyAuthUser(user, fallback) { const meta = user?.user_metadata || {}; let uname = meta.username || fallback || '', role = meta.role || '', name = meta.full_name || uname || 'Member'; if (sb && user?.id && !missingTables.has('gc_users')) { const { data: row, error } = await sb.from('gc_users').select('id, name, username, role').eq('id', user.id).maybeSingle(); if (error && isMissingTableError(error)) missingTables.add('gc_users'); if (row) { uname = row.username || uname; role = row.role || role; name = row.name || name; } } state.userName = name; state.userHandle = uname; saveState(); renderProfile(); checkAdminAccess(uname, role, user); document.getElementById('authNavLabel').textContent = 'Sign Out'; setupIncomingCallInbox(); }
-
-    async function safeSelectTable(table, orderCol, ascending, limit) {
-      if (!sb || missingTables.has(table)) return null;
-      const { data, error } = await sb.from(table).select('*').order(orderCol, { ascending }).limit(limit);
-      if (error) { if (isMissingTableError(error)) missingTables.add(table); return null; }
-      return Array.isArray(data) ? data : null;
-    }
-    async function syncDirectoryFromSupabase() {
-      const data = await safeSelectTable('gc_users', 'name', true, 50);
-      if (!data?.length) return;
-      state.friends = data.map(u => ({ id: u.id, name: u.name || u.username || 'Member', handle: '@' + (u.username || 'member'), status: u.role === 'admin' ? 'Admin' : 'Member' }));
-      saveState(); renderFriends(); renderProfile();
-    }
-    async function syncContentFromSupabase() {
-      const [p, m, r] = await Promise.all([safeSelectTable('gc_posts', 'created_at', false, 30), safeSelectTable('gc_listings', 'created_at', false, 30), safeSelectTable('gc_room_messages', 'created_at', true, 50)]);
-      if (p) state.posts = p; if (m) state.listings = m; if (r) state.roomMessages = r;
-      saveState(); renderAll();
-    }
-    function setupRealtimeSync() {
-      if (!sb) return;
-      const ch = sb.channel('gc-live-sync');
-      if (!missingTables.has('gc_users')) ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_users' }, () => syncDirectoryFromSupabase());
-      if (!missingTables.has('gc_posts')) ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_posts' }, () => syncContentFromSupabase());
-      if (!missingTables.has('gc_listings')) ch.on('postgres_changes', { event: '*', schema: 'public', table: 'gc_listings' }, () => syncContentFromSupabase());
-      if (!missingTables.has('gc_room_messages')) ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_room_messages' }, p => { state.roomMessages.push(p.new); renderRoom(); });
-      ch.subscribe();
+    async function submitAuth(e) {
+      e.preventDefault();
+      const u = document.getElementById('authUser').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');
+      const p = document.getElementById('authPass').value;
+      const email = u + '@globalconnect.local';
+      if (authMode === 'login') {
+        const { error } = await sb.auth.signInWithPassword({ email, password: p });
+        if (error) return toast(error.message);
+        closeAuth();
+      } else {
+        const fullName = document.getElementById('authFullName').value.trim() || u;
+        const { data, error } = await sb.auth.signUp({ email, password: p, options: { data: { username: u, full_name: fullName } } });
+        if (error) return toast(error.message);
+        if (data?.user) await sb.from('gc_users').upsert({ id: data.user.id, name: fullName, username: u });
+        toast('Account created! Now Log In.'); setAuthMode('login');
+      }
     }
 
-    function renderAdminPanel() { document.getElementById('adminStatPosts').textContent = state.posts.length; document.getElementById('adminStatMarket').textContent = state.listings.length; document.getElementById('adminPostsList').innerHTML = state.posts.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);"><div><div style="font-size:12px;font-weight:800;">${esc(p.author)}</div><div class="muted" style="font-size:11px;">${esc(p.text||'[Photo post]')}</div></div><button class="btn-danger-soft" type="button" onclick="deleteAdminPost('${p.id}')">Delete</button></div>`).join(''); }
-    async function deleteAdminPost(id) { state.posts = state.posts.filter(p => p.id !== id); if (sb && !missingTables.has('gc_posts')) { const { error } = await sb.from('gc_posts').delete().eq('id', id); if (error && !isMissingTableError(error)) showToast('Delete sync error: ' + error.message); } saveState(); renderFeed(); renderAdminPanel(); }
-    async function loadAdminUsers() { if (!sb || !isAdminUser || missingTables.has('gc_users')) return; const { data } = await sb.from('gc_users').select('id, name, username, role').order('username', { ascending: true }); adminUsersCache = data || []; document.getElementById('adminStatUsers').textContent = adminUsersCache.length; filterAdminUsers(); }
-    function filterAdminUsers() { const q = (document.getElementById('adminUserSearch').value || '').trim().toLowerCase(); const rows = adminUsersCache.filter(u => !q || [u.username,u.name,u.role].some(v => String(v||'').toLowerCase().includes(q))); document.getElementById('adminUsersList').innerHTML = rows.map(u => `<div style="padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-color);"><div style="font-size:13px;font-weight:800;">${esc(u.username)} <span class="pill">${esc(u.role||'member')}</span></div><div class="muted" style="font-size:11px;">${esc(u.name||'')} • ${esc(u.id||'')}</div></div>`).join(''); }
-
-    if (sb) {
-      sb.auth.getSession().then(res => { if (res?.data?.session?.user) { currentAuthUser = res.data.session.user; applyAuthUser(currentAuthUser); } else { setupIncomingCallInbox(); } });
-      sb.auth.onAuthStateChange((_ev, session) => {
-        if (session?.user) { currentAuthUser = session.user; applyAuthUser(currentAuthUser); }
-        else { currentAuthUser = null; state.userName = 'Guest'; state.userHandle = ''; saveState(); renderProfile(); checkAdminAccess('', '', null); document.getElementById('authNavLabel').textContent = 'Sign In'; setupIncomingCallInbox(); }
-      });
-      syncDirectoryFromSupabase();
-      syncContentFromSupabase();
-      setupRealtimeSync();
+    async function applySession(user) {
+      if (!user) { me = { id: null, name: 'Guest', handle: '', bio: '', birthdate: '', avatarUrl: '' }; document.getElementById('authBtn').textContent = 'Sign In'; renderProfile(); setupCallInbox(); return; }
+      const { data } = await sb.from('gc_users').select('*').eq('id', user.id).maybeSingle();
+      const meta = user.user_metadata || {};
+      me = { id: user.id, name: data?.name || meta.full_name || meta.username || 'Member', handle: data?.username || meta.username || '', bio: data?.bio || '', birthdate: data?.birthdate || '', avatarUrl: data?.avatar_url || '' };
+      document.getElementById('authBtn').textContent = 'Sign Out';
+      renderProfile(); setupCallInbox();
     }
-    renderAll();
+
+    sb.auth.getSession().then(({ data }) => applySession(data?.session?.user || null));
+    sb.auth.onAuthStateChange((_ev, s) => applySession(s?.user || null));
+    Promise.all([loadMembers(), loadFeed(), loadMarket(), loadRoom()]);
+    sb.channel('gc-db-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_users' }, loadMembers)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_posts' }, loadFeed)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_listings' }, loadMarket)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_room_messages' }, p => { roomMsgs.push(p.new); renderRoom(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_dm_messages' }, p => { if (activePartner && [p.new.sender_key, p.new.recipient_key].includes(keyOf(activePartner.handle || activePartner.id || activePartner.name))) loadDm(); })
+      .subscribe();
   </script>
 </body>
 </html>
