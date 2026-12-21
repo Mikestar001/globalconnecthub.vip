@@ -164,8 +164,7 @@
       <!-- MEMBERS -->
       <div id="view-friends" class="stack hidden"><div class="card"><h2 style="font-size:16px;font-weight:900;margin-bottom:10px;">Community Directory</h2><div id="friendsList" class="grid-2"></div></div></div>
 
-      <!-- PROFILE -->
-      <!-- PROFILE -->
+      <!-- PROFILE (VIEW + EDIT + CHANGE PASSWORD) -->
       <div id="view-profile" class="stack hidden">
         <div class="card stack">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -205,19 +204,6 @@
               <button class="btn-warn" onclick="changePassword()" type="button" style="align-self:flex-start;">Update Password</button>
             </div>
           </div>
-        </div>
-      </div>
-        <div class="card stack">
-          <div style="display:flex;gap:12px;align-items:center;">
-            <img id="profAvatarImg" class="avatar hidden" style="width:62px;height:62px;" alt="Profile" />
-            <div id="profAvatarTxt" class="avatar" style="width:62px;height:62px;font-size:20px;">GC</div>
-            <div><h2 id="profTitle" style="font-size:20px;font-weight:900;">Guest</h2><div id="profHandle" class="muted" style="font-size:12px;">Sign in to edit</div></div>
-          </div>
-          <div><label class="muted" style="font-size:11px;font-weight:700;">Profile Photo</label><input type="file" accept="image/*" class="inp" onchange="pickAvatar(event)" /></div>
-          <div><label class="muted" style="font-size:11px;font-weight:700;">Display Name</label><input id="profName" class="inp" /></div>
-          <div><label class="muted" style="font-size:11px;font-weight:700;">Birthdate</label><input id="profBday" type="date" class="inp" /></div>
-          <div><label class="muted" style="font-size:11px;font-weight:700;">Bio</label><textarea id="profBio" class="inp" rows="3"></textarea></div>
-          <button class="btn" onclick="saveProfile()" type="button">Save Profile</button>
         </div>
       </div>
 
@@ -332,6 +318,13 @@
     }
     function pickAvatar(e) { const f = e.target.files?.[0]; if (f && f.type.startsWith('image/')) pendingAvatarFile = f; }
 
+    function toggleProfileEdit(show) {
+      if (show && !me.id) return toast('Sign in first.');
+      document.getElementById('profViewBox').classList.toggle('hidden', show);
+      document.getElementById('profEditBox').classList.toggle('hidden', !show);
+      document.getElementById('editProfBtn').classList.toggle('hidden', show);
+    }
+
     async function saveProfile() {
       if (!me.id) return toast('Sign in first.');
       let avatarUrl = me.avatarUrl;
@@ -343,6 +336,21 @@
       if (error) return toast(error.message);
       me = { ...me, name, birthdate: birthdate || '', bio, avatarUrl };
       renderProfile(); loadMembers(); toast('Profile saved!');
+      toggleProfileEdit(false);
+    }
+
+    async function changePassword() {
+      if (!me.id) return toast('Sign in first.');
+      const p1 = document.getElementById('profNewPass').value;
+      const p2 = document.getElementById('profConfirmPass').value;
+      if (p1.length < 6) return toast('Password must be at least 6 characters.');
+      if (p1 !== p2) return toast('Passwords do not match.');
+      const { error } = await sb.auth.updateUser({ password: p1 });
+      if (error) return toast(error.message);
+      document.getElementById('profNewPass').value = '';
+      document.getElementById('profConfirmPass').value = '';
+      toast('Password updated!');
+      toggleProfileEdit(false);
     }
 
     async function createPost() {
@@ -521,6 +529,9 @@
       document.getElementById('profHandle').textContent = me.handle ? '@'+me.handle : 'Sign in to edit';
       document.getElementById('sideBio').textContent = me.bio || 'Connecting people, connecting the world.';
       const bday = document.getElementById('sideBday'); bday.textContent = me.birthdate ? 'Born: '+me.birthdate : ''; bday.classList.toggle('hidden', !me.birthdate);
+      document.getElementById('viewProfName').textContent = me.name;
+      document.getElementById('viewProfBday').textContent = me.birthdate || 'Not set';
+      document.getElementById('viewProfBio').textContent = me.bio || 'No bio yet.';
       document.getElementById('profName').value = me.name; document.getElementById('profBday').value = me.birthdate; document.getElementById('profBio').value = me.bio;
       ['side','prof'].forEach(p => { const img = document.getElementById(p+'AvatarImg'), txt = document.getElementById(p+'AvatarTxt'); if (me.avatarUrl) { img.src = me.avatarUrl; img.classList.remove('hidden'); txt.classList.add('hidden'); } else { img.classList.add('hidden'); txt.classList.remove('hidden'); } });
       document.getElementById('adminTab').classList.toggle('hidden', !isAdmin);
