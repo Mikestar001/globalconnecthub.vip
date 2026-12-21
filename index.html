@@ -3,608 +3,1436 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127758;</text></svg>" />
   <title>Global Connect — Connecting People, Connecting the World</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
-    :root { --bg:#0b1120; --card:#111827; --subtle:#1e293b; --text:#f8fafc; --muted:#94a3b8; --border:#334155; --accent:#38bdf8; --danger:#ef4444; --ok:#22c55e; --warn:#f59e0b; --r:14px; }
-    body.day { --bg:#f1f5f9; --card:#fff; --subtle:#f8fafc; --text:#0f172a; --muted:#64748b; --border:#cbd5e1; --accent:#0284c7; }
-    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;}
-    body{background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:64px;}
-    .hidden{display:none!important;} .muted{color:var(--muted);}
-    header{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;}
-    .brand-dot{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#0ea5e9,#6366f1);display:grid;place-items:center;color:#fff;}
-    .tabs{display:flex;gap:6px;flex-wrap:wrap;}
-    .tab{background:transparent;color:var(--muted);border:1px solid transparent;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;}
-    .tab.active,.tab:hover{background:var(--subtle);color:var(--text);border-color:var(--border);}
-    .pill-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--subtle);border:1px solid var(--border);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;}
-    main{max-width:1140px;margin:18px auto;padding:0 14px;display:grid;grid-template-columns:270px 1fr;gap:18px;}
-    @media(max-width:840px){main{grid-template-columns:1fr;}}
-    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;}
-    .stack{display:flex;flex-direction:column;gap:14px;}
-    .btn{background:var(--accent);color:#0f172a;border:none;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:800;cursor:pointer;}
-    body.day .btn{color:#fff;}
-    .btn-sub{background:var(--subtle);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer;}
-    .btn-danger{background:rgba(239,68,68,.16);color:var(--danger);border:1px solid rgba(239,68,68,.4);border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;}
-    .btn-ok{background:var(--ok);color:#052e16;border:none;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:900;cursor:pointer;}
-    .btn-warn{background:rgba(245,158,11,.16);color:var(--warn);border:1px solid rgba(245,158,11,.4);border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;}
-    .inp,textarea.inp,select.inp{width:100%;background:var(--subtle);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:13px;outline:none;}
-    .avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;flex-shrink:0;overflow:hidden;object-fit:cover;}
-    .avatar-sm{width:30px;height:30px;font-size:11px;}
-    .grid-2{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
-    .media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:10px 0;}
-    .media-grid img{width:100%;max-height:280px;object-fit:cover;border-radius:10px;border:1px solid var(--border);}
-    .preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:8px;}
-    .preview-grid img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;border:1px solid var(--border);}
-    .price{font-size:17px;font-weight:900;color:var(--accent);margin:4px 0;}
-    .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--subtle);border:1px solid var(--border);}
-    .comment-row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--subtle);padding:7px 10px;border-radius:10px;font-size:12px;margin-top:6px;}
-    .banner{position:fixed;top:66px;left:50%;transform:translateX(-50%);width:min(540px,calc(100vw - 24px));background:#0f172a;color:#f8fafc;border:1px solid var(--accent);border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:190;box-shadow:0 20px 50px rgba(0,0,0,.65);}
-    .zoom-stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;background:#020617;padding:12px;border-radius:12px;border:1px solid var(--border);margin-bottom:12px;}
-    .tile{position:relative;aspect-ratio:16/10;background:#0f172a;border-radius:10px;overflow:hidden;border:1px solid var(--border);display:grid;place-items:center;}
-    .tile video{width:100%;height:100%;object-fit:cover;}
-    .tile-bar{position:absolute;bottom:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;}
-    .tile-tag{background:rgba(2,6,23,.82);color:#fff;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;}
-    .dm-dock{position:fixed;bottom:16px;right:16px;width:350px;max-width:calc(100vw - 24px);height:470px;max-height:76vh;background:var(--card);border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column;z-index:130;overflow:hidden;box-shadow:0 18px 45px rgba(0,0,0,.55);}
-    .dm-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--subtle);border-bottom:1px solid var(--border);}
-    .dm-msgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;}
-    .dm-bub{max-width:82%;padding:8px 11px;border-radius:14px;font-size:12.5px;}
-    .dm-bub.me{align-self:flex-end;background:var(--accent);color:#0f172a;}
-    body.day .dm-bub.me{color:#fff;}
-    .dm-bub.them{align-self:flex-start;background:var(--subtle);}
-    .dm-overlay{position:absolute;inset:0;background:#020617;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:16px;color:#fff;}
-    .modal{position:fixed;inset:0;z-index:150;background:rgba(2,6,23,.78);display:grid;place-items:center;padding:16px;}
-    #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;border:1px solid var(--accent);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;z-index:220;}
+    :root {
+      --bg-grad: linear-gradient(135deg, #f8fafc 0%, #eff6ff 45%, #eef2ff 100%);
+      --blob-1: rgba(56, 189, 248, 0.24);
+      --blob-2: rgba(99, 102, 241, 0.2);
+      --glass: rgba(255, 255, 255, 0.8);
+      --glass-strong: rgba(255, 255, 255, 0.94);
+      --border: rgba(148, 163, 184, 0.28);
+      --text: #0f172a;
+      --muted: #64748b;
+      --subtle: rgba(241, 245, 249, 0.9);
+      --accent: #2563eb;
+      --accent-2: #6366f1;
+      --shadow: 0 12px 32px -10px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(37, 99, 235, 0.06);
+    }
+    body.dark {
+      --bg-grad: linear-gradient(135deg, #090d16 0%, #0f172a 50%, #111827 100%);
+      --blob-1: rgba(14, 165, 233, 0.16);
+      --blob-2: rgba(99, 102, 241, 0.16);
+      --glass: rgba(17, 24, 39, 0.78);
+      --glass-strong: rgba(15, 23, 42, 0.95);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --subtle: rgba(30, 41, 59, 0.88);
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.5);
+    }
+    * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh;
+      color: var(--text);
+      background: var(--bg-grad);
+      background-attachment: fixed;
+      overflow-x: hidden;
+      padding-bottom: 84px;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+    .ambient-bg {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+    }
+    .ambient-bg::before, .ambient-bg::after {
+      content: ''; position: absolute; border-radius: 9999px; filter: blur(90px);
+    }
+    .ambient-bg::before { width: 42vw; height: 42vw; top: -10vw; left: -8vw; background: var(--blob-1); }
+    .ambient-bg::after { width: 38vw; height: 38vw; bottom: -10vw; right: -8vw; background: var(--blob-2); }
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .glass-strong {
+      background: var(--glass-strong);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .inp {
+      width: 100%;
+      background: var(--subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .inp:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-primary:hover { opacity: 0.94; transform: translateY(-1px); }
+    .btn-soft {
+      background: var(--subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 12.5px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .btn-soft:hover { border-color: var(--accent); }
+    .nav-tab {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .nav-tab.active {
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .nav-tab:not(.active):hover {
+      background: var(--subtle);
+      color: var(--text);
+    }
+    .avatar-circle {
+      display: grid; place-items: center;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff; font-weight: 800;
+      flex-shrink: 0; overflow: hidden; object-fit: cover;
+    }
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .media-grid img {
+      width: 100%; max-height: 280px; object-fit: cover;
+      border-radius: 12px; border: 1px solid var(--border);
+    }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .preview-grid img {
+      width: 100%; aspect-ratio: 1/1; object-fit: cover;
+      border-radius: 10px; border: 1px solid var(--border);
+    }
+    .zoom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+    .tile {
+      position: relative; aspect-ratio: 16/10;
+      background: #020617; border-radius: 12px;
+      overflow: hidden; border: 1px solid rgba(148,163,184,0.22);
+      display: grid; place-items: center;
+    }
+    .tile video { width: 100%; height: 100%; object-fit: cover; }
+    .dm-dock {
+      position: fixed; bottom: 16px; right: 16px;
+      width: 356px; max-width: calc(100vw - 24px);
+      height: 470px; max-height: 78vh;
+      border-radius: 20px; z-index: 120;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .bubble { max-width: 82%; padding: 8px 12px; border-radius: 14px; font-size: 13px; line-height: 1.4; }
+    .bubble-me { align-self: flex-end; background: linear-gradient(135deg, #2563eb, #6366f1); color: #fff; border-bottom-right-radius: 4px; }
+    .bubble-them { align-self: flex-start; background: var(--subtle); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+    }
+    @keyframes speakPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
+      50% { transform: scale(1.04); box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+    }
+    .incoming-ring { animation: pulseRing 1.6s infinite; }
+    .speaking-avatar { animation: speakPulse 2s infinite; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body>
-  <div id="incomingBanner" class="banner hidden">
-    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-      <div class="avatar" id="incAvatar">GC</div>
-      <div><div id="incTitle" style="font-weight:900;font-size:14px;">Incoming Call</div><div id="incMeta" class="muted" style="font-size:11px;">Voice call</div></div>
+  <div class="ambient-bg"></div>
+
+  <!-- Incoming Voice/Video Call Banner -->
+  <div id="incomingBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[190] w-[min(500px,calc(100vw-24px))] glass-strong rounded-2xl p-3.5 border border-emerald-400/60 incoming-ring flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div id="incAvatar" class="avatar-circle w-11 h-11 text-sm">GC</div>
+      <div class="min-w-0">
+        <div id="incTitle" class="font-bold text-sm truncate">Incoming Call</div>
+        <div id="incMeta" class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">Voice Call</div>
+      </div>
     </div>
-    <div style="display:flex;gap:8px;">
-      <button class="btn-ok" type="button" onclick="acceptCall()">Accept</button>
-      <button class="btn-danger" type="button" onclick="declineCall()">Decline</button>
+    <div class="flex items-center gap-2">
+      <button type="button" id="acceptCallBtn" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer">Accept</button>
+      <button type="button" id="declineCallBtn" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold cursor-pointer">Decline</button>
     </div>
   </div>
 
-  <header>
-    <div class="brand"><div class="brand-dot">&#127758;</div><div><div>Global Connect</div><div class="muted" style="font-size:10px;">Wall • Market • Zoom Conference</div></div></div>
-    <nav class="tabs">
-      <button class="tab active" data-tab="feed" onclick="switchTab('feed')" type="button">Wall</button>
-      <button class="tab" data-tab="zoom" onclick="switchTab('zoom')" type="button">Zoom Room</button>
-      <button class="tab" data-tab="market" onclick="switchTab('market')" type="button">Marketplace</button>
-      <button class="tab" data-tab="friends" onclick="switchTab('friends')" type="button">Members</button>
-      <button class="tab" data-tab="profile" onclick="switchTab('profile')" type="button">Profile</button>
-      <button class="tab hidden" id="adminTab" data-tab="admin" onclick="switchTab('admin')" type="button" style="color:var(--warn);">Admin</button>
-    </nav>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <button class="pill-btn" onclick="toggleTheme()" type="button"><span id="themeLabel">Light</span></button>
-      <button class="pill-btn" onclick="switchTab('profile')" type="button"><span id="navName">Guest</span></button>
-      <button class="pill-btn" id="authBtn" onclick="openAuth()" type="button">Sign In</button>
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 glass border-b border-[var(--border)]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 cursor-pointer shrink-0" data-nav="feed">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 grid place-items-center text-white text-lg shadow-md">&#127758;</div>
+        <div class="leading-tight">
+          <div class="font-black text-base tracking-tight">Global Connect</div>
+          <div class="text-[10.5px] font-medium" style="color:var(--muted)">Connecting People, Connecting the World</div>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav class="hidden md:flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" class="nav-tab active" data-tab="feed">Wall</button>
+        <button type="button" class="nav-tab" data-tab="zoom">Zoom Room</button>
+        <button type="button" class="nav-tab" data-tab="market">Marketplace</button>
+        <button type="button" class="nav-tab" data-tab="friends">Members</button>
+        <button type="button" class="nav-tab" data-tab="profile">Profile</button>
+        <button type="button" class="nav-tab hidden" id="adminTabDesk" data-tab="admin" style="color:#d97706">Admin</button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="themeBtn" class="btn-soft px-3 py-1.5 rounded-full text-xs" title="Toggle Day / Night">&#127769; Night</button>
+        <button type="button" id="navProfileBtn" class="hidden sm:inline-flex items-center gap-2 btn-soft px-3 py-1.5 rounded-full text-xs">
+          <span id="navAvatarTxt" class="w-5 h-5 rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 text-white text-[9px] font-bold grid place-items-center">GA</span>
+          <span id="navName" class="max-w-[96px] truncate">Global Admin</span>
+        </button>
+        <button type="button" id="authBtn" class="btn-primary px-3.5 py-1.5 rounded-full text-xs">Sign Out</button>
+      </div>
     </div>
+
+    <!-- Mobile Tab Bar -->
+    <nav class="flex md:hidden items-center gap-1.5 px-3 pb-2.5 overflow-x-auto no-scrollbar">
+      <button type="button" class="nav-tab active text-xs py-1.5 px-3" data-tab="feed">Wall</button>
+      <button type="button" class="nav-tab text-xs py-1.5 px-3" data-tab="zoom">Zoom</button>
+      <button type="button" class="nav-tab text-xs py-1.5 px-3" data-tab="market">Market</button>
+      <button type="button" class="nav-tab text-xs py-1.5 px-3" data-tab="friends">Members</button>
+      <button type="button" class="nav-tab text-xs py-1.5 px-3" data-tab="profile">Profile</button>
+      <button type="button" class="nav-tab hidden text-xs py-1.5 px-3" id="adminTabMob" data-tab="admin" style="color:#d97706">Admin</button>
+    </nav>
   </header>
 
-  <main>
-    <aside class="stack">
-      <div class="card">
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
-          <img id="sideAvatarImg" class="avatar hidden" alt="Avatar" />
-          <div id="sideAvatarTxt" class="avatar">GC</div>
-          <div><div id="sideName" style="font-weight:800;">Guest</div><div id="sideHandle" class="muted" style="font-size:12px;">Not signed in</div></div>
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 pt-5 grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-5">
+    <!-- Left Friendster-style Profile Sidebar -->
+    <aside class="flex flex-col gap-4">
+      <div class="glass rounded-2xl overflow-hidden">
+        <div class="h-16 bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500"></div>
+        <div class="px-4 pb-4 -mt-8">
+          <div class="flex items-end justify-between mb-2">
+            <img id="sideAvatarImg" class="avatar-circle w-16 h-16 border-4 border-white/90 shadow-md hidden" alt="Profile Avatar" />
+            <div id="sideAvatarTxt" class="avatar-circle w-16 h-16 text-xl border-4 border-white/90 shadow-md">GA</div>
+            <button type="button" data-nav="profile" class="btn-soft text-[11px] py-1 px-2.5 rounded-full">Edit Info</button>
+          </div>
+          <div id="sideName" class="font-extrabold text-base leading-snug">Global Admin</div>
+          <div id="sideHandle" class="text-xs font-medium mb-2" style="color:var(--muted)">@globalconnect_admin</div>
+          <p id="sideBio" class="text-xs leading-relaxed mb-3" style="color:var(--muted)">Host &amp; founder of Global Connect. Welcome everyone!</p>
+          <div class="flex flex-wrap gap-1.5">
+            <span id="sideBday" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-700 dark:text-sky-300 border border-blue-500/20"></span>
+            <span id="sideRoleBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Admin Host</span>
+          </div>
         </div>
-        <p id="sideBio" class="muted" style="font-size:12px;margin-bottom:8px;">Connecting people, connecting the world.</p>
-        <div id="sideBday" class="badge hidden"></div>
       </div>
-      <div class="card"><h3 style="font-size:13px;font-weight:800;margin-bottom:8px;">Active Members</h3><div id="sideMembers" class="stack" style="gap:8px;"></div></div>
+
+      <div class="glass rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color:var(--muted)">Active Members</h3>
+          <span id="memberCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">0</span>
+        </div>
+        <div id="sideMembers" class="flex flex-col gap-2.5"></div>
+      </div>
     </aside>
 
-    <section class="stack">
-      <div id="view-feed" class="stack">
-        <div class="card">
-          <textarea id="postText" class="inp" rows="3" placeholder="Share an update on your wall..."></textarea>
-          <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
-            <label class="btn-sub" style="cursor:pointer;">Photos <input type="file" accept="image/*" multiple class="hidden" onchange="pickPhotos(event,'post')" /></label>
-            <select id="postMood" class="inp" style="width:auto;"><option>Connecting</option><option>Coffee Time</option><option>Live Session</option><option>Market Update</option></select>
-            <button class="btn" id="postBtn" onclick="createPost()" type="button" style="margin-left:auto;">Post Update</button>
+    <!-- Main Views -->
+    <section class="flex flex-col gap-4 min-w-0">
+      <!-- WALL FEED -->
+      <div id="view-feed" class="flex flex-col gap-4">
+        <div class="glass rounded-2xl p-4">
+          <textarea id="postText" class="inp resize-none" rows="3" placeholder="What's on your mind? Share an update with Global Connect..."></textarea>
+          <div class="flex items-center justify-between gap-2 mt-3 flex-wrap">
+            <div class="flex items-center gap-2 flex-wrap">
+              <label class="btn-soft flex items-center gap-1.5 cursor-pointer">
+                <span>&#128247; Photos (up to 10)</span>
+                <input id="postPhotoInput" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+              <select id="postMood" class="inp w-auto py-1.5 px-3 text-xs font-semibold">
+                <option value="Connecting">Connecting</option>
+                <option value="Coffee Time">Coffee Time</option>
+                <option value="Live Session">Live Session</option>
+                <option value="Market Update">Market Update</option>
+                <option value="Feeling Blessed">Feeling Blessed</option>
+              </select>
+            </div>
+            <button type="button" id="postBtn" class="btn-primary">Post Update</button>
           </div>
           <div id="postPreview" class="preview-grid hidden"></div>
         </div>
-        <div id="feedList" class="stack"></div>
+        <div id="feedList" class="flex flex-col gap-4"></div>
       </div>
 
-      <div id="view-zoom" class="stack hidden">
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <div><h2 style="font-size:17px;font-weight:900;">Zoom Conference &amp; Chat Room</h2><div id="zoomStatus" class="muted" style="font-size:12px;">Ready • 0 participants</div></div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn" onclick="joinZoomRoom()" type="button">Join Room</button>
-              <button class="btn-sub" onclick="toggleZoomTrack('audio')" type="button">My Mic</button>
-              <button class="btn-sub" onclick="toggleZoomTrack('video')" type="button">My Cam</button>
-              <button class="btn-sub" onclick="shareZoomScreen()" type="button">Share Screen</button>
-              <button class="btn-warn hidden" id="muteAllBtn" onclick="adminMuteAll()" type="button">Mute All</button>
-              <button class="btn-danger" onclick="leaveZoomRoom()" type="button">Leave</button>
+      <!-- ZOOM CONFERENCE ROOM -->
+      <div id="view-zoom" class="flex flex-col gap-4 hidden">
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
+            <div>
+              <h2 class="text-lg font-black tracking-tight">Zoom Conference &amp; Chat Room</h2>
+              <p id="zoomStatus" class="text-xs font-medium" style="color:var(--muted)">Ready • 0 participants</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" id="joinZoomBtn" class="btn-primary text-xs py-2 px-3.5">Join Room</button>
+              <button type="button" id="myMicBtn" class="btn-soft text-xs py-2 px-3">&#127908; My Mic</button>
+              <button type="button" id="myCamBtn" class="btn-soft text-xs py-2 px-3">&#127909; My Cam</button>
+              <button type="button" id="shareScreenBtn" class="btn-soft text-xs py-2 px-3">&#128421; Share Screen</button>
+              <button type="button" id="muteAllBtn" class="hidden px-3 py-2 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 text-xs font-bold cursor-pointer">Mute All</button>
+              <button type="button" id="leaveZoomBtn" class="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-bold cursor-pointer">Leave</button>
             </div>
           </div>
-          <div id="zoomStage" class="zoom-stage"></div>
-          <div id="roomList" class="stack" style="gap:8px;max-height:260px;overflow-y:auto;margin-bottom:10px;"></div>
-          <form onsubmit="sendRoomMsg(event)" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <label class="btn-sub" style="cursor:pointer;">Photos <input type="file" accept="image/*" multiple class="hidden" onchange="pickPhotos(event,'room')" /></label>
-            <input id="roomInput" class="inp" style="flex:1;min-width:180px;" placeholder="Message the conference room..." />
-            <button class="btn" type="submit">Send</button>
-          </form>
-          <div id="roomPreview" class="preview-grid hidden"></div>
+
+          <div id="zoomStage" class="zoom-grid mb-4"></div>
+
+          <div class="border-t border-[var(--border)] pt-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider mb-2.5" style="color:var(--muted)">Conference Group Chat</h3>
+            <div id="roomList" class="flex flex-col gap-2 max-h-64 overflow-y-auto mb-3 pr-1"></div>
+            <form id="roomForm" class="flex items-center gap-2 flex-wrap">
+              <label class="btn-soft cursor-pointer text-xs py-2 px-3">&#128247; Photos<input id="roomPhotoInput" type="file" accept="image/*" multiple class="hidden" /></label>
+              <input id="roomInput" class="inp flex-1 min-w-[160px]" placeholder="Type a message to the conference room..." />
+              <button type="submit" class="btn-primary py-2.5">Send</button>
+            </form>
+            <div id="roomPreview" class="preview-grid hidden"></div>
+          </div>
         </div>
       </div>
 
-      <div id="view-market" class="stack hidden">
-        <div class="card">
-          <h2 style="font-size:16px;font-weight:900;margin-bottom:8px;">Post Marketplace Listing</h2>
-          <div style="display:grid;grid-template-columns:1fr 140px;gap:8px;margin-bottom:8px;">
-            <input id="mktTitle" class="inp" placeholder="Item title" />
-            <input id="mktPrice" class="inp" type="number" min="1" placeholder="Price (PHP)" />
+      <!-- MARKETPLACE -->
+      <div id="view-market" class="flex flex-col gap-4 hidden">
+        <div class="glass rounded-2xl p-4">
+          <h2 class="text-base font-black mb-3">Publish Marketplace Listing</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-[1fr_160px] gap-2.5 mb-2.5">
+            <input id="mktTitle" class="inp" placeholder="Item title (e.g. iPhone 15 Pro, Coffee Beans)" />
+            <input id="mktPrice" type="number" min="1" class="inp" placeholder="Price (PHP)" />
           </div>
-          <textarea id="mktDesc" class="inp" rows="2" placeholder="Details..."></textarea>
-          <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
-            <label class="btn-sub" style="cursor:pointer;">Photos <input type="file" accept="image/*" multiple class="hidden" onchange="pickPhotos(event,'mkt')" /></label>
-            <button class="btn" id="mktBtn" onclick="createListing()" type="button" style="margin-left:auto;">Publish</button>
+          <textarea id="mktDesc" class="inp resize-none" rows="2" placeholder="Item condition, meetup location, delivery details..."></textarea>
+          <div class="flex items-center justify-between gap-2 mt-3 flex-wrap">
+            <label class="btn-soft cursor-pointer">&#128247; Add Photos (up to 10)<input id="mktPhotoInput" type="file" accept="image/*" multiple class="hidden" /></label>
+            <button type="button" id="mktBtn" class="btn-primary">Publish Listing</button>
           </div>
           <div id="mktPreview" class="preview-grid hidden"></div>
         </div>
-        <div id="marketList" class="grid-2"></div>
+        <div id="marketList" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
       </div>
 
-      <div id="view-friends" class="stack hidden"><div class="card"><h2 style="font-size:16px;font-weight:900;margin-bottom:10px;">Community Directory</h2><div id="friendsList" class="grid-2"></div></div></div>
+      <!-- MEMBERS DIRECTORY -->
+      <div id="view-friends" class="flex flex-col gap-4 hidden">
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+            <h2 class="text-base font-black">Community Directory</h2>
+            <button type="button" id="testIncomingBtn" class="btn-soft text-xs">&#128222; Test Incoming Call Banner</button>
+          </div>
+          <div id="friendsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
 
-      <div id="view-profile" class="stack hidden">
-        <div class="card stack">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-            <div style="display:flex;gap:12px;align-items:center;">
-              <img id="profAvatarImg" class="avatar hidden" style="width:62px;height:62px;" alt="Profile" />
-              <div id="profAvatarTxt" class="avatar" style="width:62px;height:62px;font-size:20px;">GC</div>
+      <!-- PROFILE VIEW & EDIT -->
+      <div id="view-profile" class="flex flex-col gap-4 hidden">
+        <div class="glass rounded-2xl p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-3.5">
+              <img id="profAvatarImg" class="avatar-circle w-16 h-16 shadow-md hidden" alt="Profile" />
+              <div id="profAvatarTxt" class="avatar-circle w-16 h-16 text-xl shadow-md">GA</div>
               <div>
-                <h2 id="profTitle" style="font-size:20px;font-weight:900;">Guest</h2>
-                <div id="profHandle" class="muted" style="font-size:12px;">Sign in to edit</div>
+                <h2 id="profTitle" class="text-xl font-black">Global Admin</h2>
+                <div id="profHandle" class="text-xs font-medium" style="color:var(--muted)">@globalconnect_admin</div>
               </div>
             </div>
-            <button class="btn" id="editProfBtn" onclick="toggleProfileEdit(true)" type="button">Edit Profile</button>
+            <button type="button" id="editProfBtn" class="btn-primary">Edit Profile</button>
           </div>
 
-          <div id="profViewBox" class="stack" style="gap:8px;padding-top:6px;border-top:1px solid var(--border);">
-            <div><span class="muted" style="font-size:11px;font-weight:700;">DISPLAY NAME</span><div id="viewProfName" style="font-weight:700;font-size:14px;">Guest</div></div>
-            <div><span class="muted" style="font-size:11px;font-weight:700;">BIRTHDATE</span><div id="viewProfBday" style="font-size:13px;">Not set</div></div>
-            <div><span class="muted" style="font-size:11px;font-weight:700;">BIO / INFO</span><div id="viewProfBio" style="font-size:13px;white-space:pre-wrap;">No bio yet.</div></div>
+          <!-- View Mode -->
+          <div id="profViewBox" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[var(--border)]">
+            <div class="p-3 rounded-xl bg-[var(--subtle)] border border-[var(--border)]">
+              <div class="text-[10.5px] font-bold uppercase tracking-wider" style="color:var(--muted)">Display Name</div>
+              <div id="viewProfName" class="font-bold text-sm mt-1">Global Admin</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--subtle)] border border-[var(--border)]">
+              <div class="text-[10.5px] font-bold uppercase tracking-wider" style="color:var(--muted)">Birthdate</div>
+              <div id="viewProfBday" class="font-semibold text-sm mt-1">Not set</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--subtle)] border border-[var(--border)] sm:col-span-2">
+              <div class="text-[10.5px] font-bold uppercase tracking-wider" style="color:var(--muted)">Bio / About Me</div>
+              <div id="viewProfBio" class="text-sm mt-1 whitespace-pre-wrap">No bio yet.</div>
+            </div>
           </div>
 
-          <div id="profEditBox" class="stack hidden" style="gap:10px;padding-top:10px;border-top:1px solid var(--border);">
-            <div><label class="muted" style="font-size:11px;font-weight:700;">Profile Photo</label><input type="file" accept="image/*" class="inp" onchange="pickAvatar(event)" /></div>
-            <div><label class="muted" style="font-size:11px;font-weight:700;">Display Name</label><input id="profName" class="inp" placeholder="Your full name" /></div>
-            <div><label class="muted" style="font-size:11px;font-weight:700;">Birthdate</label><input id="profBday" type="date" class="inp" /></div>
-            <div><label class="muted" style="font-size:11px;font-weight:700;">Bio / Info</label><textarea id="profBio" class="inp" rows="3" placeholder="Tell something about yourself..."></textarea></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn" onclick="saveProfile()" type="button">Save Info</button>
-              <button class="btn-sub" onclick="toggleProfileEdit(false)" type="button">Cancel</button>
+          <!-- Edit Mode -->
+          <div id="profEditBox" class="hidden flex flex-col gap-3 pt-4 border-t border-[var(--border)]">
+            <div>
+              <label class="text-[11px] font-bold uppercase tracking-wider block mb-1" style="color:var(--muted)">Profile Photo</label>
+              <input id="profAvatarInput" type="file" accept="image/*" class="inp text-xs" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] font-bold uppercase tracking-wider block mb-1" style="color:var(--muted)">Display Name</label>
+                <input id="profName" class="inp" placeholder="Your full name" />
+              </div>
+              <div>
+                <label class="text-[11px] font-bold uppercase tracking-wider block mb-1" style="color:var(--muted)">Birthdate</label>
+                <input id="profBday" type="date" class="inp" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold uppercase tracking-wider block mb-1" style="color:var(--muted)">Bio / Info</label>
+              <textarea id="profBio" class="inp resize-none" rows="3" placeholder="Tell something about yourself..."></textarea>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="saveProfBtn" class="btn-primary">Save Info</button>
+              <button type="button" id="cancelProfBtn" class="btn-soft">Cancel</button>
             </div>
 
-            <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px;" class="stack">
-              <strong style="font-size:13px;">Change Password</strong>
-              <input id="profNewPass" type="password" class="inp" minlength="6" placeholder="New password (min 6 chars)" />
-              <input id="profConfirmPass" type="password" class="inp" minlength="6" placeholder="Confirm new password" />
-              <button class="btn-warn" onclick="changePassword()" type="button" style="align-self:flex-start;">Update Password</button>
+            <div class="border-t border-[var(--border)] pt-4 mt-2 flex flex-col gap-2.5">
+              <h3 class="text-sm font-extrabold">Change Password</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="profNewPass" type="password" class="inp" minlength="6" placeholder="New password (min 6 chars)" />
+                <input id="profConfirmPass" type="password" class="inp" minlength="6" placeholder="Confirm new password" />
+              </div>
+              <button type="button" id="updatePassBtn" class="self-start px-4 py-2 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 text-xs font-bold cursor-pointer">Update Password</button>
             </div>
           </div>
         </div>
       </div>
 
-      <div id="view-admin" class="stack hidden">
-        <div class="card" style="border-color:rgba(245,158,11,.5);">
-          <h2 style="font-size:18px;font-weight:900;color:var(--warn);">Admin Control Panel</h2>
-          <p class="muted" style="font-size:12px;">Delete posts/comments, remove members, and control mute/unmute sa Zoom Room.</p>
+      <!-- ADMIN PANEL -->
+      <div id="view-admin" class="flex flex-col gap-4 hidden">
+        <div class="glass rounded-2xl p-4 border-amber-500/40">
+          <h2 class="text-lg font-black text-amber-600 dark:text-amber-400">Admin Control Panel</h2>
+          <p class="text-xs mt-1" style="color:var(--muted)">Manage community members, delete wall posts or comments, and control Mute/Unmute/Kick in the Zoom Room.</p>
         </div>
-        <div class="card"><h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">Members (Remove)</h3><div id="adminMembers" class="stack" style="gap:8px;"></div></div>
-        <div class="card"><h3 style="font-size:15px;font-weight:800;margin-bottom:8px;">Wall Posts (Delete)</h3><div id="adminPosts" class="stack" style="gap:8px;"></div></div>
+        <div class="glass rounded-2xl p-4">
+          <h3 class="text-sm font-extrabold mb-3">Members (Remove)</h3>
+          <div id="adminMembers" class="flex flex-col gap-2"></div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <h3 class="text-sm font-extrabold mb-3">Wall Posts (Delete)</h3>
+          <div id="adminPosts" class="flex flex-col gap-2"></div>
+        </div>
       </div>
     </section>
   </main>
 
-  <div id="dmDock" class="dm-dock hidden">
-    <div class="dm-head">
-      <strong id="dmTitle" style="font-size:13px;">Chat</strong>
-      <div style="display:flex;gap:4px;">
-        <button class="btn-sub" onclick="startCall('audio')" type="button">Voice</button>
-        <button class="btn-sub" onclick="startCall('video')" type="button">Video</button>
-        <button class="btn-sub" onclick="closeDm()" type="button">&times;</button>
+  <!-- 1-on-1 Messenger Floating Chat Dock -->
+  <div id="dmDock" class="dm-dock glass-strong hidden">
+    <div class="px-3.5 py-2.5 flex items-center justify-between border-b border-[var(--border)] bg-[var(--subtle)]">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></div>
+        <strong id="dmTitle" class="text-sm truncate">Chat</strong>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="dmVoiceBtn" class="btn-soft py-1 px-2 text-[11px]" title="Voice Call">&#128222;</button>
+        <button type="button" id="dmVideoBtn" class="btn-soft py-1 px-2 text-[11px]" title="Video Call">&#127909;</button>
+        <button type="button" id="dmCloseBtn" class="btn-soft py-1 px-2 text-xs">&times;</button>
       </div>
     </div>
-    <div id="dmOverlay" class="dm-overlay hidden">
-      <div><div id="callPeer" style="font-weight:900;">Member</div><div id="callStatus" class="muted" style="font-size:12px;">Ringing...</div></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;margin:10px 0;">
-        <video id="callRemoteVid" autoplay playsinline style="width:100%;height:100%;object-fit:cover;background:#0f172a;border-radius:10px;"></video>
-        <video id="callLocalVid" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;background:#0f172a;border-radius:10px;"></video>
+
+    <!-- Call Overlay -->
+    <div id="dmOverlay" class="hidden absolute inset-0 bg-slate-950/95 z-10 flex flex-col justify-between p-4 text-white">
+      <div>
+        <div id="callPeer" class="font-extrabold text-base">Member</div>
+        <div id="callStatus" class="text-xs text-sky-400">Ringing...</div>
       </div>
-      <div style="display:flex;gap:8px;justify-content:center;">
-        <button class="btn-sub" onclick="toggleCallTrack('audio')" type="button">Mute</button>
-        <button class="btn-sub" onclick="toggleCallTrack('video')" type="button">Cam</button>
-        <button class="btn-danger" onclick="endCall(true)" type="button">End</button>
+      <div class="flex-1 my-4 flex flex-col items-center justify-center gap-3 rounded-2xl bg-slate-900 border border-slate-800 p-4">
+        <div id="callPeerAvatar" class="avatar-circle w-20 h-20 text-2xl speaking-avatar">GC</div>
+        <video id="callLocalVid" autoplay playsinline muted class="hidden w-full h-36 object-cover rounded-xl border border-slate-700"></video>
+        <div id="callTimer" class="text-xs font-mono text-slate-300">00:00</div>
+      </div>
+      <div class="flex items-center justify-center gap-2.5">
+        <button type="button" id="callMuteBtn" class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-bold cursor-pointer">Mute</button>
+        <button type="button" id="callCamBtn" class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-bold cursor-pointer">Cam</button>
+        <button type="button" id="callEndBtn" class="px-4 py-2 rounded-xl bg-rose-600 text-xs font-bold cursor-pointer">End</button>
       </div>
     </div>
-    <div id="dmMsgs" class="dm-msgs"></div>
-    <form onsubmit="sendDm(event)" style="display:flex;gap:6px;padding:8px;border-top:1px solid var(--border);align-items:center;">
-      <label class="btn-sub" style="cursor:pointer;">Img <input type="file" accept="image/*" multiple class="hidden" onchange="pickPhotos(event,'dm')" /></label>
-      <input id="dmInput" class="inp" placeholder="Message..." style="padding:7px 10px;" />
-      <button class="btn" type="submit">Send</button>
+
+    <div id="dmMsgs" class="flex-1 overflow-y-auto p-3 flex flex-col gap-2"></div>
+    <form id="dmForm" class="p-2.5 border-t border-[var(--border)] flex items-center gap-1.5">
+      <label class="btn-soft py-1.5 px-2.5 cursor-pointer text-xs">&#128247;<input id="dmPhotoInput" type="file" accept="image/*" multiple class="hidden" /></label>
+      <input id="dmInput" class="inp py-2 px-3 text-xs" placeholder="Message..." />
+      <button type="submit" class="btn-primary py-2 px-3 text-xs">Send</button>
     </form>
   </div>
 
-  <div id="authModal" class="modal hidden" onclick="if(event.target.id==='authModal')closeAuth()">
-    <div class="card stack" style="width:100%;max-width:400px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;"><strong id="authTitle">Sign In</strong><button class="btn-sub" onclick="closeAuth()" type="button">&times;</button></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-        <button class="btn" id="tabLogin" onclick="setAuthMode('login')" type="button">Log In</button>
-        <button class="btn-sub" id="tabSignup" onclick="setAuthMode('signup')" type="button">Sign Up</button>
+  <!-- Auth Modal -->
+  <div id="authModal" class="hidden fixed inset-0 z-[160] bg-slate-950/60 backdrop-blur-sm grid place-items-center p-4">
+    <div class="glass-strong rounded-2xl p-5 w-full max-w-sm flex flex-col gap-3.5">
+      <div class="flex items-center justify-between">
+        <strong id="authTitle" class="text-lg font-black">Sign In</strong>
+        <button type="button" id="closeAuthBtn" class="btn-soft py-1 px-2.5">&times;</button>
       </div>
-      <form id="authForm" onsubmit="submitAuth(event)" class="stack" style="gap:8px;">
-        <input id="authUser" class="inp" required placeholder="Username or Admin Email" />
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="tabLoginBtn" class="btn-primary text-xs py-2">Log In</button>
+        <button type="button" id="tabSignupBtn" class="btn-soft text-xs py-2">Sign Up</button>
+      </div>
+      <form id="authForm" class="flex flex-col gap-2.5">
+        <input id="authUser" class="inp" required placeholder="Username (e.g. globalconnect_admin)" />
         <input id="authFullName" class="inp hidden" placeholder="Full Name" />
-        <input id="authPass" class="inp" type="password" required minlength="6" placeholder="Password" />
-        <button class="btn" id="authSubmitBtn" type="submit">Continue</button>
+        <input id="authPass" type="password" class="inp" required minlength="6" placeholder="Password (min 6 chars)" />
+        <button type="submit" class="btn-primary py-2.5">Continue</button>
       </form>
+      <button type="button" id="quickAdminBtn" class="btn-soft text-xs py-2">Quick Login as Admin (globalconnect_admin)</button>
     </div>
   </div>
 
-  <div id="toast" class="hidden"></div>
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[220] px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-bold shadow-xl border border-sky-400/40"></div>
 
   <script>
-    const RAW_SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
-    const SUPABASE_URL = RAW_SUPABASE_URL.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNla250d2Rpc2tranBnZnVzZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4NDksImV4cCI6MjExMjY2Njg0OX0.Y7N_SbwdpB786PLc5TDUinudYlJNpUSHlF7u2s1iZcw'.trim();
-    const ADMIN_UID = '56b115ac-17bc-45d8-87c5-2f5a7d9a7a34';
-    const ADMIN_EMAIL = 'mikestar2977@gmail.com';
-    const BUCKET = 'wall_photos';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    (function () {
+      'use strict';
 
-    let me = { id: null, name: 'Guest', handle: '', role: 'member', bio: '', birthdate: '', avatarUrl: '' };
-    let isAdmin = false, members = [], posts = [], listings = [], roomMsgs = [], dmMsgs = [];
-    let activePartner = null, authMode = 'login', authBusy = false, pendingAvatarFile = null;
-    const filesQueue = { post: [], mkt: [], room: [], dm: [] };
-
-    let inboxCh = null, pendingCall = null, activeRoom = null, activePeerKey = null;
-    let callPc = null, callStream = null; const iceQueue = [];
-    let zoomCh = null, zoomStream = null, zoomScreenTrack = null;
-    const zoomPeers = new Map(), zoomRoster = new Map();
-
-    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const keyOf = v => String(v || 'guest').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_') || 'guest';
-    const myKey = () => keyOf(me.handle || me.id || me.name);
-    const toast = msg => { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), 2800); };
-
-    function switchTab(t) { ['feed','zoom','market','friends','profile','admin'].forEach(x => document.getElementById('view-'+x)?.classList.toggle('hidden', x!==t)); document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab===t)); if (t==='admin') renderAdmin(); }
-    function toggleTheme() { document.body.classList.toggle('day'); document.getElementById('themeLabel').textContent = document.body.classList.contains('day') ? 'Dark' : 'Light'; }
-    function openAuth() { if (me.id) return sb.auth.signOut(); document.getElementById('authModal').classList.remove('hidden'); }
-    function closeAuth() { document.getElementById('authModal').classList.add('hidden'); }
-    function setAuthMode(m) { authMode = m; document.getElementById('authTitle').textContent = m==='login'?'Sign In':'Create Account'; document.getElementById('authFullName').classList.toggle('hidden', m!=='signup'); document.getElementById('tabLogin').className = m==='login'?'btn':'btn-sub'; document.getElementById('tabSignup').className = m==='signup'?'btn':'btn-sub'; }
-
-    function pickPhotos(e, bucket) {
-      for (const f of Array.from(e.target.files || [])) if (f.type.startsWith('image/') && filesQueue[bucket].length < 10) filesQueue[bucket].push(f);
-      e.target.value = '';
-      const box = document.getElementById(bucket+'Preview'); if (!box) return;
-      box.classList.toggle('hidden', !filesQueue[bucket].length);
-      box.innerHTML = filesQueue[bucket].map(f => `<img src="${URL.createObjectURL(f)}" alt="preview" />`).join('');
-    }
-    async function uploadFiles(bucket) {
-      const urls = [];
-      for (const f of filesQueue[bucket]) {
-        const ext = (f.name.split('.').pop() || 'jpg').replace(/[^a-z0-9]/gi,'') || 'jpg';
-        const path = `${bucket}/${myKey()}/${Date.now()}_${Math.random().toString(36).slice(2,7)}.${ext}`;
-        const { error } = await sb.storage.from(BUCKET).upload(path, f, { upsert: false });
-        if (!error) urls.push(sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
-      }
-      filesQueue[bucket] = [];
-      const box = document.getElementById(bucket+'Preview'); if (box) { box.innerHTML = ''; box.classList.add('hidden'); }
-      return urls;
-    }
-    function pickAvatar(e) { const f = e.target.files?.[0]; if (f && f.type.startsWith('image/')) pendingAvatarFile = f; }
-
-    function toggleProfileEdit(show) {
-      if (show && !me.id) return toast('Sign in first.');
-      document.getElementById('profViewBox').classList.toggle('hidden', show);
-      document.getElementById('profEditBox').classList.toggle('hidden', !show);
-      document.getElementById('editProfBtn').classList.toggle('hidden', show);
-    }
-
-    async function saveProfile() {
-      if (!me.id) return toast('Sign in first.');
-      let avatarUrl = me.avatarUrl;
-      if (pendingAvatarFile) { filesQueue.post = [pendingAvatarFile]; const [u] = await uploadFiles('post'); if (u) avatarUrl = u; pendingAvatarFile = null; }
-      const name = document.getElementById('profName').value.trim() || me.name;
-      const birthdate = document.getElementById('profBday').value || null;
-      const bio = document.getElementById('profBio').value.trim();
-      const { error } = await sb.from('gc_users').upsert({ id: me.id, name, username: me.handle, role: me.role, birthdate, bio, avatar_url: avatarUrl, updated_at: new Date().toISOString() });
-      if (error) return toast(error.message);
-      me = { ...me, name, birthdate: birthdate || '', bio, avatarUrl };
-      renderProfile(); loadMembers(); toast('Profile saved!');
-      toggleProfileEdit(false);
-    }
-
-    async function changePassword() {
-      if (!me.id) return toast('Sign in first.');
-      const p1 = document.getElementById('profNewPass').value;
-      const p2 = document.getElementById('profConfirmPass').value;
-      if (p1.length < 6) return toast('Password must be at least 6 characters.');
-      if (p1 !== p2) return toast('Passwords do not match.');
-      const { error } = await sb.auth.updateUser({ password: p1 });
-      if (error) return toast(error.message);
-      document.getElementById('profNewPass').value = '';
-      document.getElementById('profConfirmPass').value = '';
-      toast('Password updated!');
-      toggleProfileEdit(false);
-    }
-
-    async function createPost() {
-      if (!me.id) return toast('Sign in first to post.');
-      const text = document.getElementById('postText').value.trim();
-      const photo_urls = await uploadFiles('post');
-      if (!text && !photo_urls.length) return toast('Add text or photos.');
-      const row = { id: 'p_'+Date.now(), author: me.name, author_id: me.id, mood: document.getElementById('postMood').value, time: 'Just now', text, photo_urls, likes: 0, comments: [] };
-      const { error } = await sb.from('gc_posts').insert(row);
-      if (error) return toast(error.message);
-      document.getElementById('postText').value = ''; loadFeed();
-    }
-    async function likePost(id) { const p = posts.find(x => x.id===id); if (!p) return; await sb.from('gc_posts').update({ likes: (p.likes||0)+1 }).eq('id', id); loadFeed(); }
-    async function addComment(e, id) {
-      e.preventDefault(); if (!me.id) return toast('Sign in first to comment.');
-      const inp = document.getElementById('c_'+id); const text = inp.value.trim(); if (!text) return;
-      const p = posts.find(x => x.id===id); if (!p) return;
-      const comments = [...(p.comments||[]), { author: me.name, text }];
-      await sb.from('gc_posts').update({ comments }).eq('id', id); inp.value = ''; loadFeed();
-    }
-    async function deleteComment(pid, idx) {
-      const p = posts.find(x => x.id===pid); if (!p) return;
-      if (!isAdmin && p.comments?.[idx]?.author !== me.name && p.author !== me.name) return;
-      const comments = (p.comments||[]).filter((_,i) => i !== idx);
-      await sb.from('gc_posts').update({ comments }).eq('id', pid); loadFeed();
-    }
-    async function deletePost(id) {
-      if (!isAdmin) return;
-      const { error } = await sb.from('gc_posts').delete().eq('id', id);
-      if (error) return toast(error.message);
-      loadFeed(); renderAdmin(); toast('Post deleted.');
-    }
-    async function removeMember(id) {
-      if (!isAdmin || id === me.id) return;
-      const { error } = await sb.from('gc_users').delete().eq('id', id);
-      if (error) return toast(error.message);
-      loadMembers(); toast('Member removed.');
-    }
-
-    async function createListing() {
-      if (!me.id) return toast('Sign in first to publish.');
-      const title = document.getElementById('mktTitle').value.trim(), price = Number(document.getElementById('mktPrice').value || 0);
-      const photo_urls = await uploadFiles('mkt');
-      if (!title || price <= 0) return toast('Enter title and price.');
-      const { error } = await sb.from('gc_listings').insert({ id: 'm_'+Date.now(), title, price, seller: me.name, seller_id: me.id, desc: document.getElementById('mktDesc').value.trim(), photo_urls });
-      if (error) return toast(error.message);
-      document.getElementById('mktTitle').value = ''; document.getElementById('mktPrice').value = ''; document.getElementById('mktDesc').value = '';
-      loadMarket();
-    }
-    async function sendRoomMsg(e) {
-      e.preventDefault(); if (!me.id) return toast('Sign in first to chat.');
-      const text = document.getElementById('roomInput').value.trim();
-      const photo_urls = await uploadFiles('room');
-      if (!text && !photo_urls.length) return;
-      const { error } = await sb.from('gc_room_messages').insert({ id: 'r_'+Date.now(), sender: me.name, sender_key: myKey(), text, photo_urls, time: 'Now' });
-      if (error) return toast(error.message);
-      document.getElementById('roomInput').value = '';
-    }
-
-    function openDm(partner) { activePartner = partner; document.getElementById('dmTitle').textContent = partner.name; document.getElementById('dmDock').classList.remove('hidden'); loadDm(); }
-    function closeDm() { endCall(true); document.getElementById('dmDock').classList.add('hidden'); activePartner = null; }
-    async function loadDm() {
-      if (!activePartner) return;
-      const thread_key = [myKey(), keyOf(activePartner.username || activePartner.id || activePartner.name)].sort().join('__');
-      const { data, error } = await sb.from('gc_dm_messages').select('*').eq('thread_key', thread_key).order('created_at', { ascending: true }).limit(80);
-      if (error) return;
-      dmMsgs = data || []; renderDm();
-    }
-    async function sendDm(e) {
-      e.preventDefault(); if (!activePartner || !me.id) return toast('Sign in first.');
-      const text = document.getElementById('dmInput').value.trim();
-      const photo_urls = await uploadFiles('dm');
-      if (!text && !photo_urls.length) return;
-      const peer = keyOf(activePartner.username || activePartner.id || activePartner.name);
-      const thread_key = [myKey(), peer].sort().join('__');
-      const { error } = await sb.from('gc_dm_messages').insert({ id: 'd_'+Date.now(), thread_key, sender_key: myKey(), recipient_key: peer, sender_name: me.name, text, photo_urls });
-      if (error) return toast(error.message);
-      document.getElementById('dmInput').value = ''; loadDm();
-    }
-
-    function signalUser(targetKey, event, payload) {
-      const ch = sb.channel('gc-call-' + keyOf(targetKey), { config: { broadcast: { self: false } } });
-      ch.subscribe(s => { if (s === 'SUBSCRIBED') { ch.send({ type: 'broadcast', event, payload }); setTimeout(() => ch.unsubscribe(), 1000); } });
-    }
-    function setupCallInbox() {
-      inboxCh?.unsubscribe();
-      inboxCh = sb.channel('gc-call-' + myKey(), { config: { broadcast: { self: false } } })
-        .on('broadcast', { event: 'ring' }, ({ payload }) => {
-          if (activeRoom) return signalUser(payload.callerKey, 'busy', {});
-          pendingCall = payload;
-          document.getElementById('incTitle').textContent = payload.callerName;
-          document.getElementById('incMeta').textContent = payload.type === 'video' ? 'Incoming Video Call' : 'Incoming Voice Call';
-          document.getElementById('incomingBanner').classList.remove('hidden');
-        })
-        .on('broadcast', { event: 'accept' }, async ({ payload }) => { if (payload.room === activeRoom) { document.getElementById('callStatus').textContent = 'Connected'; await sendOffer(payload.room, payload.calleeKey); } })
-        .on('broadcast', { event: 'decline' }, ({ payload }) => { if (payload.room === activeRoom) { toast('Declined'); endCall(false); } })
-        .on('broadcast', { event: 'offer' }, async ({ payload }) => { if (payload.room !== activeRoom || !callPc) return; await callPc.setRemoteDescription(payload.offer); while (iceQueue.length) await callPc.addIceCandidate(iceQueue.shift()).catch(()=>{}); const ans = await callPc.createAnswer(); await callPc.setLocalDescription(ans); signalUser(payload.callerKey, 'answer', { room: payload.room, answer: ans }); document.getElementById('callStatus').textContent = 'Connected'; })
-        .on('broadcast', { event: 'answer' }, async ({ payload }) => { if (payload.room === activeRoom && callPc) { await callPc.setRemoteDescription(payload.answer); while (iceQueue.length) await callPc.addIceCandidate(iceQueue.shift()).catch(()=>{}); } })
-        .on('broadcast', { event: 'ice' }, async ({ payload }) => { if (payload.room !== activeRoom) return; if (callPc?.remoteDescription) await callPc.addIceCandidate(payload.candidate).catch(()=>{}); else iceQueue.push(payload.candidate); })
-        .on('broadcast', { event: 'hangup' }, ({ payload }) => { if (payload.room === activeRoom) endCall(false); })
-        .subscribe();
-    }
-    async function initCallPc(type, peerKey, room) {
-      callStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type==='video' }).catch(()=>null);
-      if (callStream && type==='video') document.getElementById('callLocalVid').srcObject = callStream;
-      callPc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-      callStream?.getTracks().forEach(t => callPc.addTrack(t, callStream));
-      callPc.ontrack = ev => { document.getElementById('callRemoteVid').srcObject = ev.streams[0]; };
-      callPc.onicecandidate = ev => { if (ev.candidate) signalUser(peerKey, 'ice', { room, candidate: ev.candidate }); };
-    }
-    async function sendOffer(room, peerKey) { const offer = await callPc.createOffer(); await callPc.setLocalDescription(offer); signalUser(peerKey, 'offer', { room, callerKey: myKey(), offer }); }
-    async function startCall(type) {
-      if (!activePartner) return;
-      activePeerKey = keyOf(activePartner.username || activePartner.id || activePartner.name);
-      activeRoom = [myKey(), activePeerKey].sort().join('__');
-      document.getElementById('dmOverlay').classList.remove('hidden');
-      document.getElementById('callPeer').textContent = activePartner.name;
-      await initCallPc(type, activePeerKey, activeRoom);
-      signalUser(activePeerKey, 'ring', { room: activeRoom, callerKey: myKey(), callerName: me.name, type });
-    }
-    async function acceptCall() {
-      const c = pendingCall; pendingCall = null; document.getElementById('incomingBanner').classList.add('hidden'); if (!c) return;
-      activeRoom = c.room; activePeerKey = c.callerKey;
-      openDm({ id: c.callerKey, name: c.callerName, username: c.callerKey });
-      document.getElementById('dmOverlay').classList.remove('hidden');
-      document.getElementById('callPeer').textContent = c.callerName;
-      await initCallPc(c.type, c.callerKey, c.room);
-      signalUser(c.callerKey, 'accept', { room: c.room, calleeKey: myKey() });
-    }
-    function declineCall() { const c = pendingCall; pendingCall = null; document.getElementById('incomingBanner').classList.add('hidden'); if (c) signalUser(c.callerKey, 'decline', { room: c.room }); }
-    function toggleCallTrack(kind) { const tr = kind==='audio'?callStream?.getAudioTracks():callStream?.getVideoTracks(); tr?.forEach(t => t.enabled = !t.enabled); }
-    function endCall(notify) { if (notify && activePeerKey && activeRoom) signalUser(activePeerKey, 'hangup', { room: activeRoom }); callPc?.close(); callPc = null; callStream?.getTracks().forEach(t=>t.stop()); callStream = null; activeRoom = null; activePeerKey = null; document.getElementById('dmOverlay').classList.add('hidden'); }
-
-    function adminMutePeer(targetKey, muted) { if (!isAdmin || !zoomCh) return; zoomCh.send({ type: 'broadcast', event: 'z-admin-mute', payload: { to: targetKey, muted } }); toast((muted?'Muted ':'Unmuted ') + targetKey); }
-    function adminMuteAll() { if (!isAdmin || !zoomCh) return; zoomCh.send({ type: 'broadcast', event: 'z-admin-mute', payload: { to: '*', muted: true } }); toast('Muted all participants.'); }
-    function adminKickPeer(targetKey) { if (!isAdmin || !zoomCh) return; zoomCh.send({ type: 'broadcast', event: 'z-admin-kick', payload: { to: targetKey } }); }
-
-    async function joinZoomRoom() {
-      if (zoomCh) return;
-      zoomStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }).catch(()=>null);
-      zoomRoster.set(myKey(), { name: me.name, stream: zoomStream });
-      zoomCh = sb.channel('gc-zoom-main', { config: { broadcast: { self: false } } });
-      const makePc = async (peer, createOffer) => {
-        if (zoomPeers.has(peer)) return zoomPeers.get(peer);
-        const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-        zoomStream?.getTracks().forEach(t => pc.addTrack(t, zoomStream));
-        pc.ontrack = ev => { zoomRoster.set(peer, { ...(zoomRoster.get(peer)||{name:peer}), stream: ev.streams[0] }); renderZoomStage(); };
-        pc.onicecandidate = ev => { if (ev.candidate) zoomCh.send({ type: 'broadcast', event: 'z-ice', payload: { to: peer, from: myKey(), candidate: ev.candidate } }); };
-        zoomPeers.set(peer, pc);
-        if (createOffer) { const offer = await pc.createOffer(); await pc.setLocalDescription(offer); zoomCh.send({ type: 'broadcast', event: 'z-offer', payload: { to: peer, from: myKey(), name: me.name, offer } }); }
-        return pc;
+      // Optional Supabase Config Stub (plug in your live keys when deploying)
+      var SUPABASE_CONFIG = {
+        enabled: false,
+        url: 'https://sekntwdiskkjpgfusfzk.supabase.co',
+        anonKey: ''
       };
-      zoomCh.on('broadcast', { event: 'z-join' }, ({ payload }) => { zoomRoster.set(payload.from, { name: payload.name, stream: zoomRoster.get(payload.from)?.stream }); makePc(payload.from, true); renderZoomStage(); })
-        .on('broadcast', { event: 'z-offer' }, async ({ payload }) => { if (payload.to !== myKey()) return; zoomRoster.set(payload.from, { name: payload.name, stream: zoomRoster.get(payload.from)?.stream }); const pc = await makePc(payload.from, false); await pc.setRemoteDescription(payload.offer); const ans = await pc.createAnswer(); await pc.setLocalDescription(ans); zoomCh.send({ type: 'broadcast', event: 'z-answer', payload: { to: payload.from, from: myKey(), answer: ans } }); })
-        .on('broadcast', { event: 'z-answer' }, async ({ payload }) => { if (payload.to === myKey()) await zoomPeers.get(payload.from)?.setRemoteDescription(payload.answer); })
-        .on('broadcast', { event: 'z-ice' }, async ({ payload }) => { if (payload.to === myKey()) await zoomPeers.get(payload.from)?.addIceCandidate(payload.candidate).catch(()=>{}); })
-        .on('broadcast', { event: 'z-admin-mute' }, ({ payload }) => { if (payload.to === '*' || payload.to === myKey()) { zoomStream?.getAudioTracks().forEach(t => t.enabled = !payload.muted); toast(payload.muted ? 'Admin muted your mic.' : 'Admin unmuted your mic.'); } })
-        .on('broadcast', { event: 'z-admin-kick' }, ({ payload }) => { if (payload.to === myKey()) { toast('Removed from room by Admin.'); leaveZoomRoom(); } })
-        .on('broadcast', { event: 'z-leave' }, ({ payload }) => { zoomPeers.get(payload.from)?.close(); zoomPeers.delete(payload.from); zoomRoster.delete(payload.from); renderZoomStage(); })
-        .subscribe(s => { if (s === 'SUBSCRIBED') { zoomCh.send({ type: 'broadcast', event: 'z-join', payload: { from: myKey(), name: me.name } }); renderZoomStage(); } });
-    }
-    function toggleZoomTrack(kind) { const tr = kind==='audio'?zoomStream?.getAudioTracks():zoomStream?.getVideoTracks(); tr?.forEach(t => t.enabled = !t.enabled); }
-    async function shareZoomScreen() {
-      const scr = await navigator.mediaDevices.getDisplayMedia({ video: true }).catch(()=>null); if (!scr) return;
-      zoomScreenTrack = scr.getVideoTracks()[0];
-      zoomPeers.forEach(pc => pc.getSenders().find(s => s.track?.kind==='video')?.replaceTrack(zoomScreenTrack));
-      zoomScreenTrack.onended = () => { const cam = zoomStream?.getVideoTracks()[0]; if (cam) zoomPeers.forEach(pc => pc.getSenders().find(s => s.track?.kind==='video')?.replaceTrack(cam)); };
-    }
-    function leaveZoomRoom() { zoomCh?.send({ type: 'broadcast', event: 'z-leave', payload: { from: myKey() } }); zoomCh?.unsubscribe(); zoomCh = null; zoomPeers.forEach(pc=>pc.close()); zoomPeers.clear(); zoomRoster.clear(); zoomStream?.getTracks().forEach(t=>t.stop()); zoomStream = null; renderZoomStage(); }
-    function renderZoomStage() {
-      document.getElementById('zoomStatus').textContent = `${zoomCh?'Live':'Ready'} • ${zoomRoster.size} participants`;
-      document.getElementById('zoomStage').innerHTML = Array.from(zoomRoster.entries()).map(([k,v]) => `<div class="tile"><video id="zv_${k}" autoplay playsinline ${k===myKey()?'muted':''}></video><div class="tile-bar"><span class="tile-tag">${esc(v.name)}</span>${isAdmin && k!==myKey()?`<span style="display:flex;gap:4px;"><button class="btn-warn" style="padding:2px 6px;font-size:10px;" onclick="adminMutePeer('${k}',true)">Mute</button><button class="btn-ok" style="padding:2px 6px;font-size:10px;" onclick="adminMutePeer('${k}',false)">Unmute</button><button class="btn-danger" style="padding:2px 6px;font-size:10px;" onclick="adminKickPeer('${k}')">Kick</button></span>`:''}</div></div>`).join('');
-      for (const [k,v] of zoomRoster.entries()) { const el = document.getElementById('zv_'+k); if (el && v.stream) el.srcObject = v.stream; }
-    }
 
-    const mediaHtml = urls => Array.isArray(urls) && urls.length ? `<div class="media-grid">${urls.map(u=>`<img src="${esc(u)}" loading="lazy" alt="photo" />`).join('')}</div>` : '';
-    function renderProfile() {
-      ['navName','sideName','profTitle'].forEach(id => document.getElementById(id).textContent = me.name);
-      document.getElementById('sideHandle').textContent = me.handle ? '@'+me.handle : 'Not signed in';
-      document.getElementById('profHandle').textContent = me.handle ? '@'+me.handle : 'Sign in to edit';
-      document.getElementById('sideBio').textContent = me.bio || 'Connecting people, connecting the world.';
-      const bday = document.getElementById('sideBday'); bday.textContent = me.birthdate ? 'Born: '+me.birthdate : ''; bday.classList.toggle('hidden', !me.birthdate);
-      document.getElementById('viewProfName').textContent = me.name;
-      document.getElementById('viewProfBday').textContent = me.birthdate || 'Not set';
-      document.getElementById('viewProfBio').textContent = me.bio || 'No bio yet.';
-      document.getElementById('profName').value = me.name; document.getElementById('profBday').value = me.birthdate; document.getElementById('profBio').value = me.bio;
-      ['side','prof'].forEach(p => { const img = document.getElementById(p+'AvatarImg'), txt = document.getElementById(p+'AvatarTxt'); if (me.avatarUrl) { img.src = me.avatarUrl; img.classList.remove('hidden'); txt.classList.add('hidden'); } else { img.classList.add('hidden'); txt.classList.remove('hidden'); } });
-      document.getElementById('adminTab').classList.toggle('hidden', !isAdmin);
-      document.getElementById('muteAllBtn').classList.toggle('hidden', !isAdmin);
-    }
-    function renderMembers() {
-      const card = m => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="display:flex;gap:8px;align-items:center;">${m.avatar_url?`<img class="avatar avatar-sm" src="${esc(m.avatar_url)}" alt="" />`:`<div class="avatar avatar-sm">GC</div>`}<div><div style="font-weight:800;font-size:13px;">${esc(m.name)}</div><div class="muted" style="font-size:11px;">@${esc(m.username||'member')}</div></div></div><button class="btn-sub" onclick='openDm(${JSON.stringify(m)})' type="button">Chat</button></div>`;
-      document.getElementById('sideMembers').innerHTML = members.slice(0,5).map(card).join('') || '<div class="muted" style="font-size:12px;">No members loaded yet.</div>';
-      document.getElementById('friendsList').innerHTML = members.map(card).join('') || '<div class="muted" style="font-size:12px;">No members loaded yet.</div>';
-      renderAdmin();
-    }
-    function renderFeed() {
-      document.getElementById('feedList').innerHTML = posts.map(p => `<article class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${esc(p.author)}</strong> <span class="badge">${esc(p.mood)}</span></div>${isAdmin?`<button class="btn-danger" onclick="deletePost('${p.id}')" type="button">Delete</button>`:''}</div><p style="margin-top:6px;white-space:pre-wrap;">${esc(p.text)}</p>${mediaHtml(p.photo_urls)}<div style="display:flex;gap:8px;margin-top:8px;"><button class="btn-sub" onclick="likePost('${p.id}')" type="button">Like (${p.likes||0})</button></div>${(p.comments||[]).map((c,i)=>`<div class="comment-row"><span><strong>${esc(c.author)}:</strong> ${esc(c.text)}</span>${(isAdmin || c.author===me.name || p.author===me.name)?`<button class="btn-danger" style="padding:2px 6px;font-size:10px;" onclick="deleteComment('${p.id}',${i})" type="button">Del</button>`:''}</div>`).join('')}<form onsubmit="addComment(event,'${p.id}')" style="display:flex;gap:6px;margin-top:8px;"><input id="c_${p.id}" class="inp" placeholder="Write a comment..." /><button class="btn" type="submit">Send</button></form></article>`).join('') || '<div class="card muted" style="font-size:13px;">No wall posts yet.</div>';
-      renderAdmin();
-    }
-    function renderMarket() { document.getElementById('marketList').innerHTML = listings.map(it => `<div class="card">${mediaHtml(it.photo_urls)}<div style="font-weight:800;">${esc(it.title)}</div><div class="price">&#8369;${Number(it.price).toLocaleString()}</div><div class="muted" style="font-size:12px;">${esc(it.desc)}</div><div class="badge" style="margin-top:6px;">Seller: ${esc(it.seller)}</div></div>`).join('') || '<div class="card muted" style="font-size:13px;">No listings yet.</div>'; }
-    function renderRoom() { document.getElementById('roomList').innerHTML = roomMsgs.map(m => `<div class="card" style="padding:10px;"><strong>${esc(m.sender)}:</strong> ${esc(m.text)}${mediaHtml(m.photo_urls)}</div>`).join(''); }
-    function renderDm() { const box = document.getElementById('dmMsgs'); box.innerHTML = dmMsgs.map(m => `<div class="dm-bub ${m.sender_key===myKey()?'me':'them'}">${esc(m.text)}${mediaHtml(m.photo_urls)}</div>`).join(''); box.scrollTop = box.scrollHeight; }
-    function renderAdmin() {
-      if (!isAdmin) return;
-      document.getElementById('adminMembers').innerHTML = members.map(m => `<div class="comment-row"><span><strong>${esc(m.name)}</strong> (@${esc(m.username||'member')})</span>${m.id!==me.id?`<button class="btn-danger" onclick="removeMember('${m.id}')" type="button">Remove</button>`:'<span class="badge">You</span>'}</div>`).join('');
-      document.getElementById('adminPosts').innerHTML = posts.map(p => `<div class="comment-row"><span><strong>${esc(p.author)}:</strong> ${esc((p.text||'[Photo]').slice(0,55))}</span><button class="btn-danger" onclick="deletePost('${p.id}')" type="button">Delete</button></div>`).join('');
-    }
+      var STORAGE_KEY = 'gc_preview_state_v1';
 
-    async function loadMembers() { const { data, error } = await sb.from('gc_users').select('*').order('name'); if (!error) { members = data || []; renderMembers(); } }
-    async function loadFeed() { const { data, error } = await sb.from('gc_posts').select('*').order('created_at', { ascending: false }).limit(40); if (!error) { posts = data || []; renderFeed(); } }
-    async function loadMarket() { const { data, error } = await sb.from('gc_listings').select('*').order('created_at', { ascending: false }).limit(40); if (!error) { listings = data || []; renderMarket(); } }
-    async function loadRoom() { const { data, error } = await sb.from('gc_room_messages').select('*').order('created_at', { ascending: true }).limit(60); if (!error) { roomMsgs = data || []; renderRoom(); } }
+      // Default Seed State
+      var defaultState = {
+        theme: 'light',
+        currentUser: {
+          id: 'admin_1',
+          name: 'Global Admin',
+          username: 'globalconnect_admin',
+          role: 'admin',
+          bio: 'Host & founder of Global Connect. Welcome everyone!',
+          birthdate: '1992-08-18',
+          avatarUrl: ''
+        },
+        members: [
+          { id: 'admin_1', name: 'Global Admin', username: 'globalconnect_admin', role: 'admin', bio: 'Host & founder of Global Connect.', avatarUrl: '' },
+          { id: 'mem_2', name: 'Christ Star', username: 'christ_star', role: 'member', bio: 'Community creator & musician.', avatarUrl: '' },
+          { id: 'mem_3', name: 'Maria Santos', username: 'maria_s', role: 'member', bio: 'Coffee lover, traveler, and online seller.', avatarUrl: '' },
+          { id: 'mem_4', name: 'Kevin Reyes', username: 'kevin_r', role: 'member', bio: 'Tech enthusiast & gamer from Manila.', avatarUrl: '' }
+        ],
+        posts: [
+          {
+            id: 'p_1',
+            author: 'Global Admin',
+            mood: 'Connecting',
+            time: 'Just now',
+            text: 'Welcome to the brand-new Global Connect! Upload multiple photos on the Wall, Marketplace, or Zoom Room Chat. Switch Day/Night anytime from the top bar.',
+            photos: [],
+            likes: 14,
+            comments: [
+              { author: 'Christ Star', text: 'Super clean light theme! Runs fast too.' },
+              { author: 'Maria Santos', text: 'Excited to list my coffee beans in Marketplace!' }
+            ]
+          }
+        ],
+        listings: [
+          {
+            id: 'm_1',
+            title: 'Artisan Arabica Coffee Beans (500g)',
+            price: 450,
+            seller: 'Maria Santos',
+            desc: 'Freshly roasted medium-dark beans. Ready for meetup or delivery.',
+            photos: []
+          },
+          {
+            id: 'm_2',
+            title: 'Wireless Noise-Canceling Headset',
+            price: 1850,
+            seller: 'Christ Star',
+            desc: 'Great for Zoom calls and music. Barely used with complete box.',
+            photos: []
+          }
+        ],
+        roomMsgs: [
+          {
+            id: 'r_1',
+            sender: 'Global Admin',
+            text: 'Welcome to the Zoom Conference Room! Click Join Room above to test your tile and Admin host controls.',
+            photos: []
+          }
+        ],
+        dms: {}
+      };
 
-    async function submitAuth(e) {
-      e.preventDefault();
-      if (authBusy) return;
-      authBusy = true;
-      const btn = document.getElementById('authSubmitBtn');
-      btn.disabled = true;
-      try {
-        const raw = document.getElementById('authUser').value.trim().toLowerCase();
-        const u = raw.replace(/[^a-z0-9_]/g,'');
-        const p = document.getElementById('authPass').value;
-        const email = raw.includes('@') ? raw : (['globalconnect_admin','mikestar'].includes(u) ? ADMIN_EMAIL : u + '@globalconnect.local');
-        if (authMode === 'login') {
-          const { error } = await sb.auth.signInWithPassword({ email, password: p });
-          if (error) return toast(error.message);
-          closeAuth();
-        } else {
-          const fullName = document.getElementById('authFullName').value.trim() || u;
-          const { data, error } = await sb.auth.signUp({ email, password: p, options: { data: { username: u, full_name: fullName } } });
-          if (error) return toast(error.message);
-          if (data?.user) await sb.from('gc_users').upsert({ id: data.user.id, name: fullName, username: u, role: 'member' });
-          toast('Account created! Now Log In.'); setAuthMode('login');
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(defaultState));
+          var parsed = JSON.parse(raw);
+          return Object.assign({}, JSON.parse(JSON.stringify(defaultState)), parsed);
+        } catch (err) {
+          return JSON.parse(JSON.stringify(defaultState));
         }
-      } finally {
-        authBusy = false;
-        btn.disabled = false;
       }
-    }
-    async function applySession(user) {
-      if (!user) { me = { id: null, name: 'Guest', handle: '', role: 'member', bio: '', birthdate: '', avatarUrl: '' }; isAdmin = false; document.getElementById('authBtn').textContent = 'Sign In'; renderProfile(); setupCallInbox(); return; }
-      const { data } = await sb.from('gc_users').select('*').eq('id', user.id).maybeSingle();
-      const meta = user.user_metadata || {};
-      const handle = data?.username || meta.username || '';
-      const role = data?.role || meta.role || 'member';
-      me = { id: user.id, name: data?.name || meta.full_name || handle || 'Member', handle, role, bio: data?.bio || '', birthdate: data?.birthdate || '', avatarUrl: data?.avatar_url || '' };
-      isAdmin = handle === 'globalconnect_admin' || role === 'admin' || user.id === ADMIN_UID || user.email === ADMIN_EMAIL;
-      document.getElementById('authBtn').textContent = 'Sign Out';
-      renderProfile(); setupCallInbox();
-      Promise.all([loadMembers(), loadFeed(), loadMarket(), loadRoom()]);
-    }
 
-    sb.auth.getSession().then(({ data }) => applySession(data?.session?.user || null));
-    sb.auth.onAuthStateChange((_ev, s) => applySession(s?.user || null));
-    Promise.all([loadMembers(), loadFeed(), loadMarket(), loadRoom()]);
-    sb.channel('gc-db-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_users' }, loadMembers)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_posts' }, loadFeed)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'gc_listings' }, loadMarket)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_room_messages' }, p => { roomMsgs.push(p.new); renderRoom(); })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_dm_messages' }, p => { if (activePartner && [p.new.sender_key, p.new.recipient_key].includes(keyOf(activePartner.username || activePartner.id || activePartner.name))) loadDm(); })
-      .subscribe();
+      var state = loadState();
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+      }
+
+      var photoQueue = { post: [], mkt: [], room: [], dm: [] };
+      var pendingAvatarDataUrl = '';
+      var activePartnerId = null;
+      var authMode = 'login';
+      var zoomJoined = false;
+      var zoomLocalStream = null;
+      var zoomMicOn = true;
+      var zoomCamOn = true;
+      var zoomParticipants = [];
+      var callTimerId = null;
+      var callSeconds = 0;
+      var callStream = null;
+      var callMuted = false;
+
+      // Utility helpers
+      function esc(str) {
+        return String(str || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function initials(name) {
+        var parts = String(name || 'GC').trim().split(/\s+/);
+        return ((parts[0] ? parts[0][0] : 'G') + (parts[1] ? parts[1][0] : '')).toUpperCase();
+      }
+      function isAdminUser() {
+        return Boolean(state.currentUser && (state.currentUser.role === 'admin' || state.currentUser.username === 'globalconnect_admin'));
+      }
+      function toast(msg) {
+        var el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(function () { el.classList.add('hidden'); }, 2600);
+      }
+      function readFilesAsDataUrls(fileList, maxCount, callback) {
+        var files = Array.prototype.slice.call(fileList || []).filter(function (f) {
+          return f.type && f.type.indexOf('image/') === 0;
+        }).slice(0, maxCount);
+        if (!files.length) { callback([]); return; }
+        var results = [];
+        var done = 0;
+        files.forEach(function (file) {
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            results.push(String(ev.target.result || ''));
+            done += 1;
+            if (done === files.length) callback(results);
+          };
+          reader.onerror = function () {
+            done += 1;
+            if (done === files.length) callback(results);
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      function mediaGridHtml(urls) {
+        if (!Array.isArray(urls) || !urls.length) return '';
+        var html = '<div class="media-grid">';
+        for (var i = 0; i < urls.length; i += 1) {
+          html += '<img src="' + esc(urls[i]) + '" alt="photo" loading="lazy" />';
+        }
+        html += '</div>';
+        return html;
+      }
+      function renderPreviewGrid(bucket) {
+        var box = document.getElementById(bucket + 'Preview');
+        if (!box) return;
+        var list = photoQueue[bucket];
+        if (!list.length) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        box.classList.remove('hidden');
+        var html = '';
+        for (var i = 0; i < list.length; i += 1) {
+          html += '<img src="' + esc(list[i]) + '" alt="preview" />';
+        }
+        box.innerHTML = html;
+      }
+
+      // Theme & Navigation
+      function applyTheme() {
+        var isDark = state.theme === 'dark';
+        document.body.classList.toggle('dark', isDark);
+        document.getElementById('themeBtn').innerHTML = isDark ? '&#9728;&#65039; Day' : '&#127769; Night';
+      }
+      function switchTab(tab) {
+        var tabs = ['feed', 'zoom', 'market', 'friends', 'profile', 'admin'];
+        tabs.forEach(function (t) {
+          var view = document.getElementById('view-' + t);
+          if (view) view.classList.toggle('hidden', t !== tab);
+        });
+        var buttons = document.querySelectorAll('.nav-tab');
+        buttons.forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+        });
+        if (tab === 'admin') renderAdmin();
+        if (tab === 'zoom') renderZoomStage();
+      }
+
+      // Render Functions
+      function renderProfile() {
+        var u = state.currentUser;
+        var signedIn = Boolean(u);
+        var name = signedIn ? u.name : 'Guest';
+        var handle = signedIn ? ('@' + u.username) : '@guest';
+        var bio = signedIn ? (u.bio || 'No bio yet.') : 'Sign in to customize your profile.';
+        var bday = signedIn ? (u.birthdate || '') : '';
+        var avatar = signedIn ? (u.avatarUrl || '') : '';
+        var ini = initials(name);
+        var admin = isAdminUser();
+
+        document.getElementById('navName').textContent = name;
+        document.getElementById('navAvatarTxt').textContent = ini;
+        document.getElementById('sideName').textContent = name;
+        document.getElementById('sideHandle').textContent = handle;
+        document.getElementById('sideBio').textContent = bio;
+        document.getElementById('sideRoleBadge').textContent = admin ? 'Admin Host' : (signedIn ? 'Member' : 'Guest');
+        document.getElementById('authBtn').textContent = signedIn ? 'Sign Out' : 'Sign In';
+
+        var bdayEl = document.getElementById('sideBday');
+        bdayEl.textContent = bday ? ('Born: ' + bday) : '';
+        bdayEl.classList.toggle('hidden', !bday);
+
+        document.getElementById('profTitle').textContent = name;
+        document.getElementById('profHandle').textContent = handle;
+        document.getElementById('viewProfName').textContent = name;
+        document.getElementById('viewProfBday').textContent = bday || 'Not set';
+        document.getElementById('viewProfBio').textContent = bio;
+        document.getElementById('profName').value = signedIn ? u.name : '';
+        document.getElementById('profBday').value = bday;
+        document.getElementById('profBio').value = signedIn ? (u.bio || '') : '';
+
+        ['side', 'prof'].forEach(function (prefix) {
+          var img = document.getElementById(prefix + 'AvatarImg');
+          var txt = document.getElementById(prefix + 'AvatarTxt');
+          txt.textContent = ini;
+          if (avatar) {
+            img.src = avatar;
+            img.classList.remove('hidden');
+            txt.classList.add('hidden');
+          } else {
+            img.classList.add('hidden');
+            txt.classList.remove('hidden');
+          }
+        });
+
+        document.getElementById('adminTabDesk').classList.toggle('hidden', !admin);
+        document.getElementById('adminTabMob').classList.toggle('hidden', !admin);
+        document.getElementById('muteAllBtn').classList.toggle('hidden', !admin);
+      }
+
+      function renderMembers() {
+        document.getElementById('memberCount').textContent = String(state.members.length);
+        function cardHtml(m) {
+          var avatarHtml = m.avatarUrl
+            ? '<img class="avatar-circle w-9 h-9" src="' + esc(m.avatarUrl) + '" alt="" />'
+            : '<div class="avatar-circle w-9 h-9 text-xs">' + esc(initials(m.name)) + '</div>';
+          return (
+            '<div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[var(--subtle)] border border-[var(--border)]">' +
+              '<div class="flex items-center gap-2.5 min-w-0">' +
+                avatarHtml +
+                '<div class="min-w-0">' +
+                  '<div class="font-bold text-xs truncate">' + esc(m.name) + '</div>' +
+                  '<div class="text-[11px] truncate" style="color:var(--muted)">@' + esc(m.username) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" class="btn-soft py-1 px-2.5 text-[11px] shrink-0" data-chat-id="' + esc(m.id) + '">Chat</button>' +
+            '</div>'
+          );
+        }
+        var sideHtml = state.members.slice(0, 5).map(cardHtml).join('');
+        var allHtml = state.members.map(cardHtml).join('');
+        document.getElementById('sideMembers').innerHTML = sideHtml;
+        document.getElementById('friendsList').innerHTML = allHtml;
+      }
+
+      function renderFeed() {
+        var admin = isAdminUser();
+        var meName = state.currentUser ? state.currentUser.name : '';
+        if (!state.posts.length) {
+          document.getElementById('feedList').innerHTML = '<div class="glass rounded-2xl p-6 text-center text-sm" style="color:var(--muted)">No wall posts yet. Be the first to post!</div>';
+          return;
+        }
+        var html = state.posts.map(function (p) {
+          var canDeletePost = admin || (meName && p.author === meName);
+          var commentsHtml = (p.comments || []).map(function (c, idx) {
+            var canDelC = admin || (meName && (c.author === meName || p.author === meName));
+            return (
+              '<div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--subtle)] text-xs">' +
+                '<span><strong>' + esc(c.author) + ':</strong> ' + esc(c.text) + '</span>' +
+                (canDelC ? '<button type="button" class="text-rose-500 font-bold text-[10px] cursor-pointer" data-del-comment="' + esc(p.id) + '|' + idx + '">Del</button>' : '') +
+              '</div>'
+            );
+          }).join('');
+          return (
+            '<article class="glass rounded-2xl p-4">' +
+              '<div class="flex items-center justify-between gap-2 mb-2.5">' +
+                '<div class="flex items-center gap-2.5">' +
+                  '<div class="avatar-circle w-10 h-10 text-xs">' + esc(initials(p.author)) + '</div>' +
+                  '<div>' +
+                    '<div class="font-bold text-sm flex items-center gap-2 flex-wrap">' + esc(p.author) +
+                      '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-blue-500/10 text-blue-700 dark:text-sky-300 border border-blue-500/20">' + esc(p.mood) + '</span>' +
+                    '</div>' +
+                    '<div class="text-[11px]" style="color:var(--muted)">' + esc(p.time || 'Just now') + '</div>' +
+                  '</div>' +
+                '</div>' +
+                (canDeletePost ? '<button type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[11px] font-bold cursor-pointer" data-del-post="' + esc(p.id) + '">Delete</button>' : '') +
+              '</div>' +
+              '<p class="text-sm leading-relaxed whitespace-pre-wrap">' + esc(p.text) + '</p>' +
+              mediaGridHtml(p.photos) +
+              '<div class="flex items-center gap-2 mt-3 pt-2.5 border-t border-[var(--border)]">' +
+                '<button type="button" class="btn-soft py-1.5 px-3 text-xs" data-like-post="' + esc(p.id) + '">&#128077; Like (' + (p.likes || 0) + ')</button>' +
+                '<span class="text-xs ml-auto" style="color:var(--muted)">' + (p.comments ? p.comments.length : 0) + ' comments</span>' +
+              '</div>' +
+              '<div class="flex flex-col gap-1.5 mt-2">' + commentsHtml + '</div>' +
+              '<form class="flex items-center gap-2 mt-2.5 comment-form" data-post-id="' + esc(p.id) + '">' +
+                '<input class="inp py-2 px-3 text-xs" placeholder="Write a comment..." />' +
+                '<button type="submit" class="btn-primary py-2 px-3.5 text-xs">Send</button>' +
+              '</form>' +
+            '</article>'
+          );
+        }).join('');
+        document.getElementById('feedList').innerHTML = html;
+      }
+
+      function renderMarket() {
+        var admin = isAdminUser();
+        if (!state.listings.length) {
+          document.getElementById('marketList').innerHTML = '<div class="glass rounded-2xl p-6 text-center text-sm col-span-full" style="color:var(--muted)">No marketplace listings yet.</div>';
+          return;
+        }
+        var html = state.listings.map(function (item) {
+          var media = (item.photos && item.photos.length)
+            ? '<div class="p-2">' + mediaGridHtml(item.photos) + '</div>'
+            : '<div class="h-32 bg-gradient-to-br from-sky-100 to-indigo-100 dark:from-slate-800 dark:to-slate-900 grid place-items-center text-3xl">&#128717;&#65039;</div>';
+          return (
+            '<div class="glass rounded-2xl overflow-hidden flex flex-col">' +
+              media +
+              '<div class="p-4 flex flex-col gap-1 flex-1">' +
+                '<div class="flex items-start justify-between gap-2">' +
+                  '<div class="font-extrabold text-sm">' + esc(item.title) + '</div>' +
+                  (admin ? '<button type="button" class="text-[10.5px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold cursor-pointer shrink-0" data-del-listing="' + esc(item.id) + '">Delete</button>' : '') +
+                '</div>' +
+                '<div class="font-black text-lg text-blue-600 dark:text-sky-400">&#8369;' + Number(item.price).toLocaleString() + '</div>' +
+                '<p class="text-xs leading-relaxed flex-1" style="color:var(--muted)">' + esc(item.desc) + '</p>' +
+                '<div class="pt-2 mt-2 border-t border-[var(--border)] flex items-center justify-between">' +
+                  '<span class="text-[11px] font-semibold" style="color:var(--muted)">Seller: ' + esc(item.seller) + '</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+        document.getElementById('marketList').innerHTML = html;
+      }
+
+      function renderRoom() {
+        var html = state.roomMsgs.map(function (m) {
+          return (
+            '<div class="p-2.5 rounded-xl bg-[var(--subtle)] border border-[var(--border)] text-xs">' +
+              '<strong class="text-blue-600 dark:text-sky-400">' + esc(m.sender) + ':</strong> ' + esc(m.text) +
+              mediaGridHtml(m.photos) +
+            '</div>'
+          );
+        }).join('');
+        var box = document.getElementById('roomList');
+        box.innerHTML = html;
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function renderZoomStage() {
+        var admin = isAdminUser();
+        var status = document.getElementById('zoomStatus');
+        status.textContent = (zoomJoined ? 'Live' : 'Ready') + ' • ' + zoomParticipants.length + ' participant' + (zoomParticipants.length === 1 ? '' : 's');
+        var stage = document.getElementById('zoomStage');
+        if (!zoomJoined || !zoomParticipants.length) {
+          stage.innerHTML = '<div class="col-span-full text-center py-8 text-slate-400 text-xs">Click <strong class="text-white">Join Room</strong> above to turn on your video/avatar tile and connect.</div>';
+          return;
+        }
+        var html = zoomParticipants.map(function (p) {
+          var isMe = p.isMe;
+          var visual = (isMe && zoomLocalStream && zoomCamOn)
+            ? '<video id="zoomLocalVideo" autoplay playsinline muted></video>'
+            : '<div class="flex flex-col items-center gap-2"><div class="avatar-circle w-14 h-14 text-lg ' + (p.muted ? '' : 'speaking-avatar') + '">' + esc(initials(p.name)) + '</div><span class="text-[10px] text-slate-400">' + (p.muted ? 'Muted' : 'Speaking / Active') + '</span></div>';
+          var adminBtns = (admin && !isMe)
+            ? '<span class="flex gap-1">' +
+                '<button type="button" class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-bold cursor-pointer" data-zoom-mute="' + esc(p.id) + '">' + (p.muted ? 'Unmute' : 'Mute') + '</button>' +
+                '<button type="button" class="px-2 py-0.5 rounded bg-rose-500 text-white text-[10px] font-bold cursor-pointer" data-zoom-kick="' + esc(p.id) + '">Kick</button>' +
+              '</span>'
+            : '';
+          return (
+            '<div class="tile">' +
+              visual +
+              '<div class="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1">' +
+                '<span class="px-2.5 py-0.5 rounded-full bg-slate-950/80 text-white text-[11px] font-bold">' + esc(p.name) + (p.muted ? ' &#128263;' : '') + '</span>' +
+                adminBtns +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+        stage.innerHTML = html;
+        if (zoomLocalStream && zoomCamOn) {
+          var vid = document.getElementById('zoomLocalVideo');
+          if (vid) vid.srcObject = zoomLocalStream;
+        }
+      }
+
+      function renderDm() {
+        var partner = state.members.find(function (m) { return m.id === activePartnerId; });
+        if (!partner) return;
+        document.getElementById('dmTitle').textContent = partner.name;
+        var list = state.dms[activePartnerId] || [];
+        var box = document.getElementById('dmMsgs');
+        if (!list.length) {
+          box.innerHTML = '<div class="text-xs text-center my-auto" style="color:var(--muted)">Say hi to ' + esc(partner.name) + '!</div>';
+          return;
+        }
+        var meId = state.currentUser ? state.currentUser.id : 'guest';
+        box.innerHTML = list.map(function (m) {
+          var cls = m.senderId === meId ? 'bubble-me' : 'bubble-them';
+          return '<div class="bubble ' + cls + '">' + esc(m.text) + mediaGridHtml(m.photos) + '</div>';
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function renderAdmin() {
+        if (!isAdminUser()) return;
+        var meId = state.currentUser ? state.currentUser.id : '';
+        document.getElementById('adminMembers').innerHTML = state.members.map(function (m) {
+          var action = m.id !== meId
+            ? '<button type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold cursor-pointer" data-remove-member="' + esc(m.id) + '">Remove</button>'
+            : '<span class="font-bold text-emerald-600">You</span>';
+          return '<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--subtle)] text-xs"><span><strong>' + esc(m.name) + '</strong> (@' + esc(m.username) + ')</span>' + action + '</div>';
+        }).join('');
+        document.getElementById('adminPosts').innerHTML = state.posts.map(function (p) {
+          return '<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--subtle)] text-xs"><span class="truncate"><strong>' + esc(p.author) + ':</strong> ' + esc((p.text || '[Photo]').slice(0, 60)) + '</span><button type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold shrink-0 cursor-pointer" data-del-post="' + esc(p.id) + '">Delete</button></div>';
+        }).join('');
+      }
+
+      function renderAll() {
+        applyTheme();
+        renderProfile();
+        renderMembers();
+        renderFeed();
+        renderMarket();
+        renderRoom();
+        renderZoomStage();
+        renderAdmin();
+        if (activePartnerId) renderDm();
+      }
+
+      // DM & Call Simulation
+      function openDm(memberId) {
+        activePartnerId = memberId;
+        document.getElementById('dmDock').classList.remove('hidden');
+        renderDm();
+      }
+      function startCall(type) {
+        var partner = state.members.find(function (m) { return m.id === activePartnerId; });
+        if (!partner) return;
+        document.getElementById('dmOverlay').classList.remove('hidden');
+        document.getElementById('callPeer').textContent = partner.name;
+        document.getElementById('callPeerAvatar').textContent = initials(partner.name);
+        document.getElementById('callStatus').textContent = (type === 'video' ? 'Video' : 'Voice') + ' Call • Ringing...';
+        callSeconds = 0;
+        document.getElementById('callTimer').textContent = '00:00';
+        clearInterval(callTimerId);
+
+        if (type === 'video' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function (stream) {
+            callStream = stream;
+            var vid = document.getElementById('callLocalVid');
+            vid.srcObject = stream;
+            vid.classList.remove('hidden');
+            document.getElementById('callPeerAvatar').classList.add('hidden');
+          }).catch(function () {});
+        }
+        setTimeout(function () {
+          if (document.getElementById('dmOverlay').classList.contains('hidden')) return;
+          document.getElementById('callStatus').textContent = 'Connected (Preview)';
+          callTimerId = setInterval(function () {
+            callSeconds += 1;
+            var mm = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+            var ss = String(callSeconds % 60).padStart(2, '0');
+            document.getElementById('callTimer').textContent = mm + ':' + ss;
+          }, 1000);
+        }, 1200);
+      }
+      function endCall() {
+        clearInterval(callTimerId);
+        callTimerId = null;
+        if (callStream) {
+          callStream.getTracks().forEach(function (t) { t.stop(); });
+          callStream = null;
+        }
+        document.getElementById('callLocalVid').classList.add('hidden');
+        document.getElementById('callPeerAvatar').classList.remove('hidden');
+        document.getElementById('dmOverlay').classList.add('hidden');
+      }
+
+      // Wire All Event Listeners
+      document.addEventListener('click', function (ev) {
+        var target = ev.target.closest('button, [data-nav]');
+        if (!target) return;
+
+        var tab = target.getAttribute('data-tab');
+        if (tab) { switchTab(tab); return; }
+
+        var nav = target.getAttribute('data-nav');
+        if (nav) { switchTab(nav); return; }
+
+        var chatId = target.getAttribute('data-chat-id');
+        if (chatId) { openDm(chatId); return; }
+
+        var likeId = target.getAttribute('data-like-post');
+        if (likeId) {
+          var lp = state.posts.find(function (x) { return x.id === likeId; });
+          if (lp) { lp.likes = (lp.likes || 0) + 1; saveState(); renderFeed(); }
+          return;
+        }
+
+        var delPostId = target.getAttribute('data-del-post');
+        if (delPostId) {
+          state.posts = state.posts.filter(function (x) { return x.id !== delPostId; });
+          saveState(); renderFeed(); renderAdmin();
+          toast('Post deleted.');
+          return;
+        }
+
+        var delComment = target.getAttribute('data-del-comment');
+        if (delComment) {
+          var parts = delComment.split('|');
+          var cp = state.posts.find(function (x) { return x.id === parts[0]; });
+          var idx = Number(parts[1]);
+          if (cp && Array.isArray(cp.comments)) {
+            cp.comments.splice(idx, 1);
+            saveState(); renderFeed();
+            toast('Comment deleted.');
+          }
+          return;
+        }
+
+        var delListId = target.getAttribute('data-del-listing');
+        if (delListId) {
+          state.listings = state.listings.filter(function (x) { return x.id !== delListId; });
+          saveState(); renderMarket();
+          toast('Listing deleted.');
+          return;
+        }
+
+        var rmId = target.getAttribute('data-remove-member');
+        if (rmId) {
+          state.members = state.members.filter(function (m) { return m.id !== rmId; });
+          saveState(); renderMembers(); renderAdmin();
+          toast('Member removed.');
+          return;
+        }
+
+        var zmId = target.getAttribute('data-zoom-mute');
+        if (zmId) {
+          var zp = zoomParticipants.find(function (p) { return p.id === zmId; });
+          if (zp) {
+            zp.muted = !zp.muted;
+            renderZoomStage();
+            toast((zp.muted ? 'Muted ' : 'Unmuted ') + zp.name);
+          }
+          return;
+        }
+
+        var zkId = target.getAttribute('data-zoom-kick');
+        if (zkId) {
+          zoomParticipants = zoomParticipants.filter(function (p) { return p.id !== zkId; });
+          renderZoomStage();
+          toast('Participant removed from Zoom Room.');
+        }
+      });
+
+      document.addEventListener('submit', function (ev) {
+        var form = ev.target;
+        if (form.classList && form.classList.contains('comment-form')) {
+          ev.preventDefault();
+          var pid = form.getAttribute('data-post-id');
+          var input = form.querySelector('input');
+          var text = input ? input.value.trim() : '';
+          if (!text) return;
+          var p = state.posts.find(function (x) { return x.id === pid; });
+          if (!p) return;
+          p.comments = (p.comments || []).concat([{
+            author: state.currentUser ? state.currentUser.name : 'Guest',
+            text: text
+          }]);
+          input.value = '';
+          saveState(); renderFeed();
+        }
+      });
+
+      // Top Controls
+      document.getElementById('themeBtn').addEventListener('click', function () {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState(); applyTheme();
+      });
+      document.getElementById('navProfileBtn').addEventListener('click', function () { switchTab('profile'); });
+      document.getElementById('authBtn').addEventListener('click', function () {
+        if (state.currentUser) {
+          state.currentUser = null;
+          saveState(); renderAll();
+          toast('Signed out.');
+        } else {
+          document.getElementById('authModal').classList.remove('hidden');
+        }
+      });
+      document.getElementById('closeAuthBtn').addEventListener('click', function () {
+        document.getElementById('authModal').classList.add('hidden');
+      });
+      document.getElementById('tabLoginBtn').addEventListener('click', function () {
+        authMode = 'login';
+        document.getElementById('authTitle').textContent = 'Sign In';
+        document.getElementById('authFullName').classList.add('hidden');
+        document.getElementById('tabLoginBtn').className = 'btn-primary text-xs py-2';
+        document.getElementById('tabSignupBtn').className = 'btn-soft text-xs py-2';
+      });
+      document.getElementById('tabSignupBtn').addEventListener('click', function () {
+        authMode = 'signup';
+        document.getElementById('authTitle').textContent = 'Create Account';
+        document.getElementById('authFullName').classList.remove('hidden');
+        document.getElementById('tabSignupBtn').className = 'btn-primary text-xs py-2';
+        document.getElementById('tabLoginBtn').className = 'btn-soft text-xs py-2';
+      });
+      document.getElementById('quickAdminBtn').addEventListener('click', function () {
+        var admin = state.members.find(function (m) { return m.username === 'globalconnect_admin'; });
+        state.currentUser = admin || defaultState.currentUser;
+        saveState(); renderAll();
+        document.getElementById('authModal').classList.add('hidden');
+        toast('Signed in as Global Admin.');
+      });
+      document.getElementById('authForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var uname = document.getElementById('authUser').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'member';
+        var fullName = document.getElementById('authFullName').value.trim() || uname;
+        if (authMode === 'login') {
+          var found = state.members.find(function (m) { return m.username === uname; });
+          state.currentUser = found || {
+            id: 'u_' + Date.now(), name: uname, username: uname,
+            role: uname === 'globalconnect_admin' ? 'admin' : 'member', bio: '', birthdate: '', avatarUrl: ''
+          };
+          if (!found) state.members.push(state.currentUser);
+        } else {
+          state.currentUser = {
+            id: 'u_' + Date.now(), name: fullName, username: uname,
+            role: uname === 'globalconnect_admin' ? 'admin' : 'member', bio: 'New member of Global Connect!', birthdate: '', avatarUrl: ''
+          };
+          state.members.push(state.currentUser);
+        }
+        saveState(); renderAll();
+        document.getElementById('authModal').classList.add('hidden');
+        toast('Welcome, ' + state.currentUser.name + '!');
+      });
+
+      // Photo Inputs
+      document.getElementById('postPhotoInput').addEventListener('change', function (ev) {
+        readFilesAsDataUrls(ev.target.files, 10 - photoQueue.post.length, function (urls) {
+          photoQueue.post = photoQueue.post.concat(urls);
+          renderPreviewGrid('post');
+        });
+        ev.target.value = '';
+      });
+      document.getElementById('mktPhotoInput').addEventListener('change', function (ev) {
+        readFilesAsDataUrls(ev.target.files, 10 - photoQueue.mkt.length, function (urls) {
+          photoQueue.mkt = photoQueue.mkt.concat(urls);
+          renderPreviewGrid('mkt');
+        });
+        ev.target.value = '';
+      });
+      document.getElementById('roomPhotoInput').addEventListener('change', function (ev) {
+        readFilesAsDataUrls(ev.target.files, 10 - photoQueue.room.length, function (urls) {
+          photoQueue.room = photoQueue.room.concat(urls);
+          renderPreviewGrid('room');
+        });
+        ev.target.value = '';
+      });
+      document.getElementById('dmPhotoInput').addEventListener('change', function (ev) {
+        readFilesAsDataUrls(ev.target.files, 5, function (urls) {
+          photoQueue.dm = photoQueue.dm.concat(urls);
+          toast(urls.length + ' photo(s) ready to send.');
+        });
+        ev.target.value = '';
+      });
+      document.getElementById('profAvatarInput').addEventListener('change', function (ev) {
+        readFilesAsDataUrls(ev.target.files, 1, function (urls) {
+          if (urls[0]) { pendingAvatarDataUrl = urls[0]; toast('New avatar ready. Click Save Info.'); }
+        });
+        ev.target.value = '';
+      });
+
+      // Post & Marketplace Submit
+      document.getElementById('postBtn').addEventListener('click', function () {
+        var text = document.getElementById('postText').value.trim();
+        if (!text && !photoQueue.post.length) return toast('Write an update or add photos.');
+        state.posts.unshift({
+          id: 'p_' + Date.now(),
+          author: state.currentUser ? state.currentUser.name : 'Guest',
+          mood: document.getElementById('postMood').value,
+          time: 'Just now',
+          text: text,
+          photos: photoQueue.post.slice(),
+          likes: 0,
+          comments: []
+        });
+        photoQueue.post = [];
+        document.getElementById('postText').value = '';
+        renderPreviewGrid('post');
+        saveState(); renderFeed();
+        toast('Posted to wall!');
+      });
+
+      document.getElementById('mktBtn').addEventListener('click', function () {
+        var title = document.getElementById('mktTitle').value.trim();
+        var price = Number(document.getElementById('mktPrice').value || 0);
+        if (!title || price <= 0) return toast('Enter item title and valid price.');
+        state.listings.unshift({
+          id: 'm_' + Date.now(),
+          title: title,
+          price: price,
+          seller: state.currentUser ? state.currentUser.name : 'Guest',
+          desc: document.getElementById('mktDesc').value.trim(),
+          photos: photoQueue.mkt.slice()
+        });
+        photoQueue.mkt = [];
+        document.getElementById('mktTitle').value = '';
+        document.getElementById('mktPrice').value = '';
+        document.getElementById('mktDesc').value = '';
+        renderPreviewGrid('mkt');
+        saveState(); renderMarket();
+        toast('Listing published!');
+      });
+
+      // Zoom Room Controls
+      document.getElementById('joinZoomBtn').addEventListener('click', function () {
+        zoomJoined = true;
+        var meName = state.currentUser ? state.currentUser.name : 'Guest';
+        zoomParticipants = [
+          { id: 'me', name: meName + ' (You)', muted: !zoomMicOn, isMe: true },
+          { id: 'mem_2', name: 'Christ Star', muted: false, isMe: false },
+          { id: 'mem_3', name: 'Maria Santos', muted: true, isMe: false }
+        ];
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function (stream) {
+            zoomLocalStream = stream;
+            renderZoomStage();
+          }).catch(function () {
+            renderZoomStage();
+            toast('Joined with avatar tile (camera blocked in preview).');
+          });
+        } else {
+          renderZoomStage();
+        }
+      });
+      document.getElementById('myMicBtn').addEventListener('click', function () {
+        zoomMicOn = !zoomMicOn;
+        if (zoomLocalStream) zoomLocalStream.getAudioTracks().forEach(function (t) { t.enabled = zoomMicOn; });
+        var meP = zoomParticipants.find(function (p) { return p.isMe; });
+        if (meP) meP.muted = !zoomMicOn;
+        renderZoomStage();
+        toast(zoomMicOn ? 'My Mic: ON' : 'My Mic: MUTED');
+      });
+      document.getElementById('myCamBtn').addEventListener('click', function () {
+        zoomCamOn = !zoomCamOn;
+        if (zoomLocalStream) zoomLocalStream.getVideoTracks().forEach(function (t) { t.enabled = zoomCamOn; });
+        renderZoomStage();
+        toast(zoomCamOn ? 'My Cam: ON' : 'My Cam: OFF');
+      });
+      document.getElementById('shareScreenBtn').addEventListener('click', function () {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          return toast('Screen share not available in this preview frame.');
+        }
+        navigator.mediaDevices.getDisplayMedia({ video: true }).then(function (scr) {
+          zoomLocalStream = scr;
+          zoomCamOn = true;
+          renderZoomStage();
+          toast('Sharing screen.');
+        }).catch(function () {
+          toast('Screen share cancelled.');
+        });
+      });
+      document.getElementById('muteAllBtn').addEventListener('click', function () {
+        zoomParticipants.forEach(function (p) { if (!p.isMe) p.muted = true; });
+        renderZoomStage();
+        toast('Admin muted all participants.');
+      });
+      document.getElementById('leaveZoomBtn').addEventListener('click', function () {
+        zoomJoined = false;
+        zoomParticipants = [];
+        if (zoomLocalStream) {
+          zoomLocalStream.getTracks().forEach(function (t) { t.stop(); });
+          zoomLocalStream = null;
+        }
+        renderZoomStage();
+        toast('Left conference room.');
+      });
+      document.getElementById('roomForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var text = document.getElementById('roomInput').value.trim();
+        if (!text && !photoQueue.room.length) return;
+        state.roomMsgs.push({
+          id: 'r_' + Date.now(),
+          sender: state.currentUser ? state.currentUser.name : 'Guest',
+          text: text,
+          photos: photoQueue.room.slice()
+        });
+        photoQueue.room = [];
+        document.getElementById('roomInput').value = '';
+        renderPreviewGrid('room');
+        saveState(); renderRoom();
+      });
+
+      // Profile View / Edit / Password
+      document.getElementById('editProfBtn').addEventListener('click', function () {
+        if (!state.currentUser) return toast('Please sign in first.');
+        document.getElementById('profViewBox').classList.add('hidden');
+        document.getElementById('profEditBox').classList.remove('hidden');
+        document.getElementById('editProfBtn').classList.add('hidden');
+      });
+      document.getElementById('cancelProfBtn').addEventListener('click', function () {
+        document.getElementById('profViewBox').classList.remove('hidden');
+        document.getElementById('profEditBox').classList.add('hidden');
+        document.getElementById('editProfBtn').classList.remove('hidden');
+      });
+      document.getElementById('saveProfBtn').addEventListener('click', function () {
+        if (!state.currentUser) return;
+        state.currentUser.name = document.getElementById('profName').value.trim() || state.currentUser.name;
+        state.currentUser.birthdate = document.getElementById('profBday').value || '';
+        state.currentUser.bio = document.getElementById('profBio').value.trim();
+        if (pendingAvatarDataUrl) {
+          state.currentUser.avatarUrl = pendingAvatarDataUrl;
+          pendingAvatarDataUrl = '';
+        }
+        var m = state.members.find(function (x) { return x.id === state.currentUser.id; });
+        if (m) {
+          m.name = state.currentUser.name;
+          m.bio = state.currentUser.bio;
+          m.avatarUrl = state.currentUser.avatarUrl;
+        }
+        saveState(); renderAll();
+        document.getElementById('profViewBox').classList.remove('hidden');
+        document.getElementById('profEditBox').classList.add('hidden');
+        document.getElementById('editProfBtn').classList.remove('hidden');
+        toast('Profile updated!');
+      });
+      document.getElementById('updatePassBtn').addEventListener('click', function () {
+        var p1 = document.getElementById('profNewPass').value;
+        var p2 = document.getElementById('profConfirmPass').value;
+        if (p1.length < 6) return toast('Password must be at least 6 characters.');
+        if (p1 !== p2) return toast('Passwords do not match.');
+        document.getElementById('profNewPass').value = '';
+        document.getElementById('profConfirmPass').value = '';
+        toast('Password updated (local preview)!');
+      });
+
+      // DM & Call Events
+      document.getElementById('dmCloseBtn').addEventListener('click', function () {
+        endCall();
+        document.getElementById('dmDock').classList.add('hidden');
+        activePartnerId = null;
+      });
+      document.getElementById('dmVoiceBtn').addEventListener('click', function () { startCall('audio'); });
+      document.getElementById('dmVideoBtn').addEventListener('click', function () { startCall('video'); });
+      document.getElementById('callEndBtn').addEventListener('click', endCall);
+      document.getElementById('callMuteBtn').addEventListener('click', function () {
+        callMuted = !callMuted;
+        if (callStream) callStream.getAudioTracks().forEach(function (t) { t.enabled = !callMuted; });
+        toast(callMuted ? 'Call muted' : 'Call unmuted');
+      });
+      document.getElementById('callCamBtn').addEventListener('click', function () {
+        if (!callStream) return toast('No active camera stream.');
+        callStream.getVideoTracks().forEach(function (t) { t.enabled = !t.enabled; });
+      });
+      document.getElementById('dmForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        if (!activePartnerId) return;
+        var text = document.getElementById('dmInput').value.trim();
+        if (!text && !photoQueue.dm.length) return;
+        var list = state.dms[activePartnerId] || [];
+        list.push({
+          senderId: state.currentUser ? state.currentUser.id : 'guest',
+          text: text,
+          photos: photoQueue.dm.slice()
+        });
+        state.dms[activePartnerId] = list;
+        photoQueue.dm = [];
+        document.getElementById('dmInput').value = '';
+        saveState(); renderDm();
+      });
+
+      // Incoming Call Banner Test
+      document.getElementById('testIncomingBtn').addEventListener('click', function () {
+        document.getElementById('incTitle').textContent = 'Maria Santos';
+        document.getElementById('incAvatar').textContent = 'MS';
+        document.getElementById('incMeta').textContent = 'Incoming Video Call';
+        document.getElementById('incomingBanner').classList.remove('hidden');
+      });
+      document.getElementById('acceptCallBtn').addEventListener('click', function () {
+        document.getElementById('incomingBanner').classList.add('hidden');
+        openDm('mem_3');
+        startCall('video');
+      });
+      document.getElementById('declineCallBtn').addEventListener('click', function () {
+        document.getElementById('incomingBanner').classList.add('hidden');
+        toast('Call declined.');
+      });
+
+      // Boot
+      window.addEventListener('DOMContentLoaded', renderAll);
+      renderAll();
+    })();
   </script>
 </body>
 </html>
