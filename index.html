@@ -5,395 +5,1430 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Global Connect — Connecting People, Connecting the World.</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300E5FF'/%3E%3Cstop offset='50%25' stop-color='%239D4EDD'/%3E%3Cstop offset='100%25' stop-color='%23FF4A7A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='32' fill='%230C0924'/%3E%3Ccircle cx='60' cy='60' r='36' fill='none' stroke='url(%23g)' stroke-width='8'/%3E%3Cellipse cx='60' cy='60' rx='18' ry='36' fill='none' stroke='%2300E5FF' stroke-width='4'/%3E%3Cline x1='24' y1='60' x2='96' y2='60' stroke='%2300E5FF' stroke-width='4'/%3E%3C/svg%3E" />
+  <link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='32' fill='%230C0924'/%3E%3Ccircle cx='60' cy='60' r='36' fill='none' stroke='%2300E5FF' stroke-width='8'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='32' fill='%230C0924'/%3E%3Ccircle cx='60' cy='60' r='36' fill='none' stroke='%2300E5FF' stroke-width='8'/%3E%3C/svg%3E" />
   <meta name="theme-color" content="#0C0924" />
   <style>
-    *, *::before, *::after {
+    * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    body { background: #060412; color: #f1f5f9; min-height: 100vh; overflow-x: hidden; transition: background 0.3s ease, color 0.3s ease; }
-    body.day-mode { background: #e8eef7; color: #0f172a; }
-    .gc-shell { min-height: 100vh; width: 100%; display: flex; justify-content: center; }
-    .gc-frame { position: relative; width: 100%; max-width: 1180px; min-height: 100vh; background: #0C0924; color: #f1f5f9; display: flex; flex-direction: column; overflow-x: hidden; }
-    body.day-mode .gc-frame { background: #f4f7fc; color: #0f172a; }
-    @media (min-width: 768px) {
-      .gc-shell { padding: 18px 24px; }
-      .gc-frame { min-height: calc(100vh - 36px); border-radius: 26px; border: 1px solid rgba(34, 211, 238, 0.22); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75); }
-      body.day-mode .gc-frame { border: 1px solid rgba(14, 116, 144, 0.22); box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12); }
+
+    body {
+      background: #060412;
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
     }
-    body.day-mode header { background: rgba(255, 255, 255, 0.94) !important; border-bottom-color: rgba(15, 23, 42, 0.1) !important; }
-    body.day-mode .gc-card-surface { background: rgba(255, 255, 255, 0.94) !important; border-color: rgba(15, 23, 42, 0.1) !important; color: #0f172a !important; }
-    body.day-mode .gc-sub-surface { background: #eef2f9 !important; border-color: rgba(15, 23, 42, 0.1) !important; color: #1e293b !important; }
-    body.day-mode input, body.day-mode textarea, body.day-mode select { background: #ffffff !important; border-color: rgba(15, 23, 42, 0.16) !important; color: #0f172a !important; }
-    body.day-mode nav { background: rgba(255, 255, 255, 0.96) !important; border-color: rgba(15, 23, 42, 0.12) !important; }
-    body.day-mode .gc-muted-text { color: #475569 !important; }
-    .gc-feed-layout { display: grid; grid-template-columns: 1fr; gap: 16px; }
-    @media (min-width: 900px) { .gc-feed-layout { grid-template-columns: 1.65fr 1fr; align-items: start; } }
-    .gc-market-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    @media (min-width: 768px) { .gc-market-grid { grid-template-columns: repeat(3, 1fr); } }
-    @media (min-width: 1024px) { .gc-market-grid { grid-template-columns: repeat(4, 1fr); } }
+
+    body.day-mode {
+      background: #e8eef7;
+      color: #0f172a;
+    }
+
+    .gc-shell {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .gc-frame {
+      position: relative;
+      width: 100%;
+      max-width: 1180px;
+      min-height: 100vh;
+      background: #0C0924;
+      color: #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+
+    body.day-mode .gc-frame {
+      background: #f4f7fc;
+      color: #0f172a;
+    }
+
+    @media (min-width: 768px) {
+      .gc-shell {
+        padding: 18px 24px;
+      }
+      .gc-frame {
+        min-height: calc(100vh - 36px);
+        border-radius: 26px;
+        border: 1px solid rgba(34, 211, 238, 0.22);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      }
+      body.day-mode .gc-frame {
+        border: 1px solid rgba(14, 116, 144, 0.22);
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+      }
+    }
+
+    /* Day Mode Overrides for Glass Cards, Inputs & Header */
+    body.day-mode header {
+      background: rgba(255, 255, 255, 0.94) !important;
+      border-bottom-color: rgba(15, 23, 42, 0.1) !important;
+    }
+    body.day-mode .gc-card-surface {
+      background: rgba(255, 255, 255, 0.94) !important;
+      border-color: rgba(15, 23, 42, 0.1) !important;
+      color: #0f172a !important;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+    body.day-mode .gc-sub-surface {
+      background: #eef2f9 !important;
+      border-color: rgba(15, 23, 42, 0.1) !important;
+      color: #1e293b !important;
+    }
+    body.day-mode input,
+    body.day-mode textarea,
+    body.day-mode select {
+      background: #ffffff !important;
+      border-color: rgba(15, 23, 42, 0.16) !important;
+      color: #0f172a !important;
+    }
+    body.day-mode nav {
+      background: rgba(255, 255, 255, 0.96) !important;
+      border-color: rgba(15, 23, 42, 0.12) !important;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.15) !important;
+    }
+    body.day-mode .gc-brand-title {
+      background: linear-gradient(90deg, #0f172a, #0284c7, #db2777) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+    }
+    body.day-mode .gc-muted-text {
+      color: #475569 !important;
+    }
+
+    /* Desktop 2-Column Feed Grid */
+    .gc-feed-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 900px) {
+      .gc-feed-layout {
+        grid-template-columns: 1.65fr 1fr;
+        align-items: start;
+      }
+    }
+
+    /* Responsive Market & Album Grids */
+    .gc-market-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (min-width: 768px) {
+      .gc-market-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    @media (min-width: 1024px) {
+      .gc-market-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
   </style>
 </head>
 <body>
-  <div id="app" class="gc-shell"><div style="margin:auto;color:#67e8f9;font-size:14px;font-weight:700;">Loading Global Connect...</div></div>
+  <div id="app" class="gc-shell">
+    <div style="margin:auto;color:#67e8f9;font-size:14px;font-weight:700;">🌐 Loading Global Connect...</div>
+  </div>
+
   <script>
     (function () {
       var SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
       var DEFAULT_SUPABASE_KEY = 'sb_publishable_UMX6yKcEhwmocSSpWc80mg_bk67cx8h';
       var STORAGE_BUCKET = 'globalconnect-media';
-      var activeCallId = null;
-      var activeCallPeerId = null;
-      var isCreatingPeerConn = false;
 
       var state = {
         supabaseKey: DEFAULT_SUPABASE_KEY,
         theme: localStorage.getItem('gc_theme_mode') || 'dark',
-        lang: 'en', tab: 'feed', authMode: 'login', currentUser: null,
-        users: [], posts: [], products: [], photos: [], messages: [],
-        activeChatUserId: null, soundEnabled: true, lastMsgId: null, handledCallIds: {},
-        toast: null, callState: null, ringTimer: null, localStream: null, remoteStream: null,
-        peerConn: null, pendingIceCandidates: [], isMuted: false, isCamOff: false,
-        postText: '', postMediaUrl: '', postMediaType: '', chatText: '', chatMediaUrl: '', chatMediaType: '', uploading: false
+        lang: 'en',
+        tab: 'feed',
+        authMode: 'login',
+        currentUser: null,
+        users: [],
+        posts: [],
+        products: [],
+        photos: [],
+        messages: [],
+        activeChatUserId: null,
+        soundEnabled: true,
+        lastMsgId: null,
+        handledCallIds: {},
+        toast: null,
+        callState: null, // { type: 'voice'|'video', peer: userObj, status: 'ringing'|'incoming'|'active' }
+        ringTimer: null,
+        postText: '',
+        postMediaUrl: '',
+        postMediaType: '',
+        chatText: '',
+        chatMediaUrl: '',
+        chatMediaType: '',
+        uploading: false
       };
 
-      function applyThemeClass() { document.body.classList.toggle('day-mode', state.theme === 'day'); }
-      applyThemeClass();
-      function esc(str) { return str == null ? '' : String(str).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[c]; }); }
-      function showToast(msg, isError) {
-        state.toast = { msg: msg, isError: !!isError }; render();
-        clearTimeout(showToast._t); showToast._t = setTimeout(function () { state.toast = null; render(); }, 4000);
+      function applyThemeClass() {
+        if (state.theme === 'day') {
+          document.body.classList.add('day-mode');
+        } else {
+          document.body.classList.remove('day-mode');
+        }
       }
-      function makeCallId() { return 'call_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8); }
+      applyThemeClass();
+
+      function esc(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function showToast(msg, isError) {
+        state.toast = { msg: msg, isError: !!isError };
+        render();
+        setTimeout(function () {
+          state.toast = null;
+          render();
+        }, 3500);
+      }
+
+      // Pleasant 2-note chime for chat messages
       function playChime() {
         if (!state.soundEnabled) return;
         try {
-          var AudioCtx = window.AudioContext || window.webkitAudioContext; if (!AudioCtx) return;
-          var ctx = new AudioCtx(), now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
-          o.frequency.setValueAtTime(880, now); g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-          o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.26);
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          var ctx = new AudioCtx();
+          var now = ctx.currentTime;
+
+          var osc1 = ctx.createOscillator();
+          var gain1 = ctx.createGain();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(659.25, now);
+          gain1.gain.setValueAtTime(0.14, now);
+          gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc1.connect(gain1);
+          gain1.connect(ctx.destination);
+          osc1.start(now);
+          osc1.stop(now + 0.17);
+
+          var osc2 = ctx.createOscillator();
+          var gain2 = ctx.createGain();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(880, now + 0.12);
+          gain2.gain.setValueAtTime(0.16, now + 0.12);
+          gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc2.connect(gain2);
+          gain2.connect(ctx.destination);
+          osc2.start(now + 0.12);
+          osc2.stop(now + 0.35);
         } catch (e) {}
       }
+
       function playSingleRingBurst() {
         if (!state.soundEnabled) return;
         try {
-          var AudioCtx = window.AudioContext || window.webkitAudioContext; if (!AudioCtx) return;
-          var ctx = new AudioCtx(), now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
-          o.frequency.setValueAtTime(460, now); g.gain.setValueAtTime(0.1, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
-          o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.82);
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          var ctx = new AudioCtx();
+          var now = ctx.currentTime;
+
+          var oscA = ctx.createOscillator();
+          var oscB = ctx.createOscillator();
+          var gain = ctx.createGain();
+
+          oscA.type = 'sine';
+          oscB.type = 'sine';
+          oscA.frequency.setValueAtTime(440, now);
+          oscB.frequency.setValueAtTime(480, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.12, now + 0.05);
+          gain.gain.setValueAtTime(0.12, now + 0.85);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+
+          oscA.connect(gain);
+          oscB.connect(gain);
+          gain.connect(ctx.destination);
+
+          oscA.start(now);
+          oscB.start(now);
+          oscA.stop(now + 0.96);
+          oscB.stop(now + 0.96);
         } catch (e) {}
       }
+
       function startCallRingtone() {
-        stopCallRingtone(); playSingleRingBurst();
+        stopCallRingtone();
+        playSingleRingBurst();
         state.ringTimer = setInterval(function () {
-          if (state.callState && (state.callState.status === 'ringing' || state.callState.status === 'incoming')) playSingleRingBurst();
-          else stopCallRingtone();
+          if (state.callState && (state.callState.status === 'ringing' || state.callState.status === 'incoming')) {
+            playSingleRingBurst();
+          } else {
+            stopCallRingtone();
+          }
         }, 2200);
       }
-      function stopCallRingtone() { if (state.ringTimer) { clearInterval(state.ringTimer); state.ringTimer = null; } }
 
-      function cleanupWebRTC(force) {
-        if (!force && isCreatingPeerConn) return;
-        try {
-          if (state.peerConn) {
-            state.peerConn.ontrack = null; state.peerConn.onicecandidate = null;
-            state.peerConn.onconnectionstatechange = null; state.peerConn.oniceconnectionstatechange = null;
-            state.peerConn.close(); state.peerConn = null;
-          }
-        } catch (e) {}
-        try { if (state.localStream) { state.localStream.getTracks().forEach(function (t) { t.stop(); }); state.localStream = null; } } catch (e) {}
-        state.remoteStream = null; state.pendingIceCandidates = []; state.isMuted = false; state.isCamOff = false;
-        activeCallPeerId = null;
+      function stopCallRingtone() {
+        if (state.ringTimer) {
+          clearInterval(state.ringTimer);
+          state.ringTimer = null;
+        }
       }
 
       function sbFetch(path, options) {
         options = options || {};
-        var headers = Object.assign({ apikey: state.supabaseKey, Authorization: 'Bearer ' + state.supabaseKey, 'Content-Type': 'application/json' }, options.headers || {});
-        return fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, options, { headers: headers })).then(function (res) {
-          if (!res.ok) return res.text().then(function (t) { throw new Error('HTTP ' + res.status + ': ' + t); });
-          if (res.status === 204) return null;
-          return res.text().then(function (txt) { return txt ? JSON.parse(txt) : null; });
-        });
-      }
+        var headers = Object.assign({
+          'apikey': state.supabaseKey,
+          'Authorization': 'Bearer ' + state.supabaseKey,
+          'Content-Type': 'application/json'
+        }, options.headers || {});
 
-      function sendCallSignal(peerId, signalType, payloadObj, callId) {
-        if (!peerId || !state.currentUser) return Promise.resolve();
-        var envelope = Object.assign({ callId: callId || activeCallId || '' }, payloadObj || {});
-        return sbFetch('gc_direct_messages', {
-          method: 'POST',
-          body: JSON.stringify({ id: 'rtc_' + Date.now() + '_' + Math.floor(Math.random() * 10000), sender_id: state.currentUser.id, receiver_id: peerId, text: '||GC_RTC||' + signalType + '||' + JSON.stringify(envelope) })
-        }).catch(function () {});
-      }
-
-      function attachMediaStreamsToDom() {
-        var localVid = document.getElementById('gc-local-video'), remoteVid = document.getElementById('gc-remote-video');
-        if (localVid && state.localStream) { if (localVid.srcObject !== state.localStream) localVid.srcObject = state.localStream; localVid.muted = true; localVid.play().catch(function () {}); }
-        if (remoteVid && state.remoteStream) { if (remoteVid.srcObject !== state.remoteStream) remoteVid.srcObject = state.remoteStream; remoteVid.muted = false; remoteVid.volume = 1.0; remoteVid.play().catch(function () {}); }
-      }
-
-      function setupPeerConnection(peerId, isVideo, callId) {
-        if (state.peerConn && activeCallId === callId && activeCallPeerId === peerId) return Promise.resolve(state.peerConn);
-        if (isCreatingPeerConn) return Promise.resolve(state.peerConn);
-        isCreatingPeerConn = true; cleanupWebRTC(true); activeCallId = callId; activeCallPeerId = peerId;
-        var constraints = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: isVideo ? { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } : false };
-        var mediaPromise = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
-          ? navigator.mediaDevices.getUserMedia(constraints).catch(function () {
-              return isVideo ? navigator.mediaDevices.getUserMedia({ audio: true, video: false }).catch(function () { return null; }) : null;
-            })
-          : Promise.resolve(null);
-        return mediaPromise.then(function (stream) {
-          state.localStream = stream;
-          var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] });
-          state.peerConn = pc;
-          if (stream) stream.getTracks().forEach(function (track) { pc.addTrack(track, stream); });
-          pc.ontrack = function (event) {
-            state.remoteStream = (event.streams && event.streams[0]) ? event.streams[0] : (state.remoteStream || new MediaStream());
-            if (!(event.streams && event.streams[0])) state.remoteStream.addTrack(event.track);
-            attachMediaStreamsToDom();
-          };
-          pc.onicecandidate = function (event) { if (event.candidate) sendCallSignal(peerId, 'ICE', { candidate: event.candidate.toJSON ? event.candidate.toJSON() : event.candidate }, callId); };
-          pc.onconnectionstatechange = function () {
-            if (pc.connectionState === 'connected') showToast('Live audio/video connected.');
-            else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') showToast('Call network interrupted (' + pc.connectionState + ').', true);
-          };
-          pc.oniceconnectionstatechange = function () { if (pc.iceConnectionState === 'failed') showToast('ICE failed — TURN may be needed on this network.', true); };
-          isCreatingPeerConn = false; attachMediaStreamsToDom(); return pc;
-        }).catch(function () { isCreatingPeerConn = false; return null; });
-      }
-
-      function startWebRTCOffer(peerId, isVideo, callId) {
-        setupPeerConnection(peerId, isVideo, callId).then(function (pc) {
-          if (!pc || pc.signalingState !== 'stable') return;
-          pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: !!isVideo }).then(function (offer) {
-            return pc.setLocalDescription(offer).then(function () { return sendCallSignal(peerId, 'OFFER', { sdp: offer }, callId); });
+        return fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, options, { headers: headers }))
+          .then(function (res) {
+            if (!res.ok) {
+              return res.text().then(function (t) {
+                throw new Error('HTTP ' + res.status + ': ' + t);
+              });
+            }
+            if (res.status === 204) return null;
+            return res.text().then(function (txt) {
+              return txt ? JSON.parse(txt) : null;
+            });
           });
-        });
-      }
-      function handleIncomingWebRTCOffer(peerId, isVideo, rtcData) {
-        var callId = rtcData && rtcData.callId, offerSdp = rtcData && rtcData.sdp;
-        if (!callId || !offerSdp || (activeCallId && activeCallId !== callId)) return;
-        setupPeerConnection(peerId, isVideo, callId).then(function (pc) {
-          if (!pc) return;
-          pc.setRemoteDescription(new RTCSessionDescription(offerSdp)).then(function () {
-            while (state.pendingIceCandidates.length) pc.addIceCandidate(new RTCIceCandidate(state.pendingIceCandidates.shift())).catch(function () {});
-            return pc.createAnswer();
-          }).then(function (answer) { return pc.setLocalDescription(answer).then(function () { return sendCallSignal(peerId, 'ANSWER', { sdp: answer }, callId); }); });
-        });
-      }
-      function handleIncomingWebRTCAnswer(rtcData) {
-        var callId = rtcData && rtcData.callId, answerSdp = rtcData && rtcData.sdp;
-        if (!state.peerConn || !callId || callId !== activeCallId || !answerSdp || state.peerConn.signalingState === 'stable') return;
-        state.peerConn.setRemoteDescription(new RTCSessionDescription(answerSdp)).then(function () {
-          while (state.pendingIceCandidates.length) pcAddIce(state.pendingIceCandidates.shift());
-        });
-      }
-      function pcAddIce(c) { if (state.peerConn) state.peerConn.addIceCandidate(new RTCIceCandidate(c)).catch(function () {}); }
-      function handleIncomingWebRTCIce(rtcData) {
-        var callId = rtcData && rtcData.callId, cand = rtcData && rtcData.candidate;
-        if (!cand || (activeCallId && callId && callId !== activeCallId)) return;
-        if (state.peerConn && state.peerConn.remoteDescription) pcAddIce(cand); else state.pendingIceCandidates.push(cand);
       }
 
-      function getUserById(id) {
-        for (var i = 0; i < state.users.length; i++) if (state.users[i].id === id) return state.users[i];
-        return { id: id, name: 'Member', avatar: '', title: 'Global Connect Member' };
+      function fileToCompressedDataUrl(file) {
+        return new Promise(function (resolve) {
+          if (!file) return resolve('');
+          if (file.type && file.type.indexOf('image/') === 0) {
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+              var img = new Image();
+              img.onload = function () {
+                var maxDim = 960;
+                var w = img.width;
+                var h = img.height;
+                if (w > maxDim || h > maxDim) {
+                  if (w > h) {
+                    h = Math.round(h * (maxDim / w));
+                    w = maxDim;
+                  } else {
+                    w = Math.round(w * (maxDim / h));
+                    h = maxDim;
+                  }
+                }
+                var canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                var ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', 0.78));
+              };
+              img.onerror = function () { resolve(ev.target.result || ''); };
+              img.src = ev.target.result;
+            };
+            reader.onerror = function () { resolve(''); };
+            reader.readAsDataURL(file);
+          } else {
+            if (file.size > 4 * 1024 * 1024) {
+              showToast('Video too large for fallback (max 4MB). Create "globalconnect-media" bucket in Supabase for large videos.', true);
+              return resolve('');
+            }
+            var vReader = new FileReader();
+            vReader.onload = function (ev) { resolve(ev.target.result || ''); };
+            vReader.onerror = function () { resolve(''); };
+            vReader.readAsDataURL(file);
+          }
+        });
       }
-      function avatarHtml(user, size) {
-        size = size || 38;
-        if (user && user.avatar) return '<img src="' + esc(user.avatar) + '" style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;object-fit:cover;border:1.5px solid #22d3ee;flex-shrink:0;" />';
-        return '<div style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:linear-gradient(135deg,#06b6d4,#9333ea);color:#fff;font-weight:800;font-size:' + Math.round(size * 0.36) + 'px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' + esc((user && user.name ? user.name : 'GC').slice(0, 2).toUpperCase()) + '</div>';
-      }
-      function formatTime(iso) { try { var d = new Date(iso); return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return 'Now'; } }
 
       function uploadFileToSupabase(file) {
         if (!file) return Promise.resolve('');
-        state.uploading = true; render();
+        state.uploading = true;
+        render();
         var cleanName = Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        return fetch(SUPABASE_URL + '/storage/v1/object/' + STORAGE_BUCKET + '/' + cleanName, {
+        var uploadUrl = SUPABASE_URL + '/storage/v1/object/' + STORAGE_BUCKET + '/' + cleanName;
+        var contentType = file.type || (file.name && file.name.match(/\.mp4|\.mov|\.webm/i) ? 'video/mp4' : 'image/jpeg');
+        return fetch(uploadUrl, {
           method: 'POST',
-          headers: { apikey: state.supabaseKey, Authorization: 'Bearer ' + state.supabaseKey, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'true' },
+          headers: {
+            'apikey': state.supabaseKey,
+            'Authorization': 'Bearer ' + state.supabaseKey,
+            'Content-Type': contentType,
+            'x-upsert': 'true'
+          },
           body: file
-        }).then(function (res) {
-          state.uploading = false;
-          if (!res.ok) throw new Error('Upload failed');
-          return SUPABASE_URL + '/storage/v1/object/public/' + STORAGE_BUCKET + '/' + cleanName;
-        }).catch(function () { state.uploading = false; showToast('Storage upload failed.', true); return ''; });
+        })
+          .then(function (res) {
+            if (!res.ok) {
+              return res.text().then(function (txt) {
+                throw new Error(txt || ('HTTP ' + res.status));
+              });
+            }
+            state.uploading = false;
+            return SUPABASE_URL + '/storage/v1/object/public/' + STORAGE_BUCKET + '/' + cleanName;
+          })
+          .catch(function () {
+            // Fallback to mobile-compressed data URL if storage bucket/policy isn't configured yet
+            return fileToCompressedDataUrl(file).then(function (fallbackUrl) {
+              state.uploading = false;
+              if (!fallbackUrl) {
+                showToast('Media upload failed. Please check Supabase Storage bucket.', true);
+              }
+              return fallbackUrl;
+            });
+          });
       }
 
-      function loadAllData() {
+      function loadAllData(silent) {
         return Promise.all([
           sbFetch('gc_users?select=*&order=created_at.asc').catch(function () { return []; }),
           sbFetch('gc_posts?select=*&order=created_at.desc').catch(function () { return []; }),
           sbFetch('gc_products?select=*&order=created_at.desc').catch(function () { return []; }),
           sbFetch('gc_album_photos?select=*&order=created_at.desc').catch(function () { return []; }),
           sbFetch('gc_direct_messages?select=*&order=created_at.asc').catch(function () { return []; })
-        ]).then(function (res) {
-          state.users = res[0] || []; state.posts = res[1] || []; state.products = res[2] || []; state.photos = res[3] || [];
-          var msgs = res[4] || [], nowMs = Date.now();
-          for (var i = Math.max(0, msgs.length - 25); i < msgs.length; i++) {
-            var m = msgs[i];
-            if (!state.currentUser || m.receiver_id !== state.currentUser.id) continue;
-            var txt = m.text || '', age = m.created_at ? (nowMs - new Date(m.created_at).getTime()) : 0;
-            if (state.handledCallIds[m.id] || age > 45000) continue;
-            if (txt.indexOf('||GC_CALL||') === 0) {
-              state.handledCallIds[m.id] = true;
-              var parts = txt.split('||'), kind = parts[2] === 'video' ? 'video' : 'voice', cid = parts[3] || makeCallId();
-              activeCallId = cid;
-              state.callState = { type: kind, peer: getUserById(m.sender_id), status: 'incoming', callId: cid };
-              startCallRingtone(); showToast('Incoming ' + kind + ' call from ' + state.callState.peer.name);
-            } else if (txt.indexOf('||GC_CALL_ANSWER||') === 0) {
-              state.handledCallIds[m.id] = true;
-              var ansCid = txt.split('||')[2] || '';
-              if (state.callState && state.callState.status === 'ringing' && (!ansCid || ansCid === state.callState.callId)) {
-                stopCallRingtone(); state.callState.status = 'active';
-                startWebRTCOffer(state.callState.peer.id, state.callState.type === 'video', state.callState.callId);
+        ]).then(function (results) {
+          state.users = results[0] || [];
+          state.posts = results[1] || [];
+          state.products = results[2] || [];
+          state.photos = results[3] || [];
+          var msgs = results[4] || [];
+
+          if (msgs.length > 0) {
+            var newest = msgs[msgs.length - 1];
+            if (state.lastMsgId && newest.id !== state.lastMsgId && state.currentUser && newest.receiver_id === state.currentUser.id) {
+              var nTxt = newest.text || '';
+              if (nTxt.indexOf('||GC_CALL||') === 0 && !state.handledCallIds[newest.id]) {
+                state.handledCallIds[newest.id] = true;
+                var callKind = nTxt.indexOf('video') !== -1 ? 'video' : 'voice';
+                var callerObj = getUserById(newest.sender_id);
+                state.callState = {
+                  type: callKind,
+                  peer: callerObj,
+                  status: 'incoming',
+                  callMsgId: newest.id
+                };
+                startCallRingtone();
+                showToast((callKind === 'video' ? '📹 Incoming Video Call from ' : '📞 Incoming Voice Call from ') + callerObj.name);
+              } else if (nTxt.indexOf('||GC_CALL_END||') === 0 && !state.handledCallIds[newest.id]) {
+                state.handledCallIds[newest.id] = true;
+                if (state.callState) {
+                  stopCallRingtone();
+                  state.callState = null;
+                  showToast('📴 Call ended');
+                }
+              } else if (nTxt.indexOf('||GC_CALL_ANSWER||') === 0 && !state.handledCallIds[newest.id]) {
+                state.handledCallIds[newest.id] = true;
+                if (state.callState && state.callState.status === 'ringing') {
+                  stopCallRingtone();
+                  state.callState.status = 'active';
+                  showToast('✅ Connected with ' + state.callState.peer.name);
+                }
+              } else if (nTxt.indexOf('||GC_CALL') !== 0) {
+                playChime();
+                showToast('💬 New message received!');
               }
-            } else if (txt.indexOf('||GC_CALL_END||') === 0) {
-              state.handledCallIds[m.id] = true;
-              var endCid = txt.split('||')[2] || '';
-              if (state.callState && (!endCid || endCid === state.callState.callId)) {
-                stopCallRingtone(); cleanupWebRTC(true); state.callState = null; activeCallId = null; showToast('Call ended.');
-              }
-            } else if (txt.indexOf('||GC_RTC||') === 0) {
-              state.handledCallIds[m.id] = true;
-              var rParts = txt.split('||'), rKind = rParts[2], rData = {};
-              try { rData = JSON.parse(rParts.slice(3).join('||')); } catch (e) {}
-              if (rKind === 'OFFER' && state.callState) handleIncomingWebRTCOffer(m.sender_id, state.callState.type === 'video', rData);
-              else if (rKind === 'ANSWER') handleIncomingWebRTCAnswer(rData);
-              else if (rKind === 'ICE') handleIncomingWebRTCIce(rData);
             }
+            state.lastMsgId = newest.id;
           }
           state.messages = msgs;
-          if (!state.activeChatUserId && state.currentUser) {
-            for (var u = 0; u < state.users.length; u++) if (state.users[u].id !== state.currentUser.id) { state.activeChatUserId = state.users[u].id; break; }
+
+          if (!state.activeChatUserId && state.currentUser && state.users.length > 0) {
+            for (var i = 0; i < state.users.length; i++) {
+              if (state.users[i].id !== state.currentUser.id) {
+                state.activeChatUserId = state.users[i].id;
+                break;
+              }
+            }
           }
-          render();
+
+          if (!silent) render();
+          else render();
         });
       }
 
-      try { var s = localStorage.getItem('gc_user_session'); if (s) state.currentUser = JSON.parse(s); } catch (e) {}
-      setInterval(function () { if (state.currentUser) loadAllData(); }, 1500);
+      // Restore session if available
+      try {
+        var savedUser = localStorage.getItem('gc_user_session');
+        if (savedUser) {
+          state.currentUser = JSON.parse(savedUser);
+        }
+      } catch (e) {}
+
+      // Background auto-sync every 2.5 seconds for fast call & chat delivery
+      setInterval(function () {
+        if (state.currentUser) {
+          loadAllData(true);
+        }
+      }, 2500);
+
+      function getUserById(id) {
+        for (var i = 0; i < state.users.length; i++) {
+          if (state.users[i].id === id) return state.users[i];
+        }
+        return { id: id, name: 'Member', avatar: '', title: 'Global Connect Member' };
+      }
+
+      function avatarHtml(user, size) {
+        size = size || 38;
+        if (user && user.avatar) {
+          return '<img src="' + esc(user.avatar) + '" alt="' + esc(user.name) + '" style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;object-fit:cover;border:1.5px solid #22d3ee;flex-shrink:0;" />';
+        }
+        var initials = (user && user.name ? user.name : 'GC').slice(0, 2).toUpperCase();
+        return '<div style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:linear-gradient(135deg,#06b6d4,#9333ea);color:#fff;font-weight:800;font-size:' + Math.round(size * 0.36) + 'px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' + esc(initials) + '</div>';
+      }
+
+      function formatTime(iso) {
+        if (!iso) return 'Just now';
+        try {
+          var d = new Date(iso);
+          return d.toLocaleDateString() + ', ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+          return 'Recently';
+        }
+      }
 
       function renderLogin() {
         var isSignup = state.authMode === 'signup';
-        return '<div class="gc-frame"><div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;"><div class="gc-card-surface" style="width:100%;max-width:420px;background:rgba(24,18,52,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:28px;padding:28px;position:relative;"><button id="btn-login-theme" style="position:absolute;top:18px;right:18px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:inherit;font-size:12px;font-weight:700;cursor:pointer;">' + (state.theme === 'day' ? 'Night' : 'Day') + '</button><h1 style="text-align:center;font-size:24px;font-weight:800;margin-bottom:16px;">Global Connect</h1><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px;"><button id="tab-login" style="padding:9px;border-radius:10px;border:none;font-weight:700;cursor:pointer;background:' + (!isSignup ? '#06b6d4' : 'rgba(255,255,255,0.08)') + ';color:#fff;">Log In</button><button id="tab-signup" style="padding:9px;border-radius:10px;border:none;font-weight:700;cursor:pointer;background:' + (isSignup ? '#06b6d4' : 'rgba(255,255,255,0.08)') + ';color:#fff;">Sign Up</button></div><form id="auth-form" style="display:flex;flex-direction:column;gap:10px;">' + (isSignup ? '<input id="auth-name" placeholder="Full Name" required style="padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);" />' : '') + '<input id="auth-username" placeholder="Username" required style="padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);" /><input id="auth-password" type="password" placeholder="Password" required style="padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);" /><button type="submit" style="padding:13px;border-radius:14px;border:none;background:linear-gradient(90deg,#00E5FF,#6366f1);color:#fff;font-weight:800;cursor:pointer;">' + (isSignup ? 'Create Account' : 'Enter Global Connect') + '</button></form></div></div></div>';
+        var isDay = state.theme === 'day';
+        return (
+          '<div class="gc-frame">' +
+            '<div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;">' +
+              '<div class="gc-card-surface" style="width:100%;max-width:420px;background:rgba(24,18,52,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:28px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,0.65);position:relative;">' +
+                '<button id="btn-login-theme" title="Switch Night / Day Mode" style="position:absolute;top:18px;right:18px;height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:' + (isDay ? '#0f172a' : '#fde047') + ';font-size:12px;font-weight:700;cursor:pointer;">' +
+                  (isDay ? '🌙 Night' : '☀️ Day') +
+                '</button>' +
+                '<div style="text-align:center;margin-bottom:20px;">' +
+                  '<div style="width:64px;height:64px;margin:0 auto 12px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);padding:2.5px;box-shadow:0 0 22px rgba(0,229,255,0.35);">' +
+                    '<div style="width:100%;height:100%;background:' + (isDay ? '#ffffff' : '#0C0924') + ';border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;">🌐</div>' +
+                  '</div>' +
+                  '<h1 class="gc-brand-title" style="font-size:24px;font-weight:800;background:linear-gradient(90deg,#ffffff,#67e8f9,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Global Connect</h1>' +
+                  '<p style="font-size:12px;color:' + (isDay ? '#0284c7' : '#67e8f9') + ';margin-top:4px;font-weight:600;">Connecting People, Connecting the World.</p>' +
+                '</div>' +
+
+                '<div class="gc-sub-surface" style="display:grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,0.06);padding:4px;border-radius:14px;margin-bottom:18px;">' +
+                  '<button id="tab-login" style="padding:9px;border-radius:10px;border:none;font-weight:700;font-size:13px;cursor:pointer;background:' + (!isSignup ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'transparent') + ';color:' + (!isSignup ? '#fff' : '#94a3b8') + ';">Log In</button>' +
+                  '<button id="tab-signup" style="padding:9px;border-radius:10px;border:none;font-weight:700;font-size:13px;cursor:pointer;background:' + (isSignup ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'transparent') + ';color:' + (isSignup ? '#fff' : '#94a3b8') + ';">Sign Up</button>' +
+                '</div>' +
+
+                '<form id="auth-form" style="display:flex;flex-direction:column;gap:12px;">' +
+                  (isSignup ? '<input id="auth-name" type="text" placeholder="Full Name" required style="width:100%;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:14px;outline:none;" />' : '') +
+                  '<input id="auth-username" type="text" placeholder="Username" required style="width:100%;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:14px;outline:none;" />' +
+                  '<input id="auth-password" type="password" placeholder="Password" required style="width:100%;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:14px;outline:none;" />' +
+                  '<button type="submit" style="margin-top:4px;padding:13px;border-radius:14px;border:none;background:linear-gradient(90deg,#00E5FF,#6366f1);color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(0,229,255,0.28);">' +
+                    (isSignup ? 'Create Account 🌍' : 'Enter Global Connect 🌍') +
+                  '</button>' +
+                '</form>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
       }
 
       function renderApp() {
-        var u = state.currentUser, html = '<div class="gc-frame">';
-        html += '<header style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(12,9,36,0.95);position:sticky;top:0;z-index:40;"><div style="font-weight:800;">Global Connect • ' + esc(u.name) + '</div><div style="display:flex;gap:6px;"><button id="btn-theme-toggle" style="padding:6px 11px;border-radius:999px;border:1px solid rgba(34,211,238,0.35);background:transparent;color:inherit;font-size:11px;font-weight:700;cursor:pointer;">' + (state.theme === 'day' ? 'Night' : 'Day') + '</button><button id="btn-logout" style="padding:6px 11px;border-radius:999px;border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.16);color:#fda4af;font-size:11px;font-weight:700;cursor:pointer;">Exit</button></div></header>';
-        html += '<main style="flex:1;padding:16px 18px 96px;">';
+        var u = state.currentUser;
+        var isDay = state.theme === 'day';
+        var onlineCount = 0;
+        for (var c = 0; c < state.users.length; c++) {
+          if (state.users[c].is_online) onlineCount++;
+        }
+        if (onlineCount < 1) onlineCount = 1;
+
+        var html = '<div class="gc-frame">';
+
+        // TOP HEADER WITH TAGLINE + NIGHT/DAY MODE TOGGLE
+        html +=
+          '<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(12,9,36,0.95);position:sticky;top:0;z-index:40;">' +
+            '<div style="display:flex;align-items:center;gap:11px;min-width:0;">' +
+              '<div style="width:40px;height:40px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);padding:2px;">' +
+                '<div style="width:100%;height:100%;background:' + (isDay ? '#ffffff' : '#0C0924') + ';border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;">🌐</div>' +
+              '</div>' +
+              '<div style="min-width:0;">' +
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<div class="gc-brand-title" style="font-size:17px;font-weight:800;background:linear-gradient(90deg,#ffffff,#67e8f9,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.15;">Global Connect</div>' +
+                  '<span style="font-size:10px;color:#10b981;font-weight:700;background:rgba(16,185,129,0.12);padding:2px 8px;border-radius:999px;">● ' + onlineCount + ' Online • ' + esc(u.name) + '</span>' +
+                '</div>' +
+                '<div style="font-size:11px;color:' + (isDay ? '#0284c7' : '#67e8f9') + ';font-weight:600;margin-top:2px;">Connecting People, Connecting the World.</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
+              '<button id="btn-theme-toggle" title="' + (isDay ? 'Switch to Night Mode (Dark Glassmorphic)' : 'Switch to Day Mode (Light Dashboard)') + '" style="height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(34,211,238,0.35);background:' + (isDay ? '#e0f2fe' : 'rgba(34,211,238,0.12)') + ';color:' + (isDay ? '#0369a1' : '#67e8f9') + ';font-size:11px;font-weight:700;cursor:pointer;">' + (isDay ? '🌙 Night' : '☀️ Day') + '</button>' +
+              '<button id="btn-lang" style="height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:11px;font-weight:700;cursor:pointer;">' + (state.lang === 'en' ? 'EN' : 'TL') + '</button>' +
+              '<button id="btn-invite" title="Copy Invite Link" style="height:32px;width:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:13px;cursor:pointer;">🔗</button>' +
+              '<button id="btn-sound" title="Toggle Sound" style="height:32px;width:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:' + (state.soundEnabled ? 'rgba(34,211,238,0.2)' : 'rgba(255,255,255,0.07)') + ';color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:13px;cursor:pointer;">' + (state.soundEnabled ? '🔔' : '🔕') + '</button>' +
+              '<button id="btn-logout" style="height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.16);color:' + (isDay ? '#be123c' : '#fda4af') + ';font-size:11px;font-weight:700;cursor:pointer;">Exit</button>' +
+            '</div>' +
+          '</header>';
+
+        // MAIN CONTENT AREA
+        html += '<main style="flex:1;padding:16px 18px 104px;overflow-y:auto;">';
+
+        // TAB 1: DISCOVER FEED
         if (state.tab === 'feed') {
-          html += '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:14px;margin-bottom:14px;"><input id="post-input" value="' + esc(state.postText) + '" placeholder="Share your world..." style="width:100%;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.12);" /><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;"><label style="font-size:12px;cursor:pointer;">Photo <input id="post-photo-file" type="file" accept="image/*" style="display:none;" /></label><button id="btn-publish-post" style="padding:8px 18px;border-radius:999px;border:none;background:#06b6d4;color:#fff;font-weight:700;cursor:pointer;">Publish</button></div></div>';
-          for (var p = 0; p < state.posts.length; p++) {
-            var post = state.posts[p], author = getUserById(post.author_id);
-            html += '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.09);border-radius:18px;padding:14px;margin-bottom:12px;"><div style="display:flex;justify-content:space-between;"><strong>' + esc(author.name) + '</strong><span class="gc-muted-text" style="font-size:11px;">' + formatTime(post.created_at) + '</span></div><p style="margin-top:8px;">' + esc(post.content) + '</p>' + (post.media_url ? '<img src="' + esc(post.media_url) + '" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin-top:8px;" />' : '') + '</div>';
-          }
-        } else if (state.tab === 'chat') {
-          var peer = getUserById(state.activeChatUserId);
-          html += '<div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:10px;">';
-          for (var i = 0; i < state.users.length; i++) if (state.users[i].id !== u.id) html += '<button data-select-peer="' + esc(state.users[i].id) + '" style="padding:7px 14px;border-radius:999px;border:1px solid #22d3ee;background:' + (state.users[i].id === state.activeChatUserId ? '#06b6d4' : 'transparent') + ';color:#fff;font-size:12px;font-weight:700;cursor:pointer;">' + esc(state.users[i].name) + '</button>';
-          html += '</div><div class="gc-card-surface" style="background:rgba(26,20,56,0.75);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><strong>' + esc(peer.name) + '</strong><div style="display:flex;gap:8px;"><button id="btn-voice-call" style="padding:8px 12px;border-radius:10px;border:none;background:#10b981;color:#fff;font-weight:700;cursor:pointer;">Voice Call</button><button id="btn-video-call" style="padding:8px 12px;border-radius:10px;border:none;background:#06b6d4;color:#fff;font-weight:700;cursor:pointer;">Video Call</button></div></div><div id="chat-scroll-box" class="gc-sub-surface" style="height:280px;overflow-y:auto;padding:10px;border-radius:12px;margin-bottom:10px;">';
-          for (var m = 0; m < state.messages.length; m++) {
-            var msg = state.messages[m], txt = msg.text || '';
-            if (txt.indexOf('||GC_CALL') === 0 || txt.indexOf('||GC_RTC||') === 0) continue;
-            if ((msg.sender_id === u.id && msg.receiver_id === peer.id) || (msg.sender_id === peer.id && msg.receiver_id === u.id)) {
-              html += '<div style="margin-bottom:8px;text-align:' + (msg.sender_id === u.id ? 'right' : 'left') + ';"><span style="display:inline-block;padding:8px 12px;border-radius:14px;background:' + (msg.sender_id === u.id ? '#0284c7' : 'rgba(255,255,255,0.12)') + ';font-size:13px;">' + esc(txt) + '</span></div>';
+          html += '<div class="gc-feed-layout">';
+
+          // LEFT COLUMN: COMPOSER + POSTS
+          html += '<div>';
+          html +=
+            '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:14px;margin-bottom:14px;">' +
+              '<div style="display:flex;align-items:center;gap:10px;">' +
+                avatarHtml(u, 38) +
+                '<input id="post-input" type="text" value="' + esc(state.postText) + '" placeholder="Share your world, ' + esc(u.name) + '... 🌍" style="flex:1;padding:10px 14px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px;outline:none;" />' +
+                '<label title="Upload Photo" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;">📷<input id="post-photo-file" type="file" accept="image/*" style="display:none;" /></label>' +
+                '<label title="Upload Video" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;">🎥<input id="post-video-file" type="file" accept="video/*" style="display:none;" /></label>' +
+              '</div>' +
+              (state.postMediaUrl ? '<div style="margin-top:10px;position:relative;">' + (state.postMediaType === 'video' ? '<video src="' + esc(state.postMediaUrl) + '" controls style="width:100%;max-height:220px;border-radius:12px;"></video>' : '<img src="' + esc(state.postMediaUrl) + '" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;" />') + '<button id="btn-clear-post-media" style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.75);color:#fff;border:none;border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer;">✕ Remove</button></div>' : '') +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">' +
+                '<span class="gc-muted-text" style="font-size:11px;color:#38bdf8;">' + (state.uploading ? '⏳ Uploading media...' : 'Ready to share') + '</span>' +
+                '<button id="btn-publish-post" style="padding:8px 18px;border-radius:999px;border:none;background:linear-gradient(90deg,#06b6d4,#6366f1);color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Publish</button>' +
+              '</div>' +
+            '</div>';
+
+          if (state.posts.length === 0) {
+            html += '<div class="gc-card-surface" style="text-align:center;padding:30px;background:rgba(26,20,56,0.5);border-radius:18px;color:#94a3b8;font-size:13px;">No posts yet. Be the first to share! 🌍</div>';
+          } else {
+            for (var pIdx = 0; pIdx < state.posts.length; pIdx++) {
+              var post = state.posts[pIdx];
+              var author = getUserById(post.author_id);
+              var canDel = u.role === 'admin' || post.author_id === u.id;
+              var postMediaHtml = '';
+              if (post.media_url) {
+                var safePostUrl = esc(post.media_url);
+                postMediaHtml = post.media_type === 'video'
+                  ? '<video src="' + safePostUrl + '" controls style="width:100%;max-height:360px;border-radius:14px;background:#000;"></video>'
+                  : '<img src="' + safePostUrl + '" style="width:100%;max-height:360px;object-fit:cover;border-radius:14px;" />';
+              }
+              html +=
+                '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.09);border-radius:18px;padding:15px;margin-bottom:14px;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+                    '<div style="display:flex;align-items:center;gap:10px;">' +
+                      avatarHtml(author, 38) +
+                      '<div>' +
+                        '<div style="font-size:13px;font-weight:700;">' + esc(author.name) + (author.is_verified ? ' <span style="color:#38bdf8;">✓</span>' : '') + '</div>' +
+                        '<div class="gc-muted-text" style="font-size:11px;color:#94a3b8;">' + formatTime(post.created_at) + '</div>' +
+                      '</div>' +
+                    '</div>' +
+                    (canDel ? '<button data-del-post="' + esc(post.id) + '" style="background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.3);color:#fda4af;border-radius:8px;padding:4px 9px;font-size:11px;cursor:pointer;">🗑️ Delete</button>' : '') +
+                  '</div>' +
+                  (post.content ? '<p style="font-size:13.5px;line-height:1.55;margin-bottom:10px;white-space:pre-wrap;">' + esc(post.content) + '</p>' : '') +
+                  postMediaHtml +
+                '</div>';
             }
           }
-          html += '</div><div style="display:flex;gap:8px;"><input id="chat-input" value="' + esc(state.chatText) + '" placeholder="Type message..." style="flex:1;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);" /><button id="btn-send-chat" style="padding:10px 16px;border-radius:12px;border:none;background:#06b6d4;color:#fff;font-weight:700;cursor:pointer;">Send</button></div></div>';
-        } else if (state.tab === 'market') {
-          html += '<div class="gc-market-grid">';
-          for (var pr = 0; pr < state.products.length; pr++) {
-            var prod = state.products[pr];
-            html += '<div class="gc-card-surface" style="background:rgba(26,20,56,0.7);border-radius:16px;padding:12px;"><div style="font-weight:700;">' + esc(prod.title) + '</div><div style="color:#22d3ee;font-weight:800;">₱' + esc(prod.price) + '</div></div>';
+          html += '</div>';
+
+          // RIGHT SIDEBAR COLUMN ON DESKTOP
+          html += '<div>';
+          html +=
+            '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:14px;margin-bottom:14px;">' +
+              '<div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase;margin-bottom:10px;">🔴 Live Spaces & Members</div>' +
+              '<div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;">' +
+                '<button id="btn-start-room" style="flex-shrink:0;width:86px;height:102px;border-radius:16px;background:rgba(34,211,238,0.1);border:1px dashed rgba(34,211,238,0.45);color:#22d3ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;">' +
+                  '<div style="width:32px;height:32px;border-radius:50%;background:rgba(34,211,238,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;">+</div>' +
+                  '<span style="font-size:11px;font-weight:700;">Start Call</span>' +
+                '</button>';
+
+          for (var i = 0; i < state.users.length; i++) {
+            var member = state.users[i];
+            if (member.id === u.id) continue;
+            html +=
+              '<div data-open-chat="' + esc(member.id) + '" class="gc-sub-surface" style="flex-shrink:0;width:92px;height:102px;border-radius:16px;background:rgba(26,20,56,0.85);border:1px solid rgba(244,63,94,0.35);padding:8px;display:flex;flex-direction:column;justify-content:space-between;position:relative;cursor:pointer;">' +
+                '<span style="position:absolute;top:6px;right:6px;background:#e11d48;color:#fff;font-size:8px;font-weight:800;padding:2px 6px;border-radius:999px;">LIVE</span>' +
+                avatarHtml(member, 34) +
+                '<div>' +
+                  '<div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(member.name) + '</div>' +
+                  '<div style="font-size:9px;color:#38bdf8;">📞 Chat / Call</div>' +
+                '</div>' +
+              '</div>';
+          }
+          html += '</div></div>';
+
+          html +=
+            '<div class="gc-card-surface" style="background:linear-gradient(135deg,rgba(18,11,47,0.95),rgba(16,20,56,0.95),rgba(30,13,48,0.95));border:1px solid rgba(34,211,238,0.35);border-radius:18px;padding:15px;margin-bottom:14px;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                '<span style="font-size:13px;font-weight:700;color:#22d3ee;">🌐 Real-Time Chat + Voice & Video Calls</span>' +
+              '</div>' +
+              '<p class="gc-muted-text" style="font-size:11.5px;color:#cbd5e1;margin-bottom:12px;">Instant messages with sound alerts, photo & video sharing, plus live voice and video calls.</p>' +
+              '<button id="btn-join-call-cta" style="width:100%;padding:11px;border-radius:12px;border:none;background:linear-gradient(90deg,#06b6d4,#4f46e5);color:#fff;font-weight:700;font-size:13px;cursor:pointer;">📹 Open Chat & Call Room</button>' +
+            '</div>';
+          html += '</div>';
+
+          html += '</div>';
+        }
+
+        // TAB 2: CHAT & LIVE VOICE/VIDEO CALL ROOM
+        if (state.tab === 'chat') {
+          var peer = getUserById(state.activeChatUserId);
+          html += '<div style="margin-bottom:10px;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;">';
+          for (var mIdx = 0; mIdx < state.users.length; mIdx++) {
+            var mUser = state.users[mIdx];
+            if (mUser.id === u.id) continue;
+            var activePill = mUser.id === state.activeChatUserId;
+            html +=
+              '<button data-select-peer="' + esc(mUser.id) + '" style="flex-shrink:0;padding:7px 14px;border-radius:999px;border:1px solid ' + (activePill ? '#22d3ee' : 'rgba(255,255,255,0.12)') + ';background:' + (activePill ? 'rgba(34,211,238,0.2)' : 'rgba(255,255,255,0.05)') + ';color:' + (activePill ? '#22d3ee' : '#94a3b8') + ';font-size:12px;font-weight:700;cursor:pointer;">' +
+                esc(mUser.name) +
+              '</button>';
           }
           html += '</div>';
-        } else {
-          for (var k = 0; k < state.users.length; k++) if (state.users[k].id !== u.id) {
-            html += '<div class="gc-card-surface" style="background:rgba(26,20,56,0.7);border-radius:16px;padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;"><div style="display:flex;gap:10px;align-items:center;">' + avatarHtml(state.users[k], 38) + '<strong>' + esc(state.users[k].name) + '</strong></div><div style="display:flex;gap:6px;"><button data-call-peer="' + esc(state.users[k].id) + '" data-call-type="voice" style="padding:6px 10px;border-radius:8px;border:none;background:#10b981;color:#fff;cursor:pointer;">Call</button><button data-call-peer="' + esc(state.users[k].id) + '" data-call-type="video" style="padding:6px 10px;border-radius:8px;border:none;background:#06b6d4;color:#fff;cursor:pointer;">Video</button></div></div>';
+
+          html +=
+            '<div class="gc-card-surface" style="background:rgba(26,20,56,0.75);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:14px;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:12px;">' +
+                '<div style="display:flex;align-items:center;gap:10px;">' +
+                  avatarHtml(peer, 38) +
+                  '<div>' +
+                    '<div style="font-size:14px;font-weight:700;">' + esc(peer.name) + '</div>' +
+                    '<div style="font-size:11px;color:#10b981;">● Online • Direct Chat & Call</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="display:flex;gap:8px;">' +
+                  '<button id="btn-voice-call" style="padding:8px 13px;border-radius:12px;border:1px solid rgba(16,185,129,0.4);background:rgba(16,185,129,0.18);color:#34d399;font-size:12px;font-weight:700;cursor:pointer;">📞 Call</button>' +
+                  '<button id="btn-video-call" style="padding:8px 13px;border-radius:12px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.18);color:#22d3ee;font-size:12px;font-weight:700;cursor:pointer;">📹 Video</button>' +
+                '</div>' +
+              '</div>';
+
+          // MESSAGES LIST (filters out internal call signaling messages)
+          html += '<div id="chat-scroll-box" class="gc-sub-surface" style="height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:rgba(8,6,22,0.55);border-radius:14px;margin-bottom:12px;">';
+          var thread = [];
+          for (var t = 0; t < state.messages.length; t++) {
+            var item = state.messages[t];
+            if ((item.text || '').indexOf('||GC_CALL') === 0) continue;
+            if ((item.sender_id === u.id && item.receiver_id === peer.id) || (item.sender_id === peer.id && item.receiver_id === u.id)) {
+              thread.push(item);
+            }
+          }
+
+          if (thread.length === 0) {
+            html += '<div style="margin:auto;text-align:center;color:#94a3b8;font-size:12px;">No messages yet. Say hi to ' + esc(peer.name) + '! 👋</div>';
+          } else {
+            for (var k = 0; k < thread.length; k++) {
+              var msg = thread[k];
+              var isMine = msg.sender_id === u.id;
+              var displayTxt = msg.text || '';
+              var resolvedMediaType = msg.media_type || '';
+              var resolvedMediaUrl = msg.media_url || '';
+
+              if (!resolvedMediaUrl && displayTxt.indexOf('||GC_MEDIA||') !== -1) {
+                var parts = displayTxt.split('||GC_MEDIA||');
+                displayTxt = parts[0];
+                var mParts = (parts[1] || '').split('|');
+                resolvedMediaType = mParts[0] || 'image';
+                resolvedMediaUrl = mParts.slice(1).join('|');
+              }
+
+              var msgMedia = '';
+              if (resolvedMediaUrl) {
+                var safeMsgUrl = esc(resolvedMediaUrl);
+                msgMedia = resolvedMediaType === 'video'
+                  ? '<video src="' + safeMsgUrl + '" controls style="width:100%;max-width:240px;border-radius:10px;margin-top:6px;"></video>'
+                  : '<img src="' + safeMsgUrl + '" style="width:100%;max-width:240px;border-radius:10px;margin-top:6px;" />';
+              }
+              html +=
+                '<div style="display:flex;flex-direction:column;align-items:' + (isMine ? 'flex-end' : 'flex-start') + ';">' +
+                  '<div style="max-width:80%;padding:10px 13px;border-radius:16px;background:' + (isMine ? 'linear-gradient(135deg,#0891b2,#4f46e5)' : 'rgba(255,255,255,0.09)') + ';color:#fff;font-size:13px;line-height:1.45;">' +
+                    (displayTxt ? '<div>' + esc(displayTxt) + '</div>' : '') +
+                    msgMedia +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:5px;font-size:10px;opacity:0.75;">' +
+                      '<span>' + formatTime(msg.created_at) + '</span>' +
+                      (isMine || u.role === 'admin' ? '<button data-del-msg="' + esc(msg.id) + '" title="Delete Message" style="background:none;border:none;color:#fda4af;cursor:pointer;font-size:11px;">🗑️</button>' : '') +
+                    '</div>' +
+                  '</div>' +
+                '</div>';
+            }
+          }
+          html += '</div>';
+
+          if (state.chatMediaUrl) {
+            html +=
+              '<div style="margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;background:rgba(34,211,238,0.12);padding:6px 12px;border-radius:10px;font-size:11px;color:#22d3ee;">' +
+                '<span>📎 Ready to send ' + esc(state.chatMediaType) + '</span>' +
+                '<button id="btn-clear-chat-media" style="background:none;border:none;color:#fda4af;font-weight:700;cursor:pointer;">✕ Remove</button>' +
+              '</div>';
+          }
+
+          html +=
+            '<div style="display:flex;align-items:center;gap:8px;">' +
+              '<label title="Send Photo" style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0;">📷<input id="chat-photo-file" type="file" accept="image/*" style="display:none;" /></label>' +
+              '<label title="Send Video" style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0;">🎥<input id="chat-video-file" type="file" accept="video/*" style="display:none;" /></label>' +
+              '<input id="chat-input" type="text" value="' + esc(state.chatText) + '" placeholder="Message, photo, or video..." style="flex:1;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;" />' +
+              '<button id="btn-send-chat" style="padding:10px 16px;border-radius:12px;border:none;background:linear-gradient(90deg,#06b6d4,#6366f1);color:#fff;font-weight:700;font-size:13px;cursor:pointer;flex-shrink:0;">Send</button>' +
+            '</div>' +
+          '</div>';
+        }
+
+        // TAB 3: MARKETPLACE
+        if (state.tab === 'market') {
+          html +=
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">' +
+              '<div><h2 style="font-size:17px;font-weight:800;">🛍️ Global Marketplace</h2><p class="gc-muted-text" style="font-size:11px;color:#94a3b8;">Buy & sell across the Global Connect community</p></div>' +
+              '<button id="btn-quick-sell" style="padding:8px 14px;border-radius:999px;border:none;background:linear-gradient(90deg,#06b6d4,#6366f1);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Sell Item</button>' +
+            '</div>';
+
+          if (state.products.length === 0) {
+            html += '<div class="gc-card-surface" style="text-align:center;padding:30px;background:rgba(26,20,56,0.5);border-radius:18px;color:#94a3b8;font-size:13px;">No items listed yet. Tap "+ Sell Item" to post!</div>';
+          } else {
+            html += '<div class="gc-market-grid">';
+            for (var prIdx = 0; prIdx < state.products.length; prIdx++) {
+              var prod = state.products[prIdx];
+              var seller = getUserById(prod.seller_id);
+              html +=
+                '<div class="gc-card-surface" style="background:rgba(26,20,56,0.7);border:1px solid rgba(255,255,255,0.09);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;">' +
+                  (prod.image_url ? '<img src="' + esc(prod.image_url) + '" style="width:100%;height:140px;object-fit:cover;" />' : '<div style="width:100%;height:140px;background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center;font-size:28px;">🛍️</div>') +
+                  '<div style="padding:11px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
+                    '<div>' +
+                      '<div style="font-size:13px;font-weight:700;margin-bottom:4px;">' + esc(prod.title) + '</div>' +
+                      '<div style="font-size:14px;font-weight:800;color:#22d3ee;margin-bottom:4px;">₱' + esc(prod.price) + '</div>' +
+                      '<div class="gc-muted-text" style="font-size:10px;color:#94a3b8;margin-bottom:8px;">Seller: ' + esc(seller.name) + '</div>' +
+                    '</div>' +
+                    '<button data-open-chat="' + esc(prod.seller_id) + '" style="width:100%;padding:7px;border-radius:10px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.14);color:#22d3ee;font-size:11px;font-weight:700;cursor:pointer;">💬 Message Seller</button>' +
+                  '</div>' +
+                '</div>';
+            }
+            html += '</div>';
           }
         }
-        html += '</main><nav style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:560px;height:58px;background:rgba(19,14,48,0.94);border-radius:20px;display:flex;align-items:center;justify-content:space-around;z-index:45;"><button data-nav="feed" style="background:none;border:none;color:#fff;font-weight:700;cursor:pointer;">Wall</button><button data-nav="chat" style="background:none;border:none;color:#fff;font-weight:700;cursor:pointer;">Chat/Call</button><button data-nav="market" style="background:none;border:none;color:#fff;font-weight:700;cursor:pointer;">Market</button><button data-nav="people" style="background:none;border:none;color:#fff;font-weight:700;cursor:pointer;">People</button></nav>';
 
-        if (state.callState) {
-          var cs = state.callState, isVid = cs.type === 'video';
-          html += '<div style="position:fixed;inset:0;background:rgba(6,4,18,0.95);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;"><div style="width:100%;max-width:460px;background:#181234;border:2px solid #22d3ee;border-radius:26px;padding:24px;text-align:center;color:#fff;"><div style="font-size:12px;color:#22d3ee;font-weight:800;margin-bottom:10px;">' + (isVid ? 'LIVE VIDEO CALL' : 'LIVE VOICE CALL') + '</div><div style="position:relative;width:100%;height:' + (isVid && cs.status === 'active' ? '250px' : '1px') + ';overflow:hidden;border-radius:16px;margin-bottom:12px;background:#050311;"><video id="gc-remote-video" autoplay playsinline style="width:100%;height:100%;object-fit:cover;"></video><video id="gc-local-video" autoplay playsinline muted style="position:absolute;bottom:8px;right:8px;width:92px;height:120px;object-fit:cover;border-radius:10px;border:2px solid #22d3ee;"></video></div><h3 style="margin-bottom:6px;">' + esc(cs.peer.name) + '</h3><p style="font-size:13px;color:#fde047;margin-bottom:16px;">' + esc(cs.status.toUpperCase()) + '</p><div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">' + (cs.status === 'incoming' ? '<button id="btn-answer-call" style="padding:12px 22px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;cursor:pointer;">Accept</button>' : '') + (cs.status === 'active' ? '<button id="btn-toggle-mute" style="padding:10px 16px;border-radius:999px;border:none;background:#334155;color:#fff;font-weight:700;cursor:pointer;">' + (state.isMuted ? 'Unmute' : 'Mute') + '</button>' : '') + '<button id="btn-end-call" style="padding:12px 22px;border-radius:999px;border:none;background:#e11d48;color:#fff;font-weight:800;cursor:pointer;">End</button></div></div></div>';
+        // TAB 4: PEOPLE DIRECTORY & PHOTO ALBUM
+        if (state.tab === 'people') {
+          html += '<h2 style="font-size:17px;font-weight:800;margin-bottom:12px;">👥 Members & Global Connections</h2>';
+          html += '<div class="gc-feed-layout" style="margin-bottom:22px;">';
+          for (var uIdx = 0; uIdx < state.users.length; uIdx++) {
+            var mem = state.users[uIdx];
+            if (mem.id === u.id) continue;
+            html +=
+              '<div class="gc-card-surface" style="background:rgba(26,20,56,0.7);border:1px solid rgba(255,255,255,0.09);border-radius:16px;padding:12px;display:flex;justify-content:space-between;align-items:center;">' +
+                '<div style="display:flex;align-items:center;gap:10px;">' +
+                  avatarHtml(mem, 42) +
+                  '<div>' +
+                    '<div style="font-size:13.5px;font-weight:700;">' + esc(mem.name) + '</div>' +
+                    '<div class="gc-muted-text" style="font-size:11px;color:#94a3b8;">' + esc(mem.title || 'Global Connect Member') + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="display:flex;gap:6px;">' +
+                  '<button data-call-peer="' + esc(mem.id) + '" data-call-type="voice" title="Voice Call" style="width:34px;height:34px;border-radius:10px;border:1px solid rgba(16,185,129,0.4);background:rgba(16,185,129,0.16);color:#34d399;cursor:pointer;">📞</button>' +
+                  '<button data-call-peer="' + esc(mem.id) + '" data-call-type="video" title="Video Call" style="width:34px;height:34px;border-radius:10px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.16);color:#22d3ee;cursor:pointer;">📹</button>' +
+                  '<button data-open-chat="' + esc(mem.id) + '" title="Direct Chat" style="width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;cursor:pointer;">💬</button>' +
+                '</div>' +
+              '</div>';
+          }
+          html += '</div>';
+
+          html +=
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+              '<h3 style="font-size:15px;font-weight:800;">🖼️ Shared Photo Album</h3>' +
+              '<label style="padding:7px 14px;border-radius:999px;background:rgba(168,85,247,0.2);border:1px solid rgba(168,85,247,0.45);color:#e9d5ff;font-size:11px;font-weight:700;cursor:pointer;">+ Add Photo<input id="album-photo-file" type="file" accept="image/*" style="display:none;" /></label>' +
+            '</div>';
+          if (state.photos.length === 0) {
+            html += '<div class="gc-card-surface" style="text-align:center;padding:24px;background:rgba(26,20,56,0.5);border-radius:16px;color:#94a3b8;font-size:12px;">No shared album photos yet.</div>';
+          } else {
+            html += '<div class="gc-market-grid">';
+            for (var phIdx = 0; phIdx < state.photos.length; phIdx++) {
+              var ph = state.photos[phIdx];
+              html +=
+                '<div class="gc-card-surface" style="border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.09);background:rgba(26,20,56,0.7);">' +
+                  '<img src="' + esc(ph.image_url) + '" style="width:100%;height:140px;object-fit:cover;" />' +
+                  '<div style="padding:8px;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(ph.title) + '</div>' +
+                '</div>';
+            }
+            html += '</div>';
+          }
         }
-        return html + '</div>';
+
+        html += '</main>';
+
+        // FLOATING OMNI-DOCK BOTTOM BAR
+        html +=
+          '<nav style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:620px;height:64px;background:rgba(19,14,48,0.92);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.12);border-radius:22px;display:flex;align-items:center;justify-content:space-around;padding:0 10px;box-shadow:0 14px 36px rgba(0,0,0,0.65);z-index:45;">' +
+            '<button data-nav="feed" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'feed' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">🧭</span><span>Discover</span></button>' +
+            '<button data-nav="chat" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'chat' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">📹</span><span>Chat/Call</span></button>' +
+            '<button id="btn-center-orb" title="Quick Global Connect" style="width:52px;height:52px;margin-top:-22px;border-radius:50%;border:none;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px rgba(0,229,255,0.45);cursor:pointer;">🌍</button>' +
+            '<button data-nav="market" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'market' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">🛍️</span><span>Market</span></button>' +
+            '<button data-nav="people" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'people' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">👥</span><span>People</span></button>' +
+          '</nav>';
+
+        // ACTIVE / INCOMING CALL OVERLAY MODAL
+        if (state.callState) {
+          var cPeer = state.callState.peer;
+          var isVid = state.callState.type === 'video';
+          var isIncoming = state.callState.status === 'incoming';
+          var isRinging = state.callState.status === 'ringing';
+          var statusLabel = isIncoming
+            ? (isVid ? '📹 Incoming Video Call...' : '📞 Incoming Voice Call...')
+            : (isRinging ? '🔔 Ringing ' + esc(cPeer.name) + '...' : 'Connected • Encrypted Global Room');
+
+          html +=
+            '<div style="position:fixed;inset:0;background:rgba(6,4,18,0.92);backdrop-filter:blur(16px);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;">' +
+              '<div style="width:100%;max-width:420px;background:rgba(24,18,52,0.95);border:1px solid rgba(34,211,238,0.4);border-radius:28px;padding:28px;text-align:center;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.8);">' +
+                '<div style="font-size:12px;font-weight:800;color:#22d3ee;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">' + (isVid ? '📹 Live Video Call' : '📞 Live Voice Call') + '</div>' +
+                '<div style="display:flex;justify-content:center;margin-bottom:14px;">' + avatarHtml(cPeer, 84) + '</div>' +
+                '<h3 style="font-size:20px;font-weight:800;margin-bottom:6px;">' + esc(cPeer.name) + '</h3>' +
+                '<p style="font-size:13px;color:' + (isIncoming ? '#fde047' : '#34d399') + ';margin-bottom:24px;">' + statusLabel + '</p>' +
+                '<div style="display:flex;justify-content:center;gap:14px;">' +
+                  (isIncoming ? '<button id="btn-answer-call" style="padding:13px 26px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(16,185,129,0.45);">✅ Answer</button>' : '') +
+                  '<button id="btn-end-call" style="padding:13px 28px;border-radius:999px;border:none;background:#e11d48;color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(225,29,72,0.45);">' + (isIncoming ? '❌ Decline' : 'End Call') + '</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+        }
+
+        html += '</div>';
+        return html;
       }
 
       function render() {
         var root = document.getElementById('app');
-        var toast = state.toast ? '<div style="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10000;padding:10px 18px;border-radius:999px;background:' + (state.toast.isError ? '#be123c' : '#0f172a') + ';color:#fff;font-size:12px;font-weight:700;">' + esc(state.toast.msg) + '</div>' : '';
-        root.innerHTML = toast + (state.currentUser ? renderApp() : renderLogin());
-        bindEvents(); attachMediaStreamsToDom();
+        if (!root) return;
+
+        var toastHtml = '';
+        if (state.toast) {
+          toastHtml =
+            '<div style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99;padding:10px 18px;border-radius:999px;background:' + (state.toast.isError ? '#be123c' : '#0f172a') + ';color:#fff;border:1px solid rgba(34,211,238,0.45);font-size:12px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,0.5);">' +
+              esc(state.toast.msg) +
+            '</div>';
+        }
+
+        root.innerHTML = toastHtml + (state.currentUser ? renderApp() : renderLogin());
+        bindEvents();
+
+        var chatBox = document.getElementById('chat-scroll-box');
+        if (chatBox) {
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
       }
 
       function initiateCallToPeer(peerId, callType) {
         if (!peerId || !state.currentUser) return;
-        var cid = makeCallId(); activeCallId = cid;
-        state.callState = { type: callType, peer: getUserById(peerId), status: 'ringing', callId: cid };
-        startCallRingtone(); render();
-        sbFetch('gc_direct_messages', { method: 'POST', body: JSON.stringify({ id: 'call_' + Date.now(), sender_id: state.currentUser.id, receiver_id: peerId, text: '||GC_CALL||' + callType + '||' + cid }) }).catch(function () {});
+        var peerObj = getUserById(peerId);
+        state.callState = { type: callType, peer: peerObj, status: 'ringing' };
+        startCallRingtone();
+        render();
+
+        sbFetch('gc_direct_messages', {
+          method: 'POST',
+          body: JSON.stringify({
+            id: 'call_' + Date.now(),
+            sender_id: state.currentUser.id,
+            receiver_id: peerId,
+            text: '||GC_CALL||' + callType
+          })
+        }).catch(function () {});
       }
 
       function bindEvents() {
-        var t1 = document.getElementById('btn-login-theme'), t2 = document.getElementById('btn-theme-toggle');
-        [t1, t2].forEach(function (b) { if (b) b.onclick = function () { state.theme = state.theme === 'day' ? 'dark' : 'day'; localStorage.setItem('gc_theme_mode', state.theme); applyThemeClass(); render(); }; });
-        var tl = document.getElementById('tab-login'), ts = document.getElementById('tab-signup');
-        if (tl) tl.onclick = function () { state.authMode = 'login'; render(); };
-        if (ts) ts.onclick = function () { state.authMode = 'signup'; render(); };
-        var af = document.getElementById('auth-form');
-        if (af) af.onsubmit = function (e) {
-          e.preventDefault();
-          var u = document.getElementById('auth-username').value.trim(), p = document.getElementById('auth-password').value.trim();
-          if (state.authMode === 'login') {
-            sbFetch('gc_users?username=eq.' + encodeURIComponent(u) + '&password=eq.' + encodeURIComponent(p) + '&select=*').then(function (rows) {
-              if (rows && rows[0]) { state.currentUser = rows[0]; localStorage.setItem('gc_user_session', JSON.stringify(rows[0])); loadAllData(); } else showToast('Invalid credentials.', true);
+        var btnLoginTheme = document.getElementById('btn-login-theme');
+        if (btnLoginTheme) {
+          btnLoginTheme.onclick = function () {
+            state.theme = state.theme === 'dark' ? 'day' : 'dark';
+            localStorage.setItem('gc_theme_mode', state.theme);
+            applyThemeClass();
+            render();
+          };
+        }
+
+        var tabLogin = document.getElementById('tab-login');
+        if (tabLogin) {
+          tabLogin.onclick = function () { state.authMode = 'login'; render(); };
+        }
+        var tabSignup = document.getElementById('tab-signup');
+        if (tabSignup) {
+          tabSignup.onclick = function () { state.authMode = 'signup'; render(); };
+        }
+
+        var authForm = document.getElementById('auth-form');
+        if (authForm) {
+          authForm.onsubmit = function (e) {
+            e.preventDefault();
+            var username = document.getElementById('auth-username').value.trim();
+            var password = document.getElementById('auth-password').value.trim();
+            if (!username || !password) return;
+
+            if (state.authMode === 'login') {
+              sbFetch('gc_users?username=eq.' + encodeURIComponent(username) + '&password=eq.' + encodeURIComponent(password) + '&select=*')
+                .then(function (rows) {
+                  if (rows && rows.length > 0) {
+                    state.currentUser = rows[0];
+                    localStorage.setItem('gc_user_session', JSON.stringify(rows[0]));
+                    loadAllData();
+                  } else {
+                    showToast('Invalid username or password.', true);
+                  }
+                })
+                .catch(function (err) {
+                  showToast('Login error: ' + err.message, true);
+                });
+            } else {
+              var fullName = document.getElementById('auth-name').value.trim() || username;
+              var newUser = {
+                id: 'u_' + Date.now(),
+                name: fullName,
+                username: username,
+                password: password,
+                role: 'member',
+                is_verified: false,
+                preferred_language: 'en',
+                title: 'Global Connect Member',
+                is_online: true
+              };
+              sbFetch('gc_users', {
+                method: 'POST',
+                headers: { 'Prefer': 'return=representation' },
+                body: JSON.stringify(newUser)
+              })
+                .then(function (created) {
+                  var userObj = (created && created[0]) ? created[0] : newUser;
+                  state.currentUser = userObj;
+                  localStorage.setItem('gc_user_session', JSON.stringify(userObj));
+                  showToast('Welcome to Global Connect, ' + userObj.name + '!');
+                  loadAllData();
+                })
+                .catch(function (err) {
+                  showToast('Signup error: ' + err.message, true);
+                });
+            }
+          };
+        }
+
+        var btnThemeToggle = document.getElementById('btn-theme-toggle');
+        if (btnThemeToggle) {
+          btnThemeToggle.onclick = function () {
+            state.theme = state.theme === 'dark' ? 'day' : 'dark';
+            localStorage.setItem('gc_theme_mode', state.theme);
+            applyThemeClass();
+            render();
+          };
+        }
+
+        var btnLang = document.getElementById('btn-lang');
+        if (btnLang) {
+          btnLang.onclick = function () {
+            state.lang = state.lang === 'en' ? 'tl' : 'en';
+            showToast(state.lang === 'en' ? 'Language: English' : 'Wika: Tagalog');
+          };
+        }
+
+        var btnInvite = document.getElementById('btn-invite');
+        if (btnInvite) {
+          btnInvite.onclick = function () {
+            var tmp = document.createElement('input');
+            tmp.value = 'https://globalconnecthub.vip';
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            document.body.removeChild(tmp);
+            showToast('🔗 Invite link copied: https://globalconnecthub.vip');
+          };
+        }
+
+        var btnSound = document.getElementById('btn-sound');
+        if (btnSound) {
+          btnSound.onclick = function () {
+            state.soundEnabled = !state.soundEnabled;
+            if (state.soundEnabled) playChime();
+            showToast(state.soundEnabled ? '🔔 Sound alerts ON' : '🔕 Sound alerts Muted');
+          };
+        }
+
+        var btnLogout = document.getElementById('btn-logout');
+        if (btnLogout) {
+          btnLogout.onclick = function () {
+            stopCallRingtone();
+            localStorage.removeItem('gc_user_session');
+            state.currentUser = null;
+            render();
+          };
+        }
+
+        // Bottom Nav
+        var navBtns = document.querySelectorAll('[data-nav]');
+        for (var n = 0; n < navBtns.length; n++) {
+          navBtns[n].onclick = function () {
+            state.tab = this.getAttribute('data-nav');
+            render();
+          };
+        }
+
+        var btnCenterOrb = document.getElementById('btn-center-orb');
+        if (btnCenterOrb) {
+          btnCenterOrb.onclick = function () {
+            state.tab = 'chat';
+            render();
+          };
+        }
+
+        var btnStartRoom = document.getElementById('btn-start-room');
+        if (btnStartRoom) {
+          btnStartRoom.onclick = function () { state.tab = 'chat'; render(); };
+        }
+        var btnJoinCallCta = document.getElementById('btn-join-call-cta');
+        if (btnJoinCallCta) {
+          btnJoinCallCta.onclick = function () { state.tab = 'chat'; render(); };
+        }
+
+        // Post Composer
+        var postInput = document.getElementById('post-input');
+        if (postInput) {
+          postInput.oninput = function () { state.postText = this.value; };
+        }
+
+        var postPhotoFile = document.getElementById('post-photo-file');
+        if (postPhotoFile) {
+          postPhotoFile.onchange = function () {
+            var file = this.files && this.files[0];
+            if (!file) return;
+            uploadFileToSupabase(file).then(function (url) {
+              if (url) {
+                state.postMediaUrl = url;
+                state.postMediaType = 'image';
+                render();
+              }
             });
-          } else {
-            var nu = { id: 'u_' + Date.now(), name: (document.getElementById('auth-name').value || u).trim(), username: u, password: p, role: 'member', is_online: true };
-            sbFetch('gc_users', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(nu) }).then(function (c) {
-              state.currentUser = (c && c[0]) || nu; localStorage.setItem('gc_user_session', JSON.stringify(state.currentUser)); loadAllData();
+          };
+        }
+
+        var postVideoFile = document.getElementById('post-video-file');
+        if (postVideoFile) {
+          postVideoFile.onchange = function () {
+            var file = this.files && this.files[0];
+            if (!file) return;
+            uploadFileToSupabase(file).then(function (url) {
+              if (url) {
+                state.postMediaUrl = url;
+                state.postMediaType = 'video';
+                render();
+              }
             });
-          }
-        };
-        var lo = document.getElementById('btn-logout'); if (lo) lo.onclick = function () { stopCallRingtone(); cleanupWebRTC(true); localStorage.removeItem('gc_user_session'); state.currentUser = null; render(); };
-        document.querySelectorAll('[data-nav]').forEach(function (b) { b.onclick = function () { state.tab = this.getAttribute('data-nav'); render(); }; });
-        document.querySelectorAll('[data-select-peer]').forEach(function (b) { b.onclick = function () { state.activeChatUserId = this.getAttribute('data-select-peer'); render(); }; });
-        var pi = document.getElementById('post-input'); if (pi) pi.oninput = function () { state.postText = this.value; };
-        var pf = document.getElementById('post-photo-file'); if (pf) pf.onchange = function () { if (this.files && this.files[0]) uploadFileToSupabase(this.files[0]).then(function (url) { if (url) { state.postMediaUrl = url; state.postMediaType = 'image'; render(); } }); };
-        var pb = document.getElementById('btn-publish-post'); if (pb) pb.onclick = function () {
-          if (!state.postText.trim() && !state.postMediaUrl) return;
-          sbFetch('gc_posts', { method: 'POST', body: JSON.stringify({ id: 'p_' + Date.now(), author_id: state.currentUser.id, content: state.postText.trim(), media_type: state.postMediaType || null, media_url: state.postMediaUrl || null }) }).then(function () { state.postText = ''; state.postMediaUrl = ''; loadAllData(); });
-        };
-        var ci = document.getElementById('chat-input'); if (ci) ci.oninput = function () { state.chatText = this.value; };
-        var sb = document.getElementById('btn-send-chat'); if (sb) sb.onclick = function () {
-          if (!state.activeChatUserId || !state.chatText.trim()) return;
-          sbFetch('gc_direct_messages', { method: 'POST', body: JSON.stringify({ id: 'm_' + Date.now(), sender_id: state.currentUser.id, receiver_id: state.activeChatUserId, text: state.chatText.trim() }) }).then(function () { state.chatText = ''; playChime(); loadAllData(); });
-        };
-        var vc = document.getElementById('btn-voice-call'); if (vc) vc.onclick = function () { initiateCallToPeer(state.activeChatUserId, 'voice'); };
-        var vd = document.getElementById('btn-video-call'); if (vd) vd.onclick = function () { initiateCallToPeer(state.activeChatUserId, 'video'); };
-        document.querySelectorAll('[data-call-peer]').forEach(function (b) { b.onclick = function () { initiateCallToPeer(this.getAttribute('data-call-peer'), this.getAttribute('data-call-type') || 'voice'); }; });
-        var ans = document.getElementById('btn-answer-call'); if (ans) ans.onclick = function () {
-          if (!state.callState) return;
-          var peerId = state.callState.peer.id, cid = state.callState.callId || activeCallId;
-          stopCallRingtone(); state.callState.status = 'active'; render();
-          setupPeerConnection(peerId, state.callState.type === 'video', cid);
-          sbFetch('gc_direct_messages', { method: 'POST', body: JSON.stringify({ id: 'call_ans_' + Date.now(), sender_id: state.currentUser.id, receiver_id: peerId, text: '||GC_CALL_ANSWER||' + cid }) }).catch(function () {});
-        };
-        var mu = document.getElementById('btn-toggle-mute'); if (mu) mu.onclick = function () { state.isMuted = !state.isMuted; if (state.localStream) state.localStream.getAudioTracks().forEach(function (t) { t.enabled = !state.isMuted; }); render(); };
-        var end = document.getElementById('btn-end-call'); if (end) end.onclick = function () {
-          var peerId = state.callState && state.callState.peer ? state.callState.peer.id : null, cid = (state.callState && state.callState.callId) || activeCallId;
-          stopCallRingtone(); cleanupWebRTC(true); state.callState = null; activeCallId = null; render();
-          if (peerId && state.currentUser) sbFetch('gc_direct_messages', { method: 'POST', body: JSON.stringify({ id: 'call_end_' + Date.now(), sender_id: state.currentUser.id, receiver_id: peerId, text: '||GC_CALL_END||' + (cid || '') }) }).catch(function () {});
-        };
+          };
+        }
+
+        var btnClearPostMedia = document.getElementById('btn-clear-post-media');
+        if (btnClearPostMedia) {
+          btnClearPostMedia.onclick = function () {
+            state.postMediaUrl = '';
+            state.postMediaType = '';
+            render();
+          };
+        }
+
+        var btnPublishPost = document.getElementById('btn-publish-post');
+        if (btnPublishPost) {
+          btnPublishPost.onclick = function () {
+            if (!state.postText.trim() && !state.postMediaUrl) return;
+            var newPost = {
+              id: 'p_' + Date.now(),
+              author_id: state.currentUser.id,
+              content: state.postText.trim(),
+              media_type: state.postMediaType || null,
+              media_url: state.postMediaUrl || null
+            };
+            sbFetch('gc_posts', {
+              method: 'POST',
+              body: JSON.stringify(newPost)
+            }).then(function () {
+              state.postText = '';
+              state.postMediaUrl = '';
+              state.postMediaType = '';
+              showToast('✅ Post published!');
+              loadAllData();
+            }).catch(function (err) {
+              showToast('Post error: ' + err.message, true);
+            });
+          };
+        }
+
+        var delPostBtns = document.querySelectorAll('[data-del-post]');
+        for (var dp = 0; dp < delPostBtns.length; dp++) {
+          delPostBtns[dp].onclick = function () {
+            var pid = this.getAttribute('data-del-post');
+            sbFetch('gc_posts?id=eq.' + encodeURIComponent(pid), { method: 'DELETE' })
+              .then(function () {
+                showToast('🗑️ Post deleted');
+                loadAllData();
+              });
+          };
+        }
+
+        // Open Chat / Select Peer
+        var openChatBtns = document.querySelectorAll('[data-open-chat]');
+        for (var oc = 0; oc < openChatBtns.length; oc++) {
+          openChatBtns[oc].onclick = function () {
+            state.activeChatUserId = this.getAttribute('data-open-chat');
+            state.tab = 'chat';
+            render();
+          };
+        }
+
+        var selectPeerBtns = document.querySelectorAll('[data-select-peer]');
+        for (var sp = 0; sp < selectPeerBtns.length; sp++) {
+          selectPeerBtns[sp].onclick = function () {
+            state.activeChatUserId = this.getAttribute('data-select-peer');
+            render();
+          };
+        }
+
+        // Chat Input & Attachments
+        var chatInput = document.getElementById('chat-input');
+        if (chatInput) {
+          chatInput.oninput = function () { state.chatText = this.value; };
+          chatInput.onkeydown = function (e) {
+            if (e.key === 'Enter') {
+              var sendBtn = document.getElementById('btn-send-chat');
+              if (sendBtn) sendBtn.click();
+            }
+          };
+        }
+
+        var chatPhotoFile = document.getElementById('chat-photo-file');
+        if (chatPhotoFile) {
+          chatPhotoFile.onchange = function () {
+            var file = this.files && this.files[0];
+            if (!file) return;
+            uploadFileToSupabase(file).then(function (url) {
+              if (url) {
+                state.chatMediaUrl = url;
+                state.chatMediaType = 'image';
+                render();
+              }
+            });
+          };
+        }
+
+        var chatVideoFile = document.getElementById('chat-video-file');
+        if (chatVideoFile) {
+          chatVideoFile.onchange = function () {
+            var file = this.files && this.files[0];
+            if (!file) return;
+            uploadFileToSupabase(file).then(function (url) {
+              if (url) {
+                state.chatMediaUrl = url;
+                state.chatMediaType = 'video';
+                render();
+              }
+            });
+          };
+        }
+
+        var btnClearChatMedia = document.getElementById('btn-clear-chat-media');
+        if (btnClearChatMedia) {
+          btnClearChatMedia.onclick = function () {
+            state.chatMediaUrl = '';
+            state.chatMediaType = '';
+            render();
+          };
+        }
+
+        var btnSendChat = document.getElementById('btn-send-chat');
+        if (btnSendChat) {
+          btnSendChat.onclick = function () {
+            if (!state.activeChatUserId) return;
+            if (!state.chatText.trim() && !state.chatMediaUrl) return;
+            var msgId = 'm_' + Date.now();
+            var rawText = state.chatText.trim() || (state.chatMediaType === 'video' ? '🎥 Video' : '📷 Photo');
+            var mediaType = state.chatMediaType || null;
+            var mediaUrl = state.chatMediaUrl || null;
+
+            var newMsg = {
+              id: msgId,
+              sender_id: state.currentUser.id,
+              receiver_id: state.activeChatUserId,
+              text: rawText,
+              media_type: mediaType,
+              media_url: mediaUrl
+            };
+
+            function onSendSuccess() {
+              state.chatText = '';
+              state.chatMediaUrl = '';
+              state.chatMediaType = '';
+              playChime();
+              loadAllData();
+            }
+
+            sbFetch('gc_direct_messages', {
+              method: 'POST',
+              body: JSON.stringify(newMsg)
+            }).then(onSendSuccess).catch(function (err) {
+              var errMsg = (err && err.message) ? err.message : '';
+              if (errMsg.indexOf('PGRST204') !== -1 || errMsg.indexOf('column') !== -1 || errMsg.indexOf('HTTP 400') !== -1) {
+                var fallbackText = mediaUrl ? (rawText + '||GC_MEDIA||' + (mediaType || 'image') + '|' + mediaUrl) : rawText;
+                var fallbackMsg = {
+                  id: msgId,
+                  sender_id: state.currentUser.id,
+                  receiver_id: state.activeChatUserId,
+                  text: fallbackText
+                };
+                sbFetch('gc_direct_messages', {
+                  method: 'POST',
+                  body: JSON.stringify(fallbackMsg)
+                }).then(onSendSuccess).catch(function (err2) {
+                  showToast('Message error: ' + err2.message, true);
+                });
+              } else {
+                showToast('Message error: ' + errMsg, true);
+              }
+            });
+          };
+        }
+
+        var delMsgBtns = document.querySelectorAll('[data-del-msg]');
+        for (var dm = 0; dm < delMsgBtns.length; dm++) {
+          delMsgBtns[dm].onclick = function () {
+            var mid = this.getAttribute('data-del-msg');
+            sbFetch('gc_direct_messages?id=eq.' + encodeURIComponent(mid), { method: 'DELETE' })
+              .then(function () {
+                showToast('🗑️ Message deleted');
+                loadAllData();
+              });
+          };
+        }
+
+        // Voice & Video Calls
+        var btnVoiceCall = document.getElementById('btn-voice-call');
+        if (btnVoiceCall) {
+          btnVoiceCall.onclick = function () {
+            initiateCallToPeer(state.activeChatUserId, 'voice');
+          };
+        }
+        var btnVideoCall = document.getElementById('btn-video-call');
+        if (btnVideoCall) {
+          btnVideoCall.onclick = function () {
+            initiateCallToPeer(state.activeChatUserId, 'video');
+          };
+        }
+
+        var callPeerBtns = document.querySelectorAll('[data-call-peer]');
+        for (var cp = 0; cp < callPeerBtns.length; cp++) {
+          callPeerBtns[cp].onclick = function () {
+            var pid = this.getAttribute('data-call-peer');
+            var ctype = this.getAttribute('data-call-type') || 'voice';
+            initiateCallToPeer(pid, ctype);
+          };
+        }
+
+        var btnAnswerCall = document.getElementById('btn-answer-call');
+        if (btnAnswerCall) {
+          btnAnswerCall.onclick = function () {
+            if (!state.callState) return;
+            var peerId = state.callState.peer.id;
+            stopCallRingtone();
+            state.callState.status = 'active';
+            render();
+            sbFetch('gc_direct_messages', {
+              method: 'POST',
+              body: JSON.stringify({
+                id: 'call_ans_' + Date.now(),
+                sender_id: state.currentUser.id,
+                receiver_id: peerId,
+                text: '||GC_CALL_ANSWER||'
+              })
+            }).catch(function () {});
+          };
+        }
+
+        var btnEndCall = document.getElementById('btn-end-call');
+        if (btnEndCall) {
+          btnEndCall.onclick = function () {
+            var peerId = state.callState && state.callState.peer ? state.callState.peer.id : null;
+            stopCallRingtone();
+            state.callState = null;
+            render();
+            if (peerId && state.currentUser) {
+              sbFetch('gc_direct_messages', {
+                method: 'POST',
+                body: JSON.stringify({
+                  id: 'call_end_' + Date.now(),
+                  sender_id: state.currentUser.id,
+                  receiver_id: peerId,
+                  text: '||GC_CALL_END||'
+                })
+              }).catch(function () {});
+            }
+          };
+        }
+
+        // Quick Sell in Market
+        var btnQuickSell = document.getElementById('btn-quick-sell');
+        if (btnQuickSell) {
+          btnQuickSell.onclick = function () {
+            var prodTitle = window.prompt('Item Title:');
+            if (!prodTitle) return;
+            var prodPrice = window.prompt('Price (PHP):', '250');
+            if (!prodPrice) return;
+            var newProd = {
+              id: 'pr_' + Date.now(),
+              seller_id: state.currentUser.id,
+              title: prodTitle.trim(),
+              price: parseFloat(prodPrice) || 0,
+              category: 'others',
+              is_available: true
+            };
+            sbFetch('gc_products', {
+              method: 'POST',
+              body: JSON.stringify(newProd)
+            }).then(function () {
+              showToast('🛍️ Item listed in Marketplace!');
+              loadAllData();
+            });
+          };
+        }
+
+        // Shared Album Upload
+        var albumPhotoFile = document.getElementById('album-photo-file');
+        if (albumPhotoFile) {
+          albumPhotoFile.onchange = function () {
+            var file = this.files && this.files[0];
+            if (!file) return;
+            uploadFileToSupabase(file).then(function (url) {
+              if (!url) return;
+              var newPhoto = {
+                id: 'ph_' + Date.now(),
+                owner_id: state.currentUser.id,
+                title: file.name.replace(/\.[^/.]+$/, ''),
+                image_url: url,
+                source: 'album'
+              };
+              sbFetch('gc_album_photos', {
+                method: 'POST',
+                body: JSON.stringify(newPhoto)
+              }).then(function () {
+                showToast('🖼️ Photo added to Shared Album!');
+                loadAllData();
+              });
+            });
+          };
+        }
       }
+
+      // Initial render & data fetch
       render();
-      if (state.currentUser) loadAllData();
+      if (state.currentUser) {
+        loadAllData();
+      }
     })();
   </script>
 </body>
