@@ -197,7 +197,6 @@
         sellDescription: '',
         sellImageUrl: '',
         lastSeenNotifAt: localStorage.getItem('gc_last_seen_notif_at') || '',
-        notifFilter: 'all',
         commentDrafts: {},
         chatSearch: '',
         chatFolderOpen: true
@@ -915,8 +914,8 @@
               '<button id="btn-theme-toggle" title="Switch Day / Night Theme" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(34,211,238,0.35);background:rgba(34,211,238,0.12);color:#fde047;font-size:13px;cursor:pointer;">' + (state.theme === 'dark' ? '☀️' : '🌙') + '</button>' +
               '<button id="btn-lang-toggle" style="padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;">' + (state.lang === 'en' ? 'EN' : 'TL') + '</button>' +
               '<button id="btn-invite" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#38bdf8;font-size:13px;cursor:pointer;" title="Copy Invite Link">🔗</button>' +
-              '<button id="btn-notifications" data-nav="notifications" title="Notifications (Missed Calls, Messages, @Mentions, Likes, Comments)" style="position:relative;padding:6px 12px;border-radius:999px;border:1px solid ' + (state.tab === 'notifications' ? '#22d3ee' : 'rgba(251,191,36,0.5)') + ';background:' + (state.tab === 'notifications' ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'rgba(251,191,36,0.18)') + ';color:#fde047;font-size:11.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">🔔 <span>Notifications</span>' +
-                (unreadNotifs > 0 ? '<span style="background:#ef4444;color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:999px;box-shadow:0 0 8px rgba(239,68,68,0.7);">' + unreadNotifs + '</span>' : '') +
+              '<button id="btn-notifications" data-nav="notifications" title="Notifications (Calls, Mentions, Likes, Comments)" style="position:relative;padding:6px 11px;border-radius:999px;border:1px solid ' + (state.tab === 'notifications' ? '#22d3ee' : 'rgba(251,191,36,0.45)') + ';background:' + (state.tab === 'notifications' ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'rgba(251,191,36,0.15)') + ';color:#fde047;font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">🔔 <span>Alerts</span>' +
+                (unreadNotifs > 0 ? '<span style="background:#ef4444;color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:999px;">' + unreadNotifs + '</span>' : '') +
               '</button>' +
               '<button id="btn-sound-toggle" title="Toggle Sound Chime" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#e2e8f0;font-size:13px;cursor:pointer;">' + (state.soundEnabled ? '🔊' : '🔇') + '</button>' +
               '<button id="btn-logout" style="padding:5px 10px;border-radius:999px;border:1px solid rgba(244,63,94,0.35);background:rgba(244,63,94,0.14);color:#fda4af;font-size:11px;font-weight:700;cursor:pointer;">Exit</button>' +
@@ -930,9 +929,6 @@
             '<button type="button" data-nav="group_chat" style="padding:7px 14px;border-radius:999px;border:1px solid ' + (state.tab === 'chat' && (!state.activeChatUserId || state.activeChatUserId === 'group_global') ? '#22d3ee' : 'rgba(255,255,255,0.14)') + ';background:' + (state.tab === 'chat' && (!state.activeChatUserId || state.activeChatUserId === 'group_global') ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'rgba(255,255,255,0.06)') + ';color:#fff;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">🌐 Group Chat</button>' +
             '<button type="button" data-nav="market" style="padding:7px 14px;border-radius:999px;border:1px solid ' + (state.tab === 'market' ? '#22d3ee' : 'rgba(255,255,255,0.14)') + ';background:' + (state.tab === 'market' ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'rgba(255,255,255,0.06)') + ';color:#fff;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">🛍️ Market</button>' +
             '<button type="button" data-nav="people" style="padding:7px 14px;border-radius:999px;border:1px solid ' + (state.tab === 'people' ? '#22d3ee' : 'rgba(255,255,255,0.14)') + ';background:' + (state.tab === 'people' ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'rgba(255,255,255,0.06)') + ';color:#fff;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">👥 People</button>' +
-            '<button type="button" data-nav="notifications" style="padding:7px 14px;border-radius:999px;border:1px solid ' + (state.tab === 'notifications' ? '#22d3ee' : 'rgba(251,191,36,0.35)') + ';background:' + (state.tab === 'notifications' ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'rgba(251,191,36,0.12)') + ';color:#fde047;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">🔔 Notifications' +
-              (unreadNotifs > 0 ? ' <span style="background:#ef4444;color:#fff;font-size:10px;padding:1px 6px;border-radius:999px;">' + unreadNotifs + '</span>' : '') +
-            '</button>' +
           '</div>';
 
         html += '<div style="padding:14px 16px 24px;flex:1;">';
@@ -1359,48 +1355,28 @@
         }
 
         if (state.tab === 'notifications') {
-          var filteredNotifs = notifs.filter(function (nf) {
-            if (state.notifFilter === 'all') return true;
-            return nf.type === state.notifFilter;
-          });
-          var filterTabs = [
-            { id: 'all', label: 'All (' + notifs.length + ')' },
-            { id: 'call', label: '📞❌ Missed Calls' },
-            { id: 'message', label: '💬 Messages' },
-            { id: 'mention', label: '🏷️ @Mentions' },
-            { id: 'like', label: '❤️ Likes' },
-            { id: 'comment', label: '💬 Comments' }
-          ];
-
           html +=
             '<div class="gc-card-surface" style="background:rgba(19,14,48,0.9);border:1px solid rgba(251,191,36,0.32);border-radius:22px;padding:16px;">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">' +
                 '<div>' +
                   '<div style="font-size:16px;font-weight:900;color:#fde047;">🔔 Notifications & Activity Center</div>' +
-                  '<div class="gc-muted-text" style="font-size:11px;color:#94a3b8;">Check missed calls, new messages, @name mentions, post likes & comments</div>' +
+                  '<div class="gc-muted-text" style="font-size:11px;color:#94a3b8;">Missed calls, messages, @name mentions, post likes & comments</div>' +
                 '</div>' +
                 '<button id="btn-mark-notifs-read" style="padding:7px 13px;border-radius:999px;border:1px solid rgba(34,211,238,0.35);background:rgba(34,211,238,0.14);color:#67e8f9;font-size:11px;font-weight:800;cursor:pointer;">✔ Mark All Read</button>' +
-              '</div>' +
-              '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">' +
-                filterTabs.map(function (ft) {
-                  var activeF = state.notifFilter === ft.id;
-                  return '<button class="btn-notif-filter" data-filter="' + ft.id + '" style="padding:6px 11px;border-radius:999px;border:1px solid ' + (activeF ? '#22d3ee' : 'rgba(255,255,255,0.14)') + ';background:' + (activeF ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'rgba(255,255,255,0.05)') + ';color:#fff;font-size:11px;font-weight:700;cursor:pointer;">' + ft.label + '</button>';
-                }).join('') +
               '</div>';
 
-          if (filteredNotifs.length === 0) {
-            html += '<div class="gc-muted-text" style="padding:26px;text-align:center;color:#94a3b8;font-size:13px;">No notifications in this category yet. Missed calls (📞❌), new messages (💬), @mentions, post likes (❤️), and comments (💬) appear here in real time!</div>';
+          if (notifs.length === 0) {
+            html += '<div class="gc-muted-text" style="padding:26px;text-align:center;color:#94a3b8;font-size:13px;">No notifications yet. Missed calls, new messages, @mentions, likes, and comments will appear here!</div>';
           } else {
             html += '<div style="display:flex;flex-direction:column;gap:8px;">';
-            for (var ni = 0; ni < filteredNotifs.length; ni++) {
-              var nf = filteredNotifs[ni];
-              var isUnreadItem = !state.lastSeenNotifAt || String(nf.created_at || '') > state.lastSeenNotifAt;
+            for (var ni = 0; ni < notifs.length; ni++) {
+              var nf = notifs[ni];
               html +=
-                '<button class="btn-open-notif" data-tab="' + escapeHtml(nf.navTab || 'feed') + '" data-peer="' + escapeHtml(nf.peerId || '') + '" style="width:100%;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid ' + (isUnreadItem ? 'rgba(251,191,36,0.45)' : 'rgba(255,255,255,0.1)') + ';background:' + (isUnreadItem ? 'rgba(251,191,36,0.1)' : 'rgba(255,255,255,0.04)') + ';color:#fff;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
+                '<button class="btn-open-notif" data-tab="' + escapeHtml(nf.navTab || 'feed') + '" data-peer="' + escapeHtml(nf.peerId || '') + '" style="width:100%;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);color:#fff;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
                   '<div style="display:flex;align-items:flex-start;gap:10px;min-width:0;">' +
                     '<div style="font-size:18px;line-height:1.2;">' + nf.icon + '</div>' +
                     '<div style="min-width:0;">' +
-                      '<div style="font-size:13px;font-weight:800;">' + escapeHtml(nf.title) + (isUnreadItem ? ' <span style="font-size:9.5px;background:#ef4444;color:#fff;padding:1px 6px;border-radius:999px;margin-left:4px;">NEW</span>' : '') + '</div>' +
+                      '<div style="font-size:13px;font-weight:800;">' + escapeHtml(nf.title) + '</div>' +
                       (nf.detail ? '<div class="gc-muted-text" style="font-size:11.5px;color:#cbd5e1;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px;">' + escapeHtml(nf.detail) + '</div>' : '') +
                       '<div class="gc-muted-text" style="font-size:10px;color:#94a3b8;margin-top:4px;">' + formatTime(nf.created_at) + '</div>' +
                     '</div>' +
@@ -1674,10 +1650,22 @@
           };
         }
 
-        var notifFilterBtns = document.querySelectorAll('.btn-notif-filter');
-        for (var nfb = 0; nfb < notifFilterBtns.length; nfb++) {
-          notifFilterBtns[nfb].onclick = function () {
-            state.notifFilter = this.getAttribute('data-filter') || 'all';
+        var openNotifBtns = document.querySelectorAll('.btn-open-notif');
+        for (var onb = 0; onb < openNotifBtns.length; onb++) {
+          openNotifBtns[onb].onclick = function () {
+            var targetTab = this.getAttribute('data-tab') || 'feed';
+            var targetPeer = this.getAttribute('data-peer');
+            state.lastSeenNotifAt = new Date().toISOString();
+            localStorage.setItem('gc_last_seen_notif_at', state.lastSeenNotifAt);
+            if (targetTab === 'group_chat') {
+              state.activeChatUserId = 'group_global';
+              state.tab = 'chat';
+            } else if (targetTab === 'chat') {
+              if (targetPeer) state.activeChatUserId = targetPeer;
+              state.tab = 'chat';
+            } else {
+              state.tab = targetTab;
+            }
             render();
           };
         }
