@@ -3,1433 +3,2015 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Global Connect — Connecting People, Connecting the World.</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300E5FF'/%3E%3Cstop offset='50%25' stop-color='%239D4EDD'/%3E%3Cstop offset='100%25' stop-color='%23FF4A7A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='32' fill='%230C0924'/%3E%3Ccircle cx='60' cy='60' r='36' fill='none' stroke='url(%23g)' stroke-width='8'/%3E%3Cellipse cx='60' cy='60' rx='18' ry='36' fill='none' stroke='%2300E5FF' stroke-width='4'/%3E%3Cline x1='24' y1='60' x2='96' y2='60' stroke='%2300E5FF' stroke-width='4'/%3E%3C/svg%3E" />
-  <link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='32' fill='%230C0924'/%3E%3Ccircle cx='60' cy='60' r='36' fill='none' stroke='%2300E5FF' stroke-width='8'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='32' fill='%230C0924'/%3E%3Ccircle cx='60' cy='60' r='36' fill='none' stroke='%2300E5FF' stroke-width='8'/%3E%3C/svg%3E" />
-  <meta name="theme-color" content="#0C0924" />
+  <title>Global Connect - Connecting People, Connecting the World</title>
+  <meta name="theme-color" content="#2563EB" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Global Connect" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React 18 & Babel Standalone -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
+    }
+    html, body, #root {
+      width: 100%;
+      max-width: 100vw;
       margin: 0;
       padding: 0;
+      overflow-x: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      -webkit-tap-highlight-color: transparent;
     }
-
-    body {
-      background: #060412;
-      color: #f1f5f9;
-      min-height: 100vh;
-      overflow-x: hidden;
-      transition: background 0.3s ease, color 0.3s ease;
-    }
-
-    body.day-mode {
-      background: #e8eef7;
-      color: #0f172a;
-    }
-
-    .gc-shell {
-      min-height: 100vh;
+    /* Strict Mobile Header & Tab Grid (Impossible to Overlap) */
+    .gc-mobile-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
       width: 100%;
-      display: flex;
-      justify-content: center;
-      padding: 0;
+      max-width: 100vw;
+      overflow: hidden;
     }
-
-    .gc-frame {
-      position: relative;
+    .gc-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
       width: 100%;
-      max-width: 1180px;
-      min-height: 100vh;
-      background: #0C0924;
-      color: #f1f5f9;
-      display: flex;
-      flex-direction: column;
-      overflow-x: hidden;
-      transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
     }
-
-    body.day-mode .gc-frame {
-      background: #f4f7fc;
-      color: #0f172a;
-    }
-
-    @media (min-width: 768px) {
-      .gc-shell {
-        padding: 18px 24px;
+    @media (min-width: 640px) {
+      .gc-nav-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
       }
-      .gc-frame {
-        min-height: calc(100vh - 36px);
-        border-radius: 26px;
-        border: 1px solid rgba(34, 211, 238, 0.22);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
-      }
-      body.day-mode .gc-frame {
-        border: 1px solid rgba(14, 116, 144, 0.22);
-        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
-      }
-    }
-
-    /* Day Mode Overrides for Glass Cards, Inputs & Header */
-    body.day-mode header {
-      background: rgba(255, 255, 255, 0.94) !important;
-      border-bottom-color: rgba(15, 23, 42, 0.1) !important;
-    }
-    body.day-mode .gc-card-surface {
-      background: rgba(255, 255, 255, 0.94) !important;
-      border-color: rgba(15, 23, 42, 0.1) !important;
-      color: #0f172a !important;
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
-    }
-    body.day-mode .gc-sub-surface {
-      background: #eef2f9 !important;
-      border-color: rgba(15, 23, 42, 0.1) !important;
-      color: #1e293b !important;
-    }
-    body.day-mode input,
-    body.day-mode textarea,
-    body.day-mode select {
-      background: #ffffff !important;
-      border-color: rgba(15, 23, 42, 0.16) !important;
-      color: #0f172a !important;
-    }
-    body.day-mode nav {
-      background: rgba(255, 255, 255, 0.96) !important;
-      border-color: rgba(15, 23, 42, 0.12) !important;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.15) !important;
-    }
-    body.day-mode .gc-brand-title {
-      background: linear-gradient(90deg, #0f172a, #0284c7, #db2777) !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-    }
-    body.day-mode .gc-muted-text {
-      color: #475569 !important;
-    }
-
-    /* Desktop 2-Column Feed Grid */
-    .gc-feed-layout {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-    @media (min-width: 900px) {
-      .gc-feed-layout {
-        grid-template-columns: 1.65fr 1fr;
-        align-items: start;
-      }
-    }
-
-    /* Responsive Market & Album Grids */
-    .gc-market-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-    }
-    @media (min-width: 768px) {
-      .gc-market-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-    }
-    @media (min-width: 1024px) {
-      .gc-market-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
-    }
-
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.25);
-      border-radius: 999px;
     }
   </style>
 </head>
-<body>
-  <div id="app" class="gc-shell">
-    <div style="margin:auto;color:#67e8f9;font-size:14px;font-weight:700;">🌐 Loading Global Connect...</div>
-  </div>
+<body class="bg-slate-100 text-slate-900">
+  <div id="root"></div>
 
-  <script>
-    (function () {
-      var SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
-      var DEFAULT_SUPABASE_KEY = 'sb_publishable_UMX6yKcEhwmocSSpWc80mg_bk67cx8h';
-      var STORAGE_BUCKET = 'globalconnect-media';
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
 
-      var state = {
-        supabaseKey: DEFAULT_SUPABASE_KEY,
-        theme: localStorage.getItem('gc_theme_mode') || 'dark',
-        lang: 'en',
-        tab: 'feed',
-        authMode: 'login',
-        currentUser: null,
-        users: [],
-        posts: [],
-        products: [],
-        photos: [],
-        messages: [],
-        activeChatUserId: null,
-        soundEnabled: true,
-        lastMsgId: null,
-        handledCallIds: {},
-        toast: null,
-        callState: null, // { type: 'voice'|'video', peer: userObj, status: 'ringing'|'incoming'|'active' }
-        ringTimer: null,
-        postText: '',
-        postMediaUrl: '',
-        postMediaType: '',
-        chatText: '',
-        chatMediaUrl: '',
-        chatMediaType: '',
-        uploading: false
+    // =========================================================================
+    // 1. SUPABASE CLOUD CONFIGURATION (PALITAN NG BUONG KEY MO KUNG KAILANGAN)
+    // =========================================================================
+    const SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_UMX6yKcEhwmocSSpWc80mg_bk67c...';
+    const STORAGE_BUCKET = 'global-connect-media';
+
+    const isConfigured =
+      SUPABASE_URL.startsWith('https://') &&
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_ANON_KEY.includes('...');
+
+    const supabase = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          realtime: { params: { eventsPerSecond: 10 } },
+        })
+      : null;
+
+    // =========================================================================
+    // 2. BRAND LOGO, AVATARS & SOUND EFFECTS
+    // =========================================================================
+    const LOGO_DATA_URI = `data:image/svg+xml;utf8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1D4ED8"/>
+            <stop offset="100%" stop-color="#0EA5E9"/>
+          </linearGradient>
+        </defs>
+        <rect width="120" height="120" rx="28" fill="url(#g1)"/>
+        <circle cx="60" cy="54" r="30" fill="none" stroke="#FFFFFF" stroke-width="4.5"/>
+        <ellipse cx="60" cy="54" rx="14" ry="30" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+        <line x1="30" y1="54" x2="90" y2="54" stroke="#FFFFFF" stroke-width="3.5"/>
+        <path d="M24 72 Q60 98 96 64" fill="none" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/>
+      </svg>`
+    )}`;
+
+    const makeInitialsAvatar = (name = 'GC') => {
+      const clean = (name || 'GC').trim();
+      const parts = clean.split(/\s+/);
+      const initials =
+        parts.length >= 2
+          ? (parts[0][0] + parts[1][0]).toUpperCase()
+          : clean.slice(0, 2).toUpperCase() || 'GC';
+      return `data:image/svg+xml;utf8,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+          <rect width="120" height="120" rx="60" fill="#2563EB"/>
+          <text x="60" y="73" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="800" font-size="42">${initials}</text>
+        </svg>`
+      )}`;
+    };
+
+    const safeImgSrc = (url, fallback = LOGO_DATA_URI) => {
+      if (!url || typeof url !== 'string') return fallback;
+      if (url.includes('{') || url.includes('%7B')) return fallback;
+      return url;
+    };
+
+    let sharedAudioCtx = null;
+    function getAudioCtx() {
+      if (typeof window === 'undefined') return null;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      return sharedAudioCtx;
+    }
+
+    function playSoundEffect(type = 'chat') {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        if (type === 'chat') {
+          [587.33, 880].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.2, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.16);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.17);
+          });
+        } else if (type === 'ring') {
+          [659.25, 783.99, 987.77, 1174.66].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+            gain.gain.setValueAtTime(0.24, now + idx * 0.13);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.13);
+            osc.stop(now + idx * 0.13 + 0.23);
+          });
+        } else {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(740, now);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        }
+      } catch (_e) {}
+    }
+
+    // =========================================================================
+    // 3. MAIN APPLICATION COMPONENT
+    // =========================================================================
+    function App() {
+      const [lang, setLang] = useState('en');
+      const [darkMode, setDarkMode] = useState(false);
+      const [soundEnabled, setSoundEnabled] = useState(true);
+      const [activeTab, setActiveTab] = useState('messages');
+      const [toast, setToast] = useState('');
+
+      // Auth & Users
+      const [users, setUsers] = useState([]);
+      const [currentUserId, setCurrentUserId] = useState(() => localStorage.getItem('gc_user_id') || '');
+      const [authMode, setAuthMode] = useState('login');
+      const [loginUsername, setLoginUsername] = useState('');
+      const [loginPassword, setLoginPassword] = useState('');
+      const [regName, setRegName] = useState('');
+      const [regUsername, setRegUsername] = useState('');
+      const [regPassword, setRegPassword] = useState('');
+      const [authError, setAuthError] = useState('');
+      const [loadingData, setLoadingData] = useState(false);
+
+      // Content States
+      const [posts, setPosts] = useState([]);
+      const [products, setProducts] = useState([]);
+      const [albumPhotos, setAlbumPhotos] = useState([]);
+      const [directMessages, setDirectMessages] = useState([]);
+
+      // Feed Composer
+      const [newPostText, setNewPostText] = useState('');
+      const [newPostMedia, setNewPostMedia] = useState(null);
+      const [commentInputs, setCommentInputs] = useState({});
+
+      // Marketplace Composer
+      const [prodTitle, setProdTitle] = useState('');
+      const [prodPrice, setProdPrice] = useState('');
+      const [prodLocation, setProdLocation] = useState('');
+      const [prodDesc, setProdDesc] = useState('');
+      const [prodImage, setProdImage] = useState('');
+
+      // Album Composer
+      const [albumTitle, setAlbumTitle] = useState('');
+      const [albumImage, setAlbumImage] = useState('');
+
+      // Chat & Attachments
+      const [activeChatId, setActiveChatId] = useState('');
+      const [chatInput, setChatInput] = useState('');
+      const [chatAttachment, setChatAttachment] = useState(null);
+      const [uploadingChatMedia, setUploadingChatMedia] = useState(false);
+
+      // Voice & Video Call States (WebRTC + Supabase Broadcast Signaling)
+      const [callState, setCallState] = useState(null);
+      // callState shape: { status: 'calling'|'incoming'|'connected', type: 'voice'|'video', peerId: string, callId: string, offer?: any }
+      const [isMuted, setIsMuted] = useState(false);
+      const [isCamOff, setIsCamOff] = useState(false);
+      const [callSeconds, setCallSeconds] = useState(0);
+
+      const localVideoRef = useRef(null);
+      const remoteVideoRef = useRef(null);
+      const localStreamRef = useRef(null);
+      const pcRef = useRef(null);
+      const chatEndRef = useRef(null);
+
+      // Refs for Realtime closures
+      const currentUserIdRef = useRef(currentUserId);
+      const activeTabRef = useRef(activeTab);
+      const activeChatIdRef = useRef(activeChatId);
+      const soundEnabledRef = useRef(soundEnabled);
+      const knownMsgIdsRef = useRef(new Set());
+      const initialLoadDoneRef = useRef(false);
+      const realtimeHubRef = useRef(null);
+      const realtimeStatusRef = useRef('CONNECTING');
+
+      useEffect(() => { currentUserIdRef.current = currentUserId; }, [currentUserId]);
+      useEffect(() => { activeTabRef.current = activeTab; }, [activeTab]);
+      useEffect(() => { activeChatIdRef.current = activeChatId; }, [activeChatId]);
+      useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
+
+      // Unlock mobile audio on first touch
+      useEffect(() => {
+        const unlock = () => getAudioCtx();
+        window.addEventListener('pointerdown', unlock, { once: true });
+        return () => window.removeEventListener('pointerdown', unlock);
+      }, []);
+
+      // Call Timer
+      useEffect(() => {
+        if (!callState || callState.status !== 'connected') {
+          setCallSeconds(0);
+          return;
+        }
+        const t = setInterval(() => setCallSeconds((s) => s + 1), 1000);
+        return () => clearInterval(t);
+      }, [callState?.status]);
+
+      const formatTimer = (sec) => {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
       };
 
-      function applyThemeClass() {
-        if (state.theme === 'day') {
-          document.body.classList.add('day-mode');
-        } else {
-          document.body.classList.remove('day-mode');
+      const showToast = (msg, playChime = false) => {
+        setToast(msg);
+        if (playChime && soundEnabledRef.current) playSoundEffect('notif');
+        setTimeout(() => setToast(''), 3200);
+      };
+
+      const currentUser = users.find((u) => u.id === currentUserId) || null;
+      const otherMembers = users.filter((u) => u.id !== currentUserId);
+
+      // Auto-select first member in Chat so Call, Video Call, and Photo/Video buttons appear immediately
+      useEffect(() => {
+        if (!activeChatId && otherMembers.length > 0) {
+          setActiveChatId(otherMembers[0].id);
         }
-      }
-      applyThemeClass();
+      }, [otherMembers.length, activeChatId]);
 
-      function esc(str) {
-        if (str === null || str === undefined) return '';
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#039;');
-      }
+      const chatPartner = users.find((u) => u.id === activeChatId) || otherMembers[0] || null;
 
-      function showToast(msg, isError) {
-        state.toast = { msg: msg, isError: !!isError };
-        render();
-        setTimeout(function () {
-          state.toast = null;
-          render();
-        }, 3500);
-      }
-
-      // Pleasant 2-note chime for chat messages
-      function playChime() {
-        if (!state.soundEnabled) return;
-        try {
-          var AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          var ctx = new AudioCtx();
-          var now = ctx.currentTime;
-
-          var osc1 = ctx.createOscillator();
-          var gain1 = ctx.createGain();
-          osc1.type = 'sine';
-          osc1.frequency.setValueAtTime(659.25, now);
-          gain1.gain.setValueAtTime(0.14, now);
-          gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-          osc1.connect(gain1);
-          gain1.connect(ctx.destination);
-          osc1.start(now);
-          osc1.stop(now + 0.17);
-
-          var osc2 = ctx.createOscillator();
-          var gain2 = ctx.createGain();
-          osc2.type = 'sine';
-          osc2.frequency.setValueAtTime(880, now + 0.12);
-          gain2.gain.setValueAtTime(0.16, now + 0.12);
-          gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-          osc2.connect(gain2);
-          gain2.connect(ctx.destination);
-          osc2.start(now + 0.12);
-          osc2.stop(now + 0.35);
-        } catch (e) {}
-      }
-
-      function playSingleRingBurst() {
-        if (!state.soundEnabled) return;
-        try {
-          var AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          var ctx = new AudioCtx();
-          var now = ctx.currentTime;
-
-          var oscA = ctx.createOscillator();
-          var oscB = ctx.createOscillator();
-          var gain = ctx.createGain();
-
-          oscA.type = 'sine';
-          oscB.type = 'sine';
-          oscA.frequency.setValueAtTime(440, now);
-          oscB.frequency.setValueAtTime(480, now);
-
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(0.12, now + 0.05);
-          gain.gain.setValueAtTime(0.12, now + 0.85);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
-
-          oscA.connect(gain);
-          oscB.connect(gain);
-          gain.connect(ctx.destination);
-
-          oscA.start(now);
-          oscB.start(now);
-          oscA.stop(now + 0.96);
-          oscB.stop(now + 0.96);
-        } catch (e) {}
-      }
-
-      function startCallRingtone() {
-        stopCallRingtone();
-        playSingleRingBurst();
-        state.ringTimer = setInterval(function () {
-          if (state.callState && (state.callState.status === 'ringing' || state.callState.status === 'incoming')) {
-            playSingleRingBurst();
-          } else {
-            stopCallRingtone();
-          }
-        }, 2200);
-      }
-
-      function stopCallRingtone() {
-        if (state.ringTimer) {
-          clearInterval(state.ringTimer);
-          state.ringTimer = null;
+      // =======================================================================
+      // 4. CLOUD FILE UPLOAD HELPER (SUPABASE STORAGE + DATA URL FALLBACK)
+      // =======================================================================
+      const uploadFileToCloud = async (file, folder = 'chat') => {
+        if (!file) return null;
+        if (supabase) {
+          try {
+            const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+            const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+            const { error } = await supabase.storage
+              .from(STORAGE_BUCKET)
+              .upload(path, file, { cacheControl: '3600', upsert: false });
+            if (!error) {
+              const { data } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+              if (data?.publicUrl) return data.publicUrl;
+            }
+          } catch (_e) {}
         }
-      }
-
-      function sbFetch(path, options) {
-        options = options || {};
-        var headers = Object.assign({
-          'apikey': state.supabaseKey,
-          'Authorization': 'Bearer ' + state.supabaseKey,
-          'Content-Type': 'application/json'
-        }, options.headers || {});
-
-        return fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, options, { headers: headers }))
-          .then(function (res) {
-            if (!res.ok) {
-              return res.text().then(function (t) {
-                throw new Error('HTTP ' + res.status + ': ' + t);
-              });
-            }
-            if (res.status === 204) return null;
-            return res.text().then(function (txt) {
-              return txt ? JSON.parse(txt) : null;
-            });
-          });
-      }
-
-      function fileToCompressedDataUrl(file) {
-        return new Promise(function (resolve) {
-          if (!file) return resolve('');
-          if (file.type && file.type.indexOf('image/') === 0) {
-            var reader = new FileReader();
-            reader.onload = function (ev) {
-              var img = new Image();
-              img.onload = function () {
-                var maxDim = 960;
-                var w = img.width;
-                var h = img.height;
-                if (w > maxDim || h > maxDim) {
-                  if (w > h) {
-                    h = Math.round(h * (maxDim / w));
-                    w = maxDim;
-                  } else {
-                    w = Math.round(w * (maxDim / h));
-                    h = maxDim;
-                  }
-                }
-                var canvas = document.createElement('canvas');
-                canvas.width = w;
-                canvas.height = h;
-                var ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, w, h);
-                resolve(canvas.toDataURL('image/jpeg', 0.78));
-              };
-              img.onerror = function () { resolve(ev.target.result || ''); };
-              img.src = ev.target.result;
-            };
-            reader.onerror = function () { resolve(''); };
-            reader.readAsDataURL(file);
-          } else {
-            if (file.size > 4 * 1024 * 1024) {
-              showToast('Video too large for fallback (max 4MB). Create "globalconnect-media" bucket in Supabase for large videos.', true);
-              return resolve('');
-            }
-            var vReader = new FileReader();
-            vReader.onload = function (ev) { resolve(ev.target.result || ''); };
-            vReader.onerror = function () { resolve(''); };
-            vReader.readAsDataURL(file);
-          }
+        // Fallback to Data URL if storage policy isn't set yet
+        return await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
         });
-      }
+      };
 
-      function uploadFileToSupabase(file) {
-        if (!file) return Promise.resolve('');
-        state.uploading = true;
-        render();
-        var cleanName = Date.now() + '_' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        var uploadUrl = SUPABASE_URL + '/storage/v1/object/' + STORAGE_BUCKET + '/' + cleanName;
-        var contentType = file.type || (file.name && file.name.match(/\.mp4|\.mov|\.webm/i) ? 'video/mp4' : 'image/jpeg');
-        return fetch(uploadUrl, {
-          method: 'POST',
-          headers: {
-            'apikey': state.supabaseKey,
-            'Authorization': 'Bearer ' + state.supabaseKey,
-            'Content-Type': contentType,
-            'x-upsert': 'true'
-          },
-          body: file
-        })
-          .then(function (res) {
-            if (!res.ok) {
-              return res.text().then(function (txt) {
-                throw new Error(txt || ('HTTP ' + res.status));
+      // =======================================================================
+      // 5. LOAD DATA FROM SUPABASE
+      // =======================================================================
+      const fetchAllCloudData = async (silent = false) => {
+        if (!supabase) return;
+        if (!silent) setLoadingData(true);
+        try {
+          const [uRes, pRes, prRes, aRes, mRes] = await Promise.all([
+            supabase.from('gc_users').select('*').order('created_at', { ascending: true }),
+            supabase.from('gc_posts').select('*').order('created_at', { ascending: false }),
+            supabase.from('gc_products').select('*').order('created_at', { ascending: false }),
+            supabase.from('gc_album_photos').select('*').order('created_at', { ascending: false }),
+            supabase.from('gc_direct_messages').select('*').order('created_at', { ascending: true }),
+          ]);
+
+          if (uRes.data) setUsers(uRes.data);
+          if (pRes.data) setPosts(pRes.data);
+          if (prRes.data) setProducts(prRes.data);
+          if (aRes.data) setAlbumPhotos(aRes.data);
+          if (mRes.data) {
+            mRes.data.forEach((m) => knownMsgIdsRef.current.add(m.id));
+            initialLoadDoneRef.current = true;
+            setDirectMessages(mRes.data);
+          }
+        } catch (_e) {
+        } finally {
+          if (!silent) setLoadingData(false);
+        }
+      };
+
+      const loadMessagesOnly = async () => {
+        if (!supabase) return;
+        try {
+          const { data } = await supabase
+            .from('gc_direct_messages')
+            .select('*')
+            .order('created_at', { ascending: true });
+          if (data) {
+            const uid = currentUserIdRef.current;
+            if (initialLoadDoneRef.current && uid) {
+              const incoming = data.filter(
+                (m) => !knownMsgIdsRef.current.has(m.id) && m.receiver_id === uid && m.sender_id !== uid
+              );
+              if (incoming.length > 0 && soundEnabledRef.current) {
+                playSoundEffect('chat');
+              }
+            }
+            data.forEach((m) => knownMsgIdsRef.current.add(m.id));
+            initialLoadDoneRef.current = true;
+            setDirectMessages((prev) => {
+              if (
+                prev.length === data.length &&
+                prev[prev.length - 1]?.id === data[data.length - 1]?.id
+              ) {
+                return prev;
+              }
+              return data;
+            });
+          }
+        } catch (_e) {}
+      };
+
+      useEffect(() => {
+        fetchAllCloudData(false);
+      }, []);
+
+      // =======================================================================
+      // 6. REAL-TIME HUB (SUB-SECOND CHAT, DELETE SYNC, & CALL SIGNALING)
+      // =======================================================================
+      const sendInstantHubEvent = async (event, payload) => {
+        if (!supabase) return;
+        try {
+          if (realtimeHubRef.current && realtimeStatusRef.current === 'SUBSCRIBED') {
+            await realtimeHubRef.current.send({ type: 'broadcast', event, payload });
+            return;
+          }
+          const temp = supabase.channel('gc-realtime-hub', {
+            config: { broadcast: { self: false, ack: false } },
+          });
+          temp.subscribe((st) => {
+            if (st === 'SUBSCRIBED') {
+              temp.send({ type: 'broadcast', event, payload }).finally(() => {
+                setTimeout(() => supabase.removeChannel(temp), 400);
               });
             }
-            state.uploading = false;
-            return SUPABASE_URL + '/storage/v1/object/public/' + STORAGE_BUCKET + '/' + cleanName;
+          });
+        } catch (_e) {}
+      };
+
+      const appendIncomingDm = (msg) => {
+        if (!msg || !msg.id) return;
+        const already = knownMsgIdsRef.current.has(msg.id);
+        knownMsgIdsRef.current.add(msg.id);
+        setDirectMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+
+        const uid = currentUserIdRef.current;
+        if (!already && uid && msg.receiver_id === uid && msg.sender_id !== uid) {
+          if (soundEnabledRef.current) playSoundEffect('chat');
+          if (activeTabRef.current !== 'messages') {
+            showToast('💬 New chat message received!', false);
+          }
+        }
+      };
+
+      const removeDeletedDm = (id) => {
+        if (!id) return;
+        knownMsgIdsRef.current.delete(id);
+        setDirectMessages((prev) => prev.filter((m) => m.id !== id));
+      };
+
+      useEffect(() => {
+        if (!supabase) return;
+
+        const channel = supabase
+          .channel('gc-realtime-hub', {
+            config: { broadcast: { self: false, ack: false } },
           })
-          .catch(function () {
-            // Fallback to mobile-compressed data URL if storage bucket/policy isn't configured yet
-            return fileToCompressedDataUrl(file).then(function (fallbackUrl) {
-              state.uploading = false;
-              if (!fallbackUrl) {
-                showToast('Media upload failed. Please check Supabase Storage bucket.', true);
-              }
-              return fallbackUrl;
-            });
+          .on('broadcast', { event: 'dm_send' }, ({ payload }) => {
+            if (payload?.message) appendIncomingDm(payload.message);
+          })
+          .on('broadcast', { event: 'dm_delete' }, ({ payload }) => {
+            if (payload?.id) removeDeletedDm(payload.id);
+          })
+          .on('broadcast', { event: 'call_signal' }, ({ payload }) => {
+            handleIncomingCallSignal(payload);
+          })
+          .on(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'gc_direct_messages' },
+            (payload) => {
+              if (payload?.new) appendIncomingDm(payload.new);
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: 'DELETE', schema: 'public', table: 'gc_direct_messages' },
+            (payload) => {
+              if (payload?.old?.id) removeDeletedDm(payload.old.id);
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'gc_posts' },
+            () => fetchAllCloudData(true)
+          )
+          .subscribe((status) => {
+            realtimeStatusRef.current = status;
           });
-      }
 
-      function loadAllData(silent) {
-        return Promise.all([
-          sbFetch('gc_users?select=*&order=created_at.asc').catch(function () { return []; }),
-          sbFetch('gc_posts?select=*&order=created_at.desc').catch(function () { return []; }),
-          sbFetch('gc_products?select=*&order=created_at.desc').catch(function () { return []; }),
-          sbFetch('gc_album_photos?select=*&order=created_at.desc').catch(function () { return []; }),
-          sbFetch('gc_direct_messages?select=*&order=created_at.asc').catch(function () { return []; })
-        ]).then(function (results) {
-          state.users = results[0] || [];
-          state.posts = results[1] || [];
-          state.products = results[2] || [];
-          state.photos = results[3] || [];
-          var msgs = results[4] || [];
+        realtimeHubRef.current = channel;
 
-          if (msgs.length > 0) {
-            var newest = msgs[msgs.length - 1];
-            if (state.lastMsgId && newest.id !== state.lastMsgId && state.currentUser && newest.receiver_id === state.currentUser.id) {
-              var nTxt = newest.text || '';
-              if (nTxt.indexOf('||GC_CALL||') === 0 && !state.handledCallIds[newest.id]) {
-                state.handledCallIds[newest.id] = true;
-                var callKind = nTxt.indexOf('video') !== -1 ? 'video' : 'voice';
-                var callerObj = getUserById(newest.sender_id);
-                state.callState = {
-                  type: callKind,
-                  peer: callerObj,
-                  status: 'incoming',
-                  callMsgId: newest.id
-                };
-                startCallRingtone();
-                showToast((callKind === 'video' ? '📹 Incoming Video Call from ' : '📞 Incoming Voice Call from ') + callerObj.name);
-              } else if (nTxt.indexOf('||GC_CALL_END||') === 0 && !state.handledCallIds[newest.id]) {
-                state.handledCallIds[newest.id] = true;
-                if (state.callState) {
-                  stopCallRingtone();
-                  state.callState = null;
-                  showToast('📴 Call ended');
-                }
-              } else if (nTxt.indexOf('||GC_CALL_ANSWER||') === 0 && !state.handledCallIds[newest.id]) {
-                state.handledCallIds[newest.id] = true;
-                if (state.callState && state.callState.status === 'ringing') {
-                  stopCallRingtone();
-                  state.callState.status = 'active';
-                  showToast('✅ Connected with ' + state.callState.peer.name);
-                }
-              } else if (nTxt.indexOf('||GC_CALL') !== 0) {
-                playChime();
-                showToast('💬 New message received!');
-              }
-            }
-            state.lastMsgId = newest.id;
+        // 1.2s ultra-fast fallback sync when Chat is open
+        const fastLoop = setInterval(() => {
+          if (activeTabRef.current === 'messages') {
+            loadMessagesOnly();
           }
-          state.messages = msgs;
+        }, 1200);
 
-          if (!state.activeChatUserId && state.currentUser && state.users.length > 0) {
-            for (var i = 0; i < state.users.length; i++) {
-              if (state.users[i].id !== state.currentUser.id) {
-                state.activeChatUserId = state.users[i].id;
-                break;
-              }
-            }
-          }
+        const bgLoop = setInterval(() => {
+          loadMessagesOnly();
+        }, 4000);
 
-          if (!silent) render();
-          else render();
+        return () => {
+          clearInterval(fastLoop);
+          clearInterval(bgLoop);
+          realtimeHubRef.current = null;
+          realtimeStatusRef.current = 'CLOSED';
+          supabase.removeChannel(channel);
+        };
+      }, []);
+
+      // Auto-scroll chat to bottom
+      useEffect(() => {
+        if (activeTab === 'messages') {
+          chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, [directMessages.length, activeChatId, activeTab]);
+
+      // =======================================================================
+      // 7. WEBRTC VOICE & VIDEO CALL HANDLERS
+      // =======================================================================
+      const cleanupCallResources = () => {
+        if (localStreamRef.current) {
+          localStreamRef.current.getTracks().forEach((t) => t.stop());
+          localStreamRef.current = null;
+        }
+        if (pcRef.current) {
+          try { pcRef.current.close(); } catch (_e) {}
+          pcRef.current = null;
+        }
+        setIsMuted(false);
+        setIsCamOff(false);
+        setCallState(null);
+      };
+
+      const createPeerConnection = (peerId, callId) => {
+        const pc = new RTCPeerConnection({
+          iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
         });
-      }
+        pc.onicecandidate = (e) => {
+          if (e.candidate) {
+            sendInstantHubEvent('call_signal', {
+              action: 'ice',
+              from: currentUserIdRef.current,
+              to: peerId,
+              callId,
+              candidate: e.candidate,
+            });
+          }
+        };
+        pc.ontrack = (e) => {
+          if (remoteVideoRef.current && e.streams[0]) {
+            remoteVideoRef.current.srcObject = e.streams[0];
+          }
+        };
+        pcRef.current = pc;
+        return pc;
+      };
 
-      // Restore session if available
-      try {
-        var savedUser = localStorage.getItem('gc_user_session');
-        if (savedUser) {
-          state.currentUser = JSON.parse(savedUser);
-        }
-      } catch (e) {}
+      const startCall = async (peerId, type = 'voice') => {
+        if (!currentUserId || !peerId) return;
+        const callId = 'call_' + Date.now();
+        setCallState({ status: 'calling', type, peerId, callId });
 
-      // Background auto-sync every 2.5 seconds for fast call & chat delivery
-      setInterval(function () {
-        if (state.currentUser) {
-          loadAllData(true);
-        }
-      }, 2500);
-
-      function getUserById(id) {
-        for (var i = 0; i < state.users.length; i++) {
-          if (state.users[i].id === id) return state.users[i];
-        }
-        return { id: id, name: 'Member', avatar: '', title: 'Global Connect Member' };
-      }
-
-      function avatarHtml(user, size) {
-        size = size || 38;
-        if (user && user.avatar) {
-          return '<img src="' + esc(user.avatar) + '" alt="' + esc(user.name) + '" style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;object-fit:cover;border:1.5px solid #22d3ee;flex-shrink:0;" />';
-        }
-        var initials = (user && user.name ? user.name : 'GC').slice(0, 2).toUpperCase();
-        return '<div style="width:' + size + 'px;height:' + size + 'px;border-radius:50%;background:linear-gradient(135deg,#06b6d4,#9333ea);color:#fff;font-weight:800;font-size:' + Math.round(size * 0.36) + 'px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' + esc(initials) + '</div>';
-      }
-
-      function formatTime(iso) {
-        if (!iso) return 'Just now';
         try {
-          var d = new Date(iso);
-          return d.toLocaleDateString() + ', ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        } catch (e) {
-          return 'Recently';
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: type === 'video',
+          });
+          localStreamRef.current = stream;
+          if (localVideoRef.current && type === 'video') {
+            localVideoRef.current.srcObject = stream;
+          }
+
+          const pc = createPeerConnection(peerId, callId);
+          stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+
+          sendInstantHubEvent('call_signal', {
+            action: 'offer',
+            from: currentUserId,
+            to: peerId,
+            callId,
+            type,
+            offer,
+          });
+        } catch (err) {
+          // Even if camera/mic permission is unavailable, still ring recipient via signaling
+          sendInstantHubEvent('call_signal', {
+            action: 'offer',
+            from: currentUserId,
+            to: peerId,
+            callId,
+            type,
+            offer: null,
+          });
+          showToast('⚠️ Mic/Camera permission blocked — ringing peer...', false);
         }
-      }
+      };
 
-      function renderLogin() {
-        var isSignup = state.authMode === 'signup';
-        var isDay = state.theme === 'day';
+      const handleIncomingCallSignal = async (sig) => {
+        if (!sig || sig.to !== currentUserIdRef.current) return;
+
+        if (sig.action === 'offer') {
+          if (soundEnabledRef.current) playSoundEffect('ring');
+          setCallState({
+            status: 'incoming',
+            type: sig.type || 'voice',
+            peerId: sig.from,
+            callId: sig.callId,
+            offer: sig.offer,
+          });
+        } else if (sig.action === 'answer') {
+          setCallState((prev) => (prev ? { ...prev, status: 'connected' } : prev));
+          if (pcRef.current && sig.answer) {
+            try {
+              await pcRef.current.setRemoteDescription(new RTCSessionDescription(sig.answer));
+            } catch (_e) {}
+          }
+        } else if (sig.action === 'ice') {
+          if (pcRef.current && sig.candidate) {
+            try {
+              await pcRef.current.addIceCandidate(new RTCIceCandidate(sig.candidate));
+            } catch (_e) {}
+          }
+        } else if (sig.action === 'end') {
+          showToast('📵 Call ended', false);
+          cleanupCallResources();
+        }
+      };
+
+      const acceptIncomingCall = async () => {
+        if (!callState) return;
+        const { peerId, callId, type, offer } = callState;
+        setCallState((prev) => ({ ...prev, status: 'connected' }));
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: type === 'video',
+          });
+          localStreamRef.current = stream;
+          if (localVideoRef.current && type === 'video') {
+            localVideoRef.current.srcObject = stream;
+          }
+
+          const pc = createPeerConnection(peerId, callId);
+          stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+          if (offer) {
+            await pc.setRemoteDescription(new RTCSessionDescription(offer));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            sendInstantHubEvent('call_signal', {
+              action: 'answer',
+              from: currentUserId,
+              to: peerId,
+              callId,
+              answer,
+            });
+          } else {
+            sendInstantHubEvent('call_signal', {
+              action: 'answer',
+              from: currentUserId,
+              to: peerId,
+              callId,
+              answer: null,
+            });
+          }
+        } catch (_e) {
+          sendInstantHubEvent('call_signal', {
+            action: 'answer',
+            from: currentUserId,
+            to: peerId,
+            callId,
+            answer: null,
+          });
+        }
+      };
+
+      const endActiveCall = () => {
+        if (callState?.peerId) {
+          sendInstantHubEvent('call_signal', {
+            action: 'end',
+            from: currentUserId,
+            to: callState.peerId,
+            callId: callState.callId,
+          });
+        }
+        cleanupCallResources();
+      };
+
+      const toggleMuteMic = () => {
+        if (localStreamRef.current) {
+          localStreamRef.current.getAudioTracks().forEach((t) => {
+            t.enabled = !t.enabled;
+          });
+        }
+        setIsMuted((m) => !m);
+      };
+
+      const toggleCamera = () => {
+        if (localStreamRef.current) {
+          localStreamRef.current.getVideoTracks().forEach((t) => {
+            t.enabled = !t.enabled;
+          });
+        }
+        setIsCamOff((c) => !c);
+      };
+
+      // =======================================================================
+      // 8. AUTH HANDLERS (LOGIN / REGISTER / LOGOUT)
+      // =======================================================================
+      const handleLogin = async (e) => {
+        e.preventDefault();
+        setAuthError('');
+        const uname = loginUsername.trim().toLowerCase();
+        const pwd = loginPassword.trim();
+        if (!uname || !pwd) {
+          setAuthError('Please enter both username and password.');
+          return;
+        }
+        const found = users.find(
+          (u) => u.username.toLowerCase() === uname && u.password === pwd
+        );
+        if (found) {
+          setCurrentUserId(found.id);
+          localStorage.setItem('gc_user_id', found.id);
+          showToast(`Welcome back, ${found.name}!`, true);
+          return;
+        }
+        if (supabase) {
+          const { data } = await supabase
+            .from('gc_users')
+            .select('*')
+            .ilike('username', uname)
+            .eq('password', pwd)
+            .maybeSingle();
+          if (data) {
+            setUsers((prev) => (prev.some((x) => x.id === data.id) ? prev : [...prev, data]));
+            setCurrentUserId(data.id);
+            localStorage.setItem('gc_user_id', data.id);
+            showToast(`Welcome back, ${data.name}!`, true);
+            return;
+          }
+        }
+        setAuthError('Invalid username or password.');
+      };
+
+      const handleRegister = async (e) => {
+        e.preventDefault();
+        setAuthError('');
+        const name = regName.trim();
+        const uname = regUsername.trim().toLowerCase().replace(/\s+/g, '_');
+        const pwd = regPassword.trim();
+        if (!name || !uname || !pwd) {
+          setAuthError('Please fill in all fields.');
+          return;
+        }
+        const newUser = {
+          id: 'u_' + Date.now(),
+          name,
+          username: uname,
+          password: pwd,
+          role: 'member',
+          is_verified: false,
+          preferred_language: lang,
+          title: 'Global Connect Member',
+          avatar: makeInitialsAvatar(name),
+          is_online: true,
+          last_seen: 'Online now',
+          created_at: new Date().toISOString(),
+        };
+        if (supabase) {
+          const { error } = await supabase.from('gc_users').insert([newUser]);
+          if (error) {
+            setAuthError(error.message || 'Username already taken.');
+            return;
+          }
+        }
+        setUsers((prev) => [...prev, newUser]);
+        setCurrentUserId(newUser.id);
+        localStorage.setItem('gc_user_id', newUser.id);
+        showToast('🎉 Account created!', true);
+      };
+
+      const handleLogout = () => {
+        cleanupCallResources();
+        setCurrentUserId('');
+        localStorage.removeItem('gc_user_id');
+      };
+
+      // =======================================================================
+      // 9. CHAT SEND, ATTACH PHOTO/VIDEO, & REAL-TIME DELETE
+      // =======================================================================
+      const handleSelectChatFile = async (e, mediaType) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploadingChatMedia(true);
+        const url = await uploadFileToCloud(file, 'chat');
+        setUploadingChatMedia(false);
+        if (url) {
+          setChatAttachment({ type: mediaType, url, name: file.name });
+        }
+        e.target.value = '';
+      };
+
+      const handleSendMessage = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const targetId = chatPartner?.id;
+        if (!currentUserId || !targetId) return;
+        const text = chatInput.trim();
+        if (!text && !chatAttachment) return;
+
+        const newMsg = {
+          id: 'dm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          sender_id: currentUserId,
+          receiver_id: targetId,
+          text: text || (chatAttachment?.type === 'video' ? '🎥 Video' : '📷 Photo'),
+          media_type: chatAttachment?.type || null,
+          media_url: chatAttachment?.url || null,
+          read: false,
+          created_at: new Date().toISOString(),
+        };
+
+        knownMsgIdsRef.current.add(newMsg.id);
+        setDirectMessages((prev) => [...prev, newMsg]);
+        setChatInput('');
+        setChatAttachment(null);
+
+        // 1. Sub-second WebSocket broadcast
+        sendInstantHubEvent('dm_send', { message: newMsg });
+
+        // 2. Save to Supabase table
+        if (supabase) {
+          try {
+            await supabase.from('gc_direct_messages').insert([newMsg]);
+          } catch (_e) {}
+        }
+      };
+
+      const handleDeleteMessage = async (msgId) => {
+        if (!msgId || !currentUserId) return;
+        const msg = directMessages.find((m) => m.id === msgId);
+        if (!msg) return;
+        if (msg.sender_id !== currentUserId && currentUser?.role !== 'admin') return;
+
+        // 1. Remove locally right away
+        removeDeletedDm(msgId);
+        showToast('🗑️ Message deleted', false);
+
+        // 2. Sync delete immediately to recipient screen
+        sendInstantHubEvent('dm_delete', { id: msgId });
+
+        // 3. Delete from Supabase DB
+        if (supabase) {
+          try {
+            await supabase.from('gc_direct_messages').delete().eq('id', msgId);
+          } catch (_e) {}
+        }
+      };
+
+      // =======================================================================
+      // 10. FEED, MARKETPLACE & ALBUM HANDLERS (WITH DELETE BUTTONS)
+      // =======================================================================
+      const handleCreatePost = async (e) => {
+        e.preventDefault();
+        if (!currentUserId || (!newPostText.trim() && !newPostMedia)) return;
+        const post = {
+          id: 'p_' + Date.now(),
+          author_id: currentUserId,
+          pinned: false,
+          content: newPostText.trim(),
+          content_en: newPostText.trim(),
+          content_tl: newPostText.trim(),
+          media_type: newPostMedia?.type || null,
+          media_url: newPostMedia?.url || null,
+          reactions: {},
+          comments: [],
+          created_at: new Date().toISOString(),
+        };
+        setPosts((prev) => [post, ...prev]);
+        setNewPostText('');
+        setNewPostMedia(null);
+        if (supabase) {
+          await supabase.from('gc_posts').insert([post]);
+        }
+        showToast('✅ Posted to feed!', true);
+      };
+
+      const handleDeletePost = async (postId) => {
+        setPosts((prev) => prev.filter((p) => p.id !== postId));
+        if (supabase) {
+          await supabase.from('gc_posts').delete().eq('id', postId);
+        }
+        showToast('🗑️ Post deleted', false);
+      };
+
+      const handleAddComment = async (postId) => {
+        const txt = (commentInputs[postId] || '').trim();
+        if (!txt || !currentUser) return;
+        const target = posts.find((p) => p.id === postId);
+        if (!target) return;
+        const updatedComments = [
+          ...(Array.isArray(target.comments) ? target.comments : []),
+          {
+            id: 'c_' + Date.now(),
+            authorId: currentUser.id,
+            authorName: currentUser.name,
+            text: txt,
+            createdAt: new Date().toISOString(),
+          },
+        ];
+        setPosts((prev) =>
+          prev.map((p) => (p.id === postId ? { ...p, comments: updatedComments } : p))
+        );
+        setCommentInputs((prev) => ({ ...prev, [postId]: '' }));
+        if (supabase) {
+          await supabase.from('gc_posts').update({ comments: updatedComments }).eq('id', postId);
+        }
+      };
+
+      const handleAddProduct = async (e) => {
+        e.preventDefault();
+        if (!prodTitle.trim() || !currentUserId) return;
+        const item = {
+          id: 'pr_' + Date.now(),
+          seller_id: currentUserId,
+          title: prodTitle.trim(),
+          price: Number(prodPrice) || 0,
+          category: 'general',
+          location: prodLocation.trim() || 'Philippines',
+          description: prodDesc.trim(),
+          image_url: prodImage || LOGO_DATA_URI,
+          is_available: true,
+          created_at: new Date().toISOString(),
+        };
+        setProducts((prev) => [item, ...prev]);
+        setProdTitle('');
+        setProdPrice('');
+        setProdLocation('');
+        setProdDesc('');
+        setProdImage('');
+        if (supabase) {
+          await supabase.from('gc_products').insert([item]);
+        }
+        showToast('🛒 Listing added!', true);
+      };
+
+      const handleDeleteProduct = async (prodId) => {
+        setProducts((prev) => prev.filter((p) => p.id !== prodId));
+        if (supabase) {
+          await supabase.from('gc_products').delete().eq('id', prodId);
+        }
+        showToast('🗑️ Listing deleted', false);
+      };
+
+      const handleAddAlbumPhoto = async (e) => {
+        e.preventDefault();
+        if (!albumImage || !currentUserId) return;
+        const photo = {
+          id: 'ph_' + Date.now(),
+          owner_id: currentUserId,
+          title: albumTitle.trim() || 'Community Photo',
+          image_url: albumImage,
+          created_at: new Date().toISOString(),
+        };
+        setAlbumPhotos((prev) => [photo, ...prev]);
+        setAlbumTitle('');
+        setAlbumImage('');
+        if (supabase) {
+          await supabase.from('gc_album_photos').insert([photo]);
+        }
+        showToast('🖼️ Photo uploaded!', true);
+      };
+
+      const handleDeleteAlbumPhoto = async (photoId) => {
+        setAlbumPhotos((prev) => prev.filter((p) => p.id !== photoId));
+        if (supabase) {
+          await supabase.from('gc_album_photos').delete().eq('id', photoId);
+        }
+        showToast('🗑️ Photo deleted', false);
+      };
+
+      const handleCopyInvite = () => {
+        const url = `${window.location.origin}${window.location.pathname}?invite=${currentUserId || 'gc'}`;
+        navigator.clipboard?.writeText(url);
+        showToast('🔗 Invite link copied!', true);
+      };
+
+      // =======================================================================
+      // 11. LOGIN / REGISTER SCREEN
+      // =======================================================================
+      if (!currentUser) {
         return (
-          '<div class="gc-frame">' +
-            '<div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;">' +
-              '<div class="gc-card-surface" style="width:100%;max-width:420px;background:rgba(24,18,52,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:28px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,0.65);position:relative;">' +
-                '<button id="btn-login-theme" title="Switch Night / Day Mode" style="position:absolute;top:18px;right:18px;height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:' + (isDay ? '#0f172a' : '#fde047') + ';font-size:12px;font-weight:700;cursor:pointer;">' +
-                  (isDay ? '🌙 Night' : '☀️ Day') +
-                '</button>' +
-                '<div style="text-align:center;margin-bottom:20px;">' +
-                  '<div style="width:64px;height:64px;margin:0 auto 12px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);padding:2.5px;box-shadow:0 0 22px rgba(0,229,255,0.35);">' +
-                    '<div style="width:100%;height:100%;background:' + (isDay ? '#ffffff' : '#0C0924') + ';border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;">🌐</div>' +
-                  '</div>' +
-                  '<h1 class="gc-brand-title" style="font-size:24px;font-weight:800;background:linear-gradient(90deg,#ffffff,#67e8f9,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Global Connect</h1>' +
-                  '<p style="font-size:12px;color:' + (isDay ? '#0284c7' : '#67e8f9') + ';margin-top:4px;font-weight:600;">Connecting People, Connecting the World.</p>' +
-                '</div>' +
+          <div className="min-h-screen bg-gradient-to-br from-blue-700 via-blue-600 to-sky-500 flex items-center justify-center p-4">
+            <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 space-y-5">
+              <div className="flex flex-col items-center text-center">
+                <img
+                  src={LOGO_DATA_URI}
+                  alt="Global Connect"
+                  className="w-16 h-16 rounded-2xl shadow-md mb-3"
+                />
+                <h1 className="text-2xl font-extrabold text-blue-700">Global Connect</h1>
+                <p className="text-xs text-slate-500 mt-1">
+                  Connecting People, Connecting the World
+                </p>
+              </div>
 
-                '<div class="gc-sub-surface" style="display:grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,0.06);padding:4px;border-radius:14px;margin-bottom:18px;">' +
-                  '<button id="tab-login" style="padding:9px;border-radius:10px;border:none;font-weight:700;font-size:13px;cursor:pointer;background:' + (!isSignup ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'transparent') + ';color:' + (!isSignup ? '#fff' : '#94a3b8') + ';">Log In</button>' +
-                  '<button id="tab-signup" style="padding:9px;border-radius:10px;border:none;font-weight:700;font-size:13px;cursor:pointer;background:' + (isSignup ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'transparent') + ';color:' + (isSignup ? '#fff' : '#94a3b8') + ';">Sign Up</button>' +
-                '</div>' +
+              <div className="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-sm font-bold">
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('login'); setAuthError(''); }}
+                  className={`py-2 rounded-lg transition ${
+                    authMode === 'login' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'
+                  }`}
+                >
+                  Log In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('register'); setAuthError(''); }}
+                  className={`py-2 rounded-lg transition ${
+                    authMode === 'register' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'
+                  }`}
+                >
+                  Sign Up
+                </button>
+              </div>
 
-                '<form id="auth-form" style="display:flex;flex-direction:column;gap:12px;">' +
-                  (isSignup ? '<input id="auth-name" type="text" placeholder="Full Name" required style="width:100%;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:14px;outline:none;" />' : '') +
-                  '<input id="auth-username" type="text" placeholder="Username" required style="width:100%;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:14px;outline:none;" />' +
-                  '<input id="auth-password" type="password" placeholder="Password" required style="width:100%;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:14px;outline:none;" />' +
-                  '<button type="submit" style="margin-top:4px;padding:13px;border-radius:14px;border:none;background:linear-gradient(90deg,#00E5FF,#6366f1);color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(0,229,255,0.28);">' +
-                    (isSignup ? 'Create Account 🌍' : 'Enter Global Connect 🌍') +
-                  '</button>' +
-                '</form>' +
-              '</div>' +
-            '</div>' +
-          '</div>'
+              {authError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold p-3 rounded-xl">
+                  {authError}
+                </div>
+              )}
+
+              {authMode === 'login' ? (
+                <form onSubmit={handleLogin} className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Username</label>
+                    <input
+                      type="text"
+                      value={loginUsername}
+                      onChange={(e) => setLoginUsername(e.target.value)}
+                      placeholder="Enter your username"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Password</label>
+                    <input
+                      type="password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-md transition"
+                  >
+                    Log In to Global Connect
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleRegister} className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Full Name</label>
+                    <input
+                      type="text"
+                      value={regName}
+                      onChange={(e) => setRegName(e.target.value)}
+                      placeholder="e.g. Juan Dela Cruz"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Username</label>
+                    <input
+                      type="text"
+                      value={regUsername}
+                      onChange={(e) => setRegUsername(e.target.value)}
+                      placeholder="e.g. juandelacruz"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Password</label>
+                    <input
+                      type="password"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      placeholder="Create a password"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition"
+                  >
+                    Create Member Account
+                  </button>
+                </form>
+              )}
+
+              {loadingData && (
+                <p className="text-center text-xs text-slate-400">Syncing with Supabase...</p>
+              )}
+            </div>
+          </div>
         );
       }
 
-      function renderApp() {
-        var u = state.currentUser;
-        var isDay = state.theme === 'day';
-        var onlineCount = 0;
-        for (var c = 0; c < state.users.length; c++) {
-          if (state.users[c].is_online) onlineCount++;
-        }
-        if (onlineCount < 1) onlineCount = 1;
-
-        var html = '<div class="gc-frame">';
-
-        // TOP HEADER WITH TAGLINE + NIGHT/DAY MODE TOGGLE
-        html +=
-          '<header style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(12,9,36,0.95);position:sticky;top:0;z-index:40;">' +
-            '<div style="display:flex;align-items:center;gap:11px;min-width:0;">' +
-              '<div style="width:40px;height:40px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);padding:2px;">' +
-                '<div style="width:100%;height:100%;background:' + (isDay ? '#ffffff' : '#0C0924') + ';border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;">🌐</div>' +
-              '</div>' +
-              '<div style="min-width:0;">' +
-                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                  '<div class="gc-brand-title" style="font-size:17px;font-weight:800;background:linear-gradient(90deg,#ffffff,#67e8f9,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.15;">Global Connect</div>' +
-                  '<span style="font-size:10px;color:#10b981;font-weight:700;background:rgba(16,185,129,0.12);padding:2px 8px;border-radius:999px;">● ' + onlineCount + ' Online • ' + esc(u.name) + '</span>' +
-                '</div>' +
-                '<div style="font-size:11px;color:' + (isDay ? '#0284c7' : '#67e8f9') + ';font-weight:600;margin-top:2px;">Connecting People, Connecting the World.</div>' +
-              '</div>' +
-            '</div>' +
-            '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-              '<button id="btn-theme-toggle" title="' + (isDay ? 'Switch to Night Mode (Dark Glassmorphic)' : 'Switch to Day Mode (Light Dashboard)') + '" style="height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(34,211,238,0.35);background:' + (isDay ? '#e0f2fe' : 'rgba(34,211,238,0.12)') + ';color:' + (isDay ? '#0369a1' : '#67e8f9') + ';font-size:11px;font-weight:700;cursor:pointer;">' + (isDay ? '🌙 Night' : '☀️ Day') + '</button>' +
-              '<button id="btn-lang" style="height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:11px;font-weight:700;cursor:pointer;">' + (state.lang === 'en' ? 'EN' : 'TL') + '</button>' +
-              '<button id="btn-invite" title="Copy Invite Link" style="height:32px;width:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:13px;cursor:pointer;">🔗</button>' +
-              '<button id="btn-sound" title="Toggle Sound" style="height:32px;width:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:' + (state.soundEnabled ? 'rgba(34,211,238,0.2)' : 'rgba(255,255,255,0.07)') + ';color:' + (isDay ? '#0f172a' : '#e2e8f0') + ';font-size:13px;cursor:pointer;">' + (state.soundEnabled ? '🔔' : '🔕') + '</button>' +
-              '<button id="btn-logout" style="height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.16);color:' + (isDay ? '#be123c' : '#fda4af') + ';font-size:11px;font-weight:700;cursor:pointer;">Exit</button>' +
-            '</div>' +
-          '</header>';
-
-        // MAIN CONTENT AREA
-        html += '<main style="flex:1;padding:16px 18px 104px;overflow-y:auto;">';
-
-        // TAB 1: DISCOVER FEED
-        if (state.tab === 'feed') {
-          html += '<div class="gc-feed-layout">';
-
-          // LEFT COLUMN: COMPOSER + POSTS
-          html += '<div>';
-          html +=
-            '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:14px;margin-bottom:14px;">' +
-              '<div style="display:flex;align-items:center;gap:10px;">' +
-                avatarHtml(u, 38) +
-                '<input id="post-input" type="text" value="' + esc(state.postText) + '" placeholder="Share your world, ' + esc(u.name) + '... 🌍" style="flex:1;padding:10px 14px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:13px;outline:none;" />' +
-                '<label title="Upload Photo" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;">📷<input id="post-photo-file" type="file" accept="image/*" style="display:none;" /></label>' +
-                '<label title="Upload Video" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;">🎥<input id="post-video-file" type="file" accept="video/*" style="display:none;" /></label>' +
-              '</div>' +
-              (state.postMediaUrl ? '<div style="margin-top:10px;position:relative;">' + (state.postMediaType === 'video' ? '<video src="' + esc(state.postMediaUrl) + '" controls style="width:100%;max-height:220px;border-radius:12px;"></video>' : '<img src="' + esc(state.postMediaUrl) + '" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;" />') + '<button id="btn-clear-post-media" style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.75);color:#fff;border:none;border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer;">✕ Remove</button></div>' : '') +
-              '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">' +
-                '<span class="gc-muted-text" style="font-size:11px;color:#38bdf8;">' + (state.uploading ? '⏳ Uploading media...' : 'Ready to share') + '</span>' +
-                '<button id="btn-publish-post" style="padding:8px 18px;border-radius:999px;border:none;background:linear-gradient(90deg,#06b6d4,#6366f1);color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Publish</button>' +
-              '</div>' +
-            '</div>';
-
-          if (state.posts.length === 0) {
-            html += '<div class="gc-card-surface" style="text-align:center;padding:30px;background:rgba(26,20,56,0.5);border-radius:18px;color:#94a3b8;font-size:13px;">No posts yet. Be the first to share! 🌍</div>';
-          } else {
-            for (var pIdx = 0; pIdx < state.posts.length; pIdx++) {
-              var post = state.posts[pIdx];
-              var author = getUserById(post.author_id);
-              var canDel = u.role === 'admin' || post.author_id === u.id;
-              var postMediaHtml = '';
-              if (post.media_url) {
-                var safePostUrl = esc(post.media_url);
-                postMediaHtml = post.media_type === 'video'
-                  ? '<video src="' + safePostUrl + '" controls style="width:100%;max-height:360px;border-radius:14px;background:#000;"></video>'
-                  : '<img src="' + safePostUrl + '" style="width:100%;max-height:360px;object-fit:cover;border-radius:14px;" />';
-              }
-              html +=
-                '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.09);border-radius:18px;padding:15px;margin-bottom:14px;">' +
-                  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-                    '<div style="display:flex;align-items:center;gap:10px;">' +
-                      avatarHtml(author, 38) +
-                      '<div>' +
-                        '<div style="font-size:13px;font-weight:700;">' + esc(author.name) + (author.is_verified ? ' <span style="color:#38bdf8;">✓</span>' : '') + '</div>' +
-                        '<div class="gc-muted-text" style="font-size:11px;color:#94a3b8;">' + formatTime(post.created_at) + '</div>' +
-                      '</div>' +
-                    '</div>' +
-                    (canDel ? '<button data-del-post="' + esc(post.id) + '" style="background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.3);color:#fda4af;border-radius:8px;padding:4px 9px;font-size:11px;cursor:pointer;">🗑️ Delete</button>' : '') +
-                  '</div>' +
-                  (post.content ? '<p style="font-size:13.5px;line-height:1.55;margin-bottom:10px;white-space:pre-wrap;">' + esc(post.content) + '</p>' : '') +
-                  postMediaHtml +
-                '</div>';
-            }
-          }
-          html += '</div>';
-
-          // RIGHT SIDEBAR COLUMN ON DESKTOP
-          html += '<div>';
-          html +=
-            '<div class="gc-card-surface" style="background:rgba(26,20,56,0.68);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:14px;margin-bottom:14px;">' +
-              '<div style="font-size:11px;font-weight:700;letter-spacing:0.06em;color:#94a3b8;text-transform:uppercase;margin-bottom:10px;">🔴 Live Spaces & Members</div>' +
-              '<div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;">' +
-                '<button id="btn-start-room" style="flex-shrink:0;width:86px;height:102px;border-radius:16px;background:rgba(34,211,238,0.1);border:1px dashed rgba(34,211,238,0.45);color:#22d3ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;">' +
-                  '<div style="width:32px;height:32px;border-radius:50%;background:rgba(34,211,238,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;">+</div>' +
-                  '<span style="font-size:11px;font-weight:700;">Start Call</span>' +
-                '</button>';
-
-          for (var i = 0; i < state.users.length; i++) {
-            var member = state.users[i];
-            if (member.id === u.id) continue;
-            html +=
-              '<div data-open-chat="' + esc(member.id) + '" class="gc-sub-surface" style="flex-shrink:0;width:92px;height:102px;border-radius:16px;background:rgba(26,20,56,0.85);border:1px solid rgba(244,63,94,0.35);padding:8px;display:flex;flex-direction:column;justify-content:space-between;position:relative;cursor:pointer;">' +
-                '<span style="position:absolute;top:6px;right:6px;background:#e11d48;color:#fff;font-size:8px;font-weight:800;padding:2px 6px;border-radius:999px;">LIVE</span>' +
-                avatarHtml(member, 34) +
-                '<div>' +
-                  '<div style="font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(member.name) + '</div>' +
-                  '<div style="font-size:9px;color:#38bdf8;">📞 Chat / Call</div>' +
-                '</div>' +
-              '</div>';
-          }
-          html += '</div></div>';
-
-          html +=
-            '<div class="gc-card-surface" style="background:linear-gradient(135deg,rgba(18,11,47,0.95),rgba(16,20,56,0.95),rgba(30,13,48,0.95));border:1px solid rgba(34,211,238,0.35);border-radius:18px;padding:15px;margin-bottom:14px;">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
-                '<span style="font-size:13px;font-weight:700;color:#22d3ee;">🌐 Real-Time Chat + Voice & Video Calls</span>' +
-              '</div>' +
-              '<p class="gc-muted-text" style="font-size:11.5px;color:#cbd5e1;margin-bottom:12px;">Instant messages with sound alerts, photo & video sharing, plus live voice and video calls.</p>' +
-              '<button id="btn-join-call-cta" style="width:100%;padding:11px;border-radius:12px;border:none;background:linear-gradient(90deg,#06b6d4,#4f46e5);color:#fff;font-weight:700;font-size:13px;cursor:pointer;">📹 Open Chat & Call Room</button>' +
-            '</div>';
-          html += '</div>';
-
-          html += '</div>';
-        }
-
-        // TAB 2: CHAT & LIVE VOICE/VIDEO CALL ROOM
-        if (state.tab === 'chat') {
-          var peer = getUserById(state.activeChatUserId);
-          html += '<div style="margin-bottom:10px;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;">';
-          for (var mIdx = 0; mIdx < state.users.length; mIdx++) {
-            var mUser = state.users[mIdx];
-            if (mUser.id === u.id) continue;
-            var activePill = mUser.id === state.activeChatUserId;
-            html +=
-              '<button data-select-peer="' + esc(mUser.id) + '" style="flex-shrink:0;padding:7px 14px;border-radius:999px;border:1px solid ' + (activePill ? '#22d3ee' : 'rgba(255,255,255,0.12)') + ';background:' + (activePill ? 'rgba(34,211,238,0.2)' : 'rgba(255,255,255,0.05)') + ';color:' + (activePill ? '#22d3ee' : '#94a3b8') + ';font-size:12px;font-weight:700;cursor:pointer;">' +
-                esc(mUser.name) +
-              '</button>';
-          }
-          html += '</div>';
-
-          html +=
-            '<div class="gc-card-surface" style="background:rgba(26,20,56,0.75);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:14px;">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:12px;">' +
-                '<div style="display:flex;align-items:center;gap:10px;">' +
-                  avatarHtml(peer, 38) +
-                  '<div>' +
-                    '<div style="font-size:14px;font-weight:700;">' + esc(peer.name) + '</div>' +
-                    '<div style="font-size:11px;color:#10b981;">● Online • Direct Chat & Call</div>' +
-                  '</div>' +
-                '</div>' +
-                '<div style="display:flex;gap:8px;">' +
-                  '<button id="btn-voice-call" style="padding:8px 13px;border-radius:12px;border:1px solid rgba(16,185,129,0.4);background:rgba(16,185,129,0.18);color:#34d399;font-size:12px;font-weight:700;cursor:pointer;">📞 Call</button>' +
-                  '<button id="btn-video-call" style="padding:8px 13px;border-radius:12px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.18);color:#22d3ee;font-size:12px;font-weight:700;cursor:pointer;">📹 Video</button>' +
-                '</div>' +
-              '</div>';
-
-          // MESSAGES LIST (filters out internal call signaling messages)
-          html += '<div id="chat-scroll-box" class="gc-sub-surface" style="height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:rgba(8,6,22,0.55);border-radius:14px;margin-bottom:12px;">';
-          var thread = [];
-          for (var t = 0; t < state.messages.length; t++) {
-            var item = state.messages[t];
-            if ((item.text || '').indexOf('||GC_CALL') === 0) continue;
-            if ((item.sender_id === u.id && item.receiver_id === peer.id) || (item.sender_id === peer.id && item.receiver_id === u.id)) {
-              thread.push(item);
-            }
-          }
-
-          if (thread.length === 0) {
-            html += '<div style="margin:auto;text-align:center;color:#94a3b8;font-size:12px;">No messages yet. Say hi to ' + esc(peer.name) + '! 👋</div>';
-          } else {
-            for (var k = 0; k < thread.length; k++) {
-              var msg = thread[k];
-              var isMine = msg.sender_id === u.id;
-              var displayTxt = msg.text || '';
-              var resolvedMediaType = msg.media_type || '';
-              var resolvedMediaUrl = msg.media_url || '';
-
-              if (!resolvedMediaUrl && displayTxt.indexOf('||GC_MEDIA||') !== -1) {
-                var parts = displayTxt.split('||GC_MEDIA||');
-                displayTxt = parts[0];
-                var mParts = (parts[1] || '').split('|');
-                resolvedMediaType = mParts[0] || 'image';
-                resolvedMediaUrl = mParts.slice(1).join('|');
-              }
-
-              var msgMedia = '';
-              if (resolvedMediaUrl) {
-                var safeMsgUrl = esc(resolvedMediaUrl);
-                msgMedia = resolvedMediaType === 'video'
-                  ? '<video src="' + safeMsgUrl + '" controls style="width:100%;max-width:240px;border-radius:10px;margin-top:6px;"></video>'
-                  : '<img src="' + safeMsgUrl + '" style="width:100%;max-width:240px;border-radius:10px;margin-top:6px;" />';
-              }
-              html +=
-                '<div style="display:flex;flex-direction:column;align-items:' + (isMine ? 'flex-end' : 'flex-start') + ';">' +
-                  '<div style="max-width:80%;padding:10px 13px;border-radius:16px;background:' + (isMine ? 'linear-gradient(135deg,#0891b2,#4f46e5)' : 'rgba(255,255,255,0.09)') + ';color:#fff;font-size:13px;line-height:1.45;">' +
-                    (displayTxt ? '<div>' + esc(displayTxt) + '</div>' : '') +
-                    msgMedia +
-                    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:5px;font-size:10px;opacity:0.75;">' +
-                      '<span>' + formatTime(msg.created_at) + '</span>' +
-                      (isMine || u.role === 'admin' ? '<button data-del-msg="' + esc(msg.id) + '" title="Delete Message" style="background:none;border:none;color:#fda4af;cursor:pointer;font-size:11px;">🗑️</button>' : '') +
-                    '</div>' +
-                  '</div>' +
-                '</div>';
-            }
-          }
-          html += '</div>';
-
-          if (state.chatMediaUrl) {
-            html +=
-              '<div style="margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;background:rgba(34,211,238,0.12);padding:6px 12px;border-radius:10px;font-size:11px;color:#22d3ee;">' +
-                '<span>📎 Ready to send ' + esc(state.chatMediaType) + '</span>' +
-                '<button id="btn-clear-chat-media" style="background:none;border:none;color:#fda4af;font-weight:700;cursor:pointer;">✕ Remove</button>' +
-              '</div>';
-          }
-
-          html +=
-            '<div style="display:flex;align-items:center;gap:8px;">' +
-              '<label title="Send Photo" style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0;">📷<input id="chat-photo-file" type="file" accept="image/*" style="display:none;" /></label>' +
-              '<label title="Send Video" style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0;">🎥<input id="chat-video-file" type="file" accept="video/*" style="display:none;" /></label>' +
-              '<input id="chat-input" type="text" value="' + esc(state.chatText) + '" placeholder="Message, photo, or video..." style="flex:1;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;" />' +
-              '<button id="btn-send-chat" style="padding:10px 16px;border-radius:12px;border:none;background:linear-gradient(90deg,#06b6d4,#6366f1);color:#fff;font-weight:700;font-size:13px;cursor:pointer;flex-shrink:0;">Send</button>' +
-            '</div>' +
-          '</div>';
-        }
-
-        // TAB 3: MARKETPLACE
-        if (state.tab === 'market') {
-          html +=
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">' +
-              '<div><h2 style="font-size:17px;font-weight:800;">🛍️ Global Marketplace</h2><p class="gc-muted-text" style="font-size:11px;color:#94a3b8;">Buy & sell across the Global Connect community</p></div>' +
-              '<button id="btn-quick-sell" style="padding:8px 14px;border-radius:999px;border:none;background:linear-gradient(90deg,#06b6d4,#6366f1);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Sell Item</button>' +
-            '</div>';
-
-          if (state.products.length === 0) {
-            html += '<div class="gc-card-surface" style="text-align:center;padding:30px;background:rgba(26,20,56,0.5);border-radius:18px;color:#94a3b8;font-size:13px;">No items listed yet. Tap "+ Sell Item" to post!</div>';
-          } else {
-            html += '<div class="gc-market-grid">';
-            for (var prIdx = 0; prIdx < state.products.length; prIdx++) {
-              var prod = state.products[prIdx];
-              var seller = getUserById(prod.seller_id);
-              html +=
-                '<div class="gc-card-surface" style="background:rgba(26,20,56,0.7);border:1px solid rgba(255,255,255,0.09);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;">' +
-                  (prod.image_url ? '<img src="' + esc(prod.image_url) + '" style="width:100%;height:140px;object-fit:cover;" />' : '<div style="width:100%;height:140px;background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center;font-size:28px;">🛍️</div>') +
-                  '<div style="padding:11px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
-                    '<div>' +
-                      '<div style="font-size:13px;font-weight:700;margin-bottom:4px;">' + esc(prod.title) + '</div>' +
-                      '<div style="font-size:14px;font-weight:800;color:#22d3ee;margin-bottom:4px;">₱' + esc(prod.price) + '</div>' +
-                      '<div class="gc-muted-text" style="font-size:10px;color:#94a3b8;margin-bottom:8px;">Seller: ' + esc(seller.name) + '</div>' +
-                    '</div>' +
-                    '<button data-open-chat="' + esc(prod.seller_id) + '" style="width:100%;padding:7px;border-radius:10px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.14);color:#22d3ee;font-size:11px;font-weight:700;cursor:pointer;">💬 Message Seller</button>' +
-                  '</div>' +
-                '</div>';
-            }
-            html += '</div>';
-          }
-        }
-
-        // TAB 4: PEOPLE DIRECTORY & PHOTO ALBUM
-        if (state.tab === 'people') {
-          html += '<h2 style="font-size:17px;font-weight:800;margin-bottom:12px;">👥 Members & Global Connections</h2>';
-          html += '<div class="gc-feed-layout" style="margin-bottom:22px;">';
-          for (var uIdx = 0; uIdx < state.users.length; uIdx++) {
-            var mem = state.users[uIdx];
-            if (mem.id === u.id) continue;
-            html +=
-              '<div class="gc-card-surface" style="background:rgba(26,20,56,0.7);border:1px solid rgba(255,255,255,0.09);border-radius:16px;padding:12px;display:flex;justify-content:space-between;align-items:center;">' +
-                '<div style="display:flex;align-items:center;gap:10px;">' +
-                  avatarHtml(mem, 42) +
-                  '<div>' +
-                    '<div style="font-size:13.5px;font-weight:700;">' + esc(mem.name) + '</div>' +
-                    '<div class="gc-muted-text" style="font-size:11px;color:#94a3b8;">' + esc(mem.title || 'Global Connect Member') + '</div>' +
-                  '</div>' +
-                '</div>' +
-                '<div style="display:flex;gap:6px;">' +
-                  '<button data-call-peer="' + esc(mem.id) + '" data-call-type="voice" title="Voice Call" style="width:34px;height:34px;border-radius:10px;border:1px solid rgba(16,185,129,0.4);background:rgba(16,185,129,0.16);color:#34d399;cursor:pointer;">📞</button>' +
-                  '<button data-call-peer="' + esc(mem.id) + '" data-call-type="video" title="Video Call" style="width:34px;height:34px;border-radius:10px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.16);color:#22d3ee;cursor:pointer;">📹</button>' +
-                  '<button data-open-chat="' + esc(mem.id) + '" title="Direct Chat" style="width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;cursor:pointer;">💬</button>' +
-                '</div>' +
-              '</div>';
-          }
-          html += '</div>';
-
-          html +=
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-              '<h3 style="font-size:15px;font-weight:800;">🖼️ Shared Photo Album</h3>' +
-              '<label style="padding:7px 14px;border-radius:999px;background:rgba(168,85,247,0.2);border:1px solid rgba(168,85,247,0.45);color:#e9d5ff;font-size:11px;font-weight:700;cursor:pointer;">+ Add Photo<input id="album-photo-file" type="file" accept="image/*" style="display:none;" /></label>' +
-            '</div>';
-          if (state.photos.length === 0) {
-            html += '<div class="gc-card-surface" style="text-align:center;padding:24px;background:rgba(26,20,56,0.5);border-radius:16px;color:#94a3b8;font-size:12px;">No shared album photos yet.</div>';
-          } else {
-            html += '<div class="gc-market-grid">';
-            for (var phIdx = 0; phIdx < state.photos.length; phIdx++) {
-              var ph = state.photos[phIdx];
-              html +=
-                '<div class="gc-card-surface" style="border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.09);background:rgba(26,20,56,0.7);">' +
-                  '<img src="' + esc(ph.image_url) + '" style="width:100%;height:140px;object-fit:cover;" />' +
-                  '<div style="padding:8px;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(ph.title) + '</div>' +
-                '</div>';
-            }
-            html += '</div>';
-          }
-        }
-
-        html += '</main>';
-
-        // FLOATING OMNI-DOCK BOTTOM BAR
-        html +=
-          '<nav style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:620px;height:64px;background:rgba(19,14,48,0.92);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.12);border-radius:22px;display:flex;align-items:center;justify-content:space-around;padding:0 10px;box-shadow:0 14px 36px rgba(0,0,0,0.65);z-index:45;">' +
-            '<button data-nav="feed" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'feed' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">🧭</span><span>Discover</span></button>' +
-            '<button data-nav="chat" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'chat' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">📹</span><span>Chat/Call</span></button>' +
-            '<button id="btn-center-orb" title="Quick Global Connect" style="width:52px;height:52px;margin-top:-22px;border-radius:50%;border:none;background:linear-gradient(135deg,#00E5FF,#9D4EDD,#FF4A7A);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px rgba(0,229,255,0.45);cursor:pointer;">🌍</button>' +
-            '<button data-nav="market" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'market' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">🛍️</span><span>Market</span></button>' +
-            '<button data-nav="people" style="background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:' + (state.tab === 'people' ? '#22d3ee' : '#94a3b8') + ';font-size:11px;font-weight:700;cursor:pointer;"><span style="font-size:18px;">👥</span><span>People</span></button>' +
-          '</nav>';
-
-        // ACTIVE / INCOMING CALL OVERLAY MODAL
-        if (state.callState) {
-          var cPeer = state.callState.peer;
-          var isVid = state.callState.type === 'video';
-          var isIncoming = state.callState.status === 'incoming';
-          var isRinging = state.callState.status === 'ringing';
-          var statusLabel = isIncoming
-            ? (isVid ? '📹 Incoming Video Call...' : '📞 Incoming Voice Call...')
-            : (isRinging ? '🔔 Ringing ' + esc(cPeer.name) + '...' : 'Connected • Encrypted Global Room');
-
-          html +=
-            '<div style="position:fixed;inset:0;background:rgba(6,4,18,0.92);backdrop-filter:blur(16px);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;">' +
-              '<div style="width:100%;max-width:420px;background:rgba(24,18,52,0.95);border:1px solid rgba(34,211,238,0.4);border-radius:28px;padding:28px;text-align:center;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.8);">' +
-                '<div style="font-size:12px;font-weight:800;color:#22d3ee;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;">' + (isVid ? '📹 Live Video Call' : '📞 Live Voice Call') + '</div>' +
-                '<div style="display:flex;justify-content:center;margin-bottom:14px;">' + avatarHtml(cPeer, 84) + '</div>' +
-                '<h3 style="font-size:20px;font-weight:800;margin-bottom:6px;">' + esc(cPeer.name) + '</h3>' +
-                '<p style="font-size:13px;color:' + (isIncoming ? '#fde047' : '#34d399') + ';margin-bottom:24px;">' + statusLabel + '</p>' +
-                '<div style="display:flex;justify-content:center;gap:14px;">' +
-                  (isIncoming ? '<button id="btn-answer-call" style="padding:13px 26px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(16,185,129,0.45);">✅ Answer</button>' : '') +
-                  '<button id="btn-end-call" style="padding:13px 28px;border-radius:999px;border:none;background:#e11d48;color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(225,29,72,0.45);">' + (isIncoming ? '❌ Decline' : 'End Call') + '</button>' +
-                '</div>' +
-              '</div>' +
-            '</div>';
-        }
-
-        html += '</div>';
-        return html;
-      }
-
-      function render() {
-        var root = document.getElementById('app');
-        if (!root) return;
-
-        var toastHtml = '';
-        if (state.toast) {
-          toastHtml =
-            '<div style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99;padding:10px 18px;border-radius:999px;background:' + (state.toast.isError ? '#be123c' : '#0f172a') + ';color:#fff;border:1px solid rgba(34,211,238,0.45);font-size:12px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,0.5);">' +
-              esc(state.toast.msg) +
-            '</div>';
-        }
-
-        root.innerHTML = toastHtml + (state.currentUser ? renderApp() : renderLogin());
-        bindEvents();
-
-        var chatBox = document.getElementById('chat-scroll-box');
-        if (chatBox) {
-          chatBox.scrollTop = chatBox.scrollHeight;
-        }
-      }
-
-      function initiateCallToPeer(peerId, callType) {
-        if (!peerId || !state.currentUser) return;
-        var peerObj = getUserById(peerId);
-        state.callState = { type: callType, peer: peerObj, status: 'ringing' };
-        startCallRingtone();
-        render();
-
-        sbFetch('gc_direct_messages', {
-          method: 'POST',
-          body: JSON.stringify({
-            id: 'call_' + Date.now(),
-            sender_id: state.currentUser.id,
-            receiver_id: peerId,
-            text: '||GC_CALL||' + callType
-          })
-        }).catch(function () {});
-      }
-
-      function bindEvents() {
-        var btnLoginTheme = document.getElementById('btn-login-theme');
-        if (btnLoginTheme) {
-          btnLoginTheme.onclick = function () {
-            state.theme = state.theme === 'dark' ? 'day' : 'dark';
-            localStorage.setItem('gc_theme_mode', state.theme);
-            applyThemeClass();
-            render();
-          };
-        }
-
-        var tabLogin = document.getElementById('tab-login');
-        if (tabLogin) {
-          tabLogin.onclick = function () { state.authMode = 'login'; render(); };
-        }
-        var tabSignup = document.getElementById('tab-signup');
-        if (tabSignup) {
-          tabSignup.onclick = function () { state.authMode = 'signup'; render(); };
-        }
-
-        var authForm = document.getElementById('auth-form');
-        if (authForm) {
-          authForm.onsubmit = function (e) {
-            e.preventDefault();
-            var username = document.getElementById('auth-username').value.trim();
-            var password = document.getElementById('auth-password').value.trim();
-            if (!username || !password) return;
-
-            if (state.authMode === 'login') {
-              sbFetch('gc_users?username=eq.' + encodeURIComponent(username) + '&password=eq.' + encodeURIComponent(password) + '&select=*')
-                .then(function (rows) {
-                  if (rows && rows.length > 0) {
-                    state.currentUser = rows[0];
-                    localStorage.setItem('gc_user_session', JSON.stringify(rows[0]));
-                    loadAllData();
-                  } else {
-                    showToast('Invalid username or password.', true);
-                  }
-                })
-                .catch(function (err) {
-                  showToast('Login error: ' + err.message, true);
-                });
-            } else {
-              var fullName = document.getElementById('auth-name').value.trim() || username;
-              var newUser = {
-                id: 'u_' + Date.now(),
-                name: fullName,
-                username: username,
-                password: password,
-                role: 'member',
-                is_verified: false,
-                preferred_language: 'en',
-                title: 'Global Connect Member',
-                is_online: true
-              };
-              sbFetch('gc_users', {
-                method: 'POST',
-                headers: { 'Prefer': 'return=representation' },
-                body: JSON.stringify(newUser)
-              })
-                .then(function (created) {
-                  var userObj = (created && created[0]) ? created[0] : newUser;
-                  state.currentUser = userObj;
-                  localStorage.setItem('gc_user_session', JSON.stringify(userObj));
-                  showToast('Welcome to Global Connect, ' + userObj.name + '!');
-                  loadAllData();
-                })
-                .catch(function (err) {
-                  showToast('Signup error: ' + err.message, true);
-                });
-            }
-          };
-        }
-
-        var btnThemeToggle = document.getElementById('btn-theme-toggle');
-        if (btnThemeToggle) {
-          btnThemeToggle.onclick = function () {
-            state.theme = state.theme === 'dark' ? 'day' : 'dark';
-            localStorage.setItem('gc_theme_mode', state.theme);
-            applyThemeClass();
-            render();
-          };
-        }
-
-        var btnLang = document.getElementById('btn-lang');
-        if (btnLang) {
-          btnLang.onclick = function () {
-            state.lang = state.lang === 'en' ? 'tl' : 'en';
-            showToast(state.lang === 'en' ? 'Language: English' : 'Wika: Tagalog');
-          };
-        }
-
-        var btnInvite = document.getElementById('btn-invite');
-        if (btnInvite) {
-          btnInvite.onclick = function () {
-            var tmp = document.createElement('input');
-            tmp.value = 'https://globalconnecthub.vip';
-            document.body.appendChild(tmp);
-            tmp.select();
-            document.execCommand('copy');
-            document.body.removeChild(tmp);
-            showToast('🔗 Invite link copied: https://globalconnecthub.vip');
-          };
-        }
-
-        var btnSound = document.getElementById('btn-sound');
-        if (btnSound) {
-          btnSound.onclick = function () {
-            state.soundEnabled = !state.soundEnabled;
-            if (state.soundEnabled) playChime();
-            showToast(state.soundEnabled ? '🔔 Sound alerts ON' : '🔕 Sound alerts Muted');
-          };
-        }
-
-        var btnLogout = document.getElementById('btn-logout');
-        if (btnLogout) {
-          btnLogout.onclick = function () {
-            stopCallRingtone();
-            localStorage.removeItem('gc_user_session');
-            state.currentUser = null;
-            render();
-          };
-        }
-
-        // Bottom Nav
-        var navBtns = document.querySelectorAll('[data-nav]');
-        for (var n = 0; n < navBtns.length; n++) {
-          navBtns[n].onclick = function () {
-            state.tab = this.getAttribute('data-nav');
-            render();
-          };
-        }
-
-        var btnCenterOrb = document.getElementById('btn-center-orb');
-        if (btnCenterOrb) {
-          btnCenterOrb.onclick = function () {
-            state.tab = 'chat';
-            render();
-          };
-        }
-
-        var btnStartRoom = document.getElementById('btn-start-room');
-        if (btnStartRoom) {
-          btnStartRoom.onclick = function () { state.tab = 'chat'; render(); };
-        }
-        var btnJoinCallCta = document.getElementById('btn-join-call-cta');
-        if (btnJoinCallCta) {
-          btnJoinCallCta.onclick = function () { state.tab = 'chat'; render(); };
-        }
-
-        // Post Composer
-        var postInput = document.getElementById('post-input');
-        if (postInput) {
-          postInput.oninput = function () { state.postText = this.value; };
-        }
-
-        var postPhotoFile = document.getElementById('post-photo-file');
-        if (postPhotoFile) {
-          postPhotoFile.onchange = function () {
-            var file = this.files && this.files[0];
-            if (!file) return;
-            uploadFileToSupabase(file).then(function (url) {
-              if (url) {
-                state.postMediaUrl = url;
-                state.postMediaType = 'image';
-                render();
-              }
-            });
-          };
-        }
-
-        var postVideoFile = document.getElementById('post-video-file');
-        if (postVideoFile) {
-          postVideoFile.onchange = function () {
-            var file = this.files && this.files[0];
-            if (!file) return;
-            uploadFileToSupabase(file).then(function (url) {
-              if (url) {
-                state.postMediaUrl = url;
-                state.postMediaType = 'video';
-                render();
-              }
-            });
-          };
-        }
-
-        var btnClearPostMedia = document.getElementById('btn-clear-post-media');
-        if (btnClearPostMedia) {
-          btnClearPostMedia.onclick = function () {
-            state.postMediaUrl = '';
-            state.postMediaType = '';
-            render();
-          };
-        }
-
-        var btnPublishPost = document.getElementById('btn-publish-post');
-        if (btnPublishPost) {
-          btnPublishPost.onclick = function () {
-            if (!state.postText.trim() && !state.postMediaUrl) return;
-            var newPost = {
-              id: 'p_' + Date.now(),
-              author_id: state.currentUser.id,
-              content: state.postText.trim(),
-              media_type: state.postMediaType || null,
-              media_url: state.postMediaUrl || null
-            };
-            sbFetch('gc_posts', {
-              method: 'POST',
-              body: JSON.stringify(newPost)
-            }).then(function () {
-              state.postText = '';
-              state.postMediaUrl = '';
-              state.postMediaType = '';
-              showToast('✅ Post published!');
-              loadAllData();
-            }).catch(function (err) {
-              showToast('Post error: ' + err.message, true);
-            });
-          };
-        }
-
-        var delPostBtns = document.querySelectorAll('[data-del-post]');
-        for (var dp = 0; dp < delPostBtns.length; dp++) {
-          delPostBtns[dp].onclick = function () {
-            var pid = this.getAttribute('data-del-post');
-            sbFetch('gc_posts?id=eq.' + encodeURIComponent(pid), { method: 'DELETE' })
-              .then(function () {
-                showToast('🗑️ Post deleted');
-                loadAllData();
-              });
-          };
-        }
-
-        // Open Chat / Select Peer
-        var openChatBtns = document.querySelectorAll('[data-open-chat]');
-        for (var oc = 0; oc < openChatBtns.length; oc++) {
-          openChatBtns[oc].onclick = function () {
-            state.activeChatUserId = this.getAttribute('data-open-chat');
-            state.tab = 'chat';
-            render();
-          };
-        }
-
-        var selectPeerBtns = document.querySelectorAll('[data-select-peer]');
-        for (var sp = 0; sp < selectPeerBtns.length; sp++) {
-          selectPeerBtns[sp].onclick = function () {
-            state.activeChatUserId = this.getAttribute('data-select-peer');
-            render();
-          };
-        }
-
-        // Chat Input & Attachments
-        var chatInput = document.getElementById('chat-input');
-        if (chatInput) {
-          chatInput.oninput = function () { state.chatText = this.value; };
-          chatInput.onkeydown = function (e) {
-            if (e.key === 'Enter') {
-              var sendBtn = document.getElementById('btn-send-chat');
-              if (sendBtn) sendBtn.click();
-            }
-          };
-        }
-
-        var chatPhotoFile = document.getElementById('chat-photo-file');
-        if (chatPhotoFile) {
-          chatPhotoFile.onchange = function () {
-            var file = this.files && this.files[0];
-            if (!file) return;
-            uploadFileToSupabase(file).then(function (url) {
-              if (url) {
-                state.chatMediaUrl = url;
-                state.chatMediaType = 'image';
-                render();
-              }
-            });
-          };
-        }
-
-        var chatVideoFile = document.getElementById('chat-video-file');
-        if (chatVideoFile) {
-          chatVideoFile.onchange = function () {
-            var file = this.files && this.files[0];
-            if (!file) return;
-            uploadFileToSupabase(file).then(function (url) {
-              if (url) {
-                state.chatMediaUrl = url;
-                state.chatMediaType = 'video';
-                render();
-              }
-            });
-          };
-        }
-
-        var btnClearChatMedia = document.getElementById('btn-clear-chat-media');
-        if (btnClearChatMedia) {
-          btnClearChatMedia.onclick = function () {
-            state.chatMediaUrl = '';
-            state.chatMediaType = '';
-            render();
-          };
-        }
-
-        var btnSendChat = document.getElementById('btn-send-chat');
-        if (btnSendChat) {
-          btnSendChat.onclick = function () {
-            if (!state.activeChatUserId) return;
-            if (!state.chatText.trim() && !state.chatMediaUrl) return;
-            var msgId = 'm_' + Date.now();
-            var rawText = state.chatText.trim() || (state.chatMediaType === 'video' ? '🎥 Video' : '📷 Photo');
-            var mediaType = state.chatMediaType || null;
-            var mediaUrl = state.chatMediaUrl || null;
-
-            var newMsg = {
-              id: msgId,
-              sender_id: state.currentUser.id,
-              receiver_id: state.activeChatUserId,
-              text: rawText,
-              media_type: mediaType,
-              media_url: mediaUrl
-            };
-
-            function onSendSuccess() {
-              state.chatText = '';
-              state.chatMediaUrl = '';
-              state.chatMediaType = '';
-              playChime();
-              loadAllData();
-            }
-
-            sbFetch('gc_direct_messages', {
-              method: 'POST',
-              body: JSON.stringify(newMsg)
-            }).then(onSendSuccess).catch(function (err) {
-              var errMsg = (err && err.message) ? err.message : '';
-              if (errMsg.indexOf('PGRST204') !== -1 || errMsg.indexOf('column') !== -1 || errMsg.indexOf('HTTP 400') !== -1) {
-                var fallbackText = mediaUrl ? (rawText + '||GC_MEDIA||' + (mediaType || 'image') + '|' + mediaUrl) : rawText;
-                var fallbackMsg = {
-                  id: msgId,
-                  sender_id: state.currentUser.id,
-                  receiver_id: state.activeChatUserId,
-                  text: fallbackText
-                };
-                sbFetch('gc_direct_messages', {
-                  method: 'POST',
-                  body: JSON.stringify(fallbackMsg)
-                }).then(onSendSuccess).catch(function (err2) {
-                  showToast('Message error: ' + err2.message, true);
-                });
-              } else {
-                showToast('Message error: ' + errMsg, true);
-              }
-            });
-          };
-        }
-
-        var delMsgBtns = document.querySelectorAll('[data-del-msg]');
-        for (var dm = 0; dm < delMsgBtns.length; dm++) {
-          delMsgBtns[dm].onclick = function () {
-            var mid = this.getAttribute('data-del-msg');
-            sbFetch('gc_direct_messages?id=eq.' + encodeURIComponent(mid), { method: 'DELETE' })
-              .then(function () {
-                showToast('🗑️ Message deleted');
-                loadAllData();
-              });
-          };
-        }
-
-        // Voice & Video Calls
-        var btnVoiceCall = document.getElementById('btn-voice-call');
-        if (btnVoiceCall) {
-          btnVoiceCall.onclick = function () {
-            initiateCallToPeer(state.activeChatUserId, 'voice');
-          };
-        }
-        var btnVideoCall = document.getElementById('btn-video-call');
-        if (btnVideoCall) {
-          btnVideoCall.onclick = function () {
-            initiateCallToPeer(state.activeChatUserId, 'video');
-          };
-        }
-
-        var callPeerBtns = document.querySelectorAll('[data-call-peer]');
-        for (var cp = 0; cp < callPeerBtns.length; cp++) {
-          callPeerBtns[cp].onclick = function () {
-            var pid = this.getAttribute('data-call-peer');
-            var ctype = this.getAttribute('data-call-type') || 'voice';
-            initiateCallToPeer(pid, ctype);
-          };
-        }
-
-        var btnAnswerCall = document.getElementById('btn-answer-call');
-        if (btnAnswerCall) {
-          btnAnswerCall.onclick = function () {
-            if (!state.callState) return;
-            var peerId = state.callState.peer.id;
-            stopCallRingtone();
-            state.callState.status = 'active';
-            render();
-            sbFetch('gc_direct_messages', {
-              method: 'POST',
-              body: JSON.stringify({
-                id: 'call_ans_' + Date.now(),
-                sender_id: state.currentUser.id,
-                receiver_id: peerId,
-                text: '||GC_CALL_ANSWER||'
-              })
-            }).catch(function () {});
-          };
-        }
-
-        var btnEndCall = document.getElementById('btn-end-call');
-        if (btnEndCall) {
-          btnEndCall.onclick = function () {
-            var peerId = state.callState && state.callState.peer ? state.callState.peer.id : null;
-            stopCallRingtone();
-            state.callState = null;
-            render();
-            if (peerId && state.currentUser) {
-              sbFetch('gc_direct_messages', {
-                method: 'POST',
-                body: JSON.stringify({
-                  id: 'call_end_' + Date.now(),
-                  sender_id: state.currentUser.id,
-                  receiver_id: peerId,
-                  text: '||GC_CALL_END||'
-                })
-              }).catch(function () {});
-            }
-          };
-        }
-
-        // Quick Sell in Market
-        var btnQuickSell = document.getElementById('btn-quick-sell');
-        if (btnQuickSell) {
-          btnQuickSell.onclick = function () {
-            var prodTitle = window.prompt('Item Title:');
-            if (!prodTitle) return;
-            var prodPrice = window.prompt('Price (PHP):', '250');
-            if (!prodPrice) return;
-            var newProd = {
-              id: 'pr_' + Date.now(),
-              seller_id: state.currentUser.id,
-              title: prodTitle.trim(),
-              price: parseFloat(prodPrice) || 0,
-              category: 'others',
-              is_available: true
-            };
-            sbFetch('gc_products', {
-              method: 'POST',
-              body: JSON.stringify(newProd)
-            }).then(function () {
-              showToast('🛍️ Item listed in Marketplace!');
-              loadAllData();
-            });
-          };
-        }
-
-        // Shared Album Upload
-        var albumPhotoFile = document.getElementById('album-photo-file');
-        if (albumPhotoFile) {
-          albumPhotoFile.onchange = function () {
-            var file = this.files && this.files[0];
-            if (!file) return;
-            uploadFileToSupabase(file).then(function (url) {
-              if (!url) return;
-              var newPhoto = {
-                id: 'ph_' + Date.now(),
-                owner_id: state.currentUser.id,
-                title: file.name.replace(/\.[^/.]+$/, ''),
-                image_url: url,
-                source: 'album'
-              };
-              sbFetch('gc_album_photos', {
-                method: 'POST',
-                body: JSON.stringify(newPhoto)
-              }).then(function () {
-                showToast('🖼️ Photo added to Shared Album!');
-                loadAllData();
-              });
-            });
-          };
-        }
-      }
-
-      // Initial render & data fetch
-      render();
-      if (state.currentUser) {
-        loadAllData();
-      }
-    })();
+      // =======================================================================
+      // 12. ACTIVE THREAD MESSAGES
+      // =======================================================================
+      const activeThreadMessages = chatPartner
+        ? directMessages.filter(
+            (m) =>
+              (m.sender_id === currentUser.id && m.receiver_id === chatPartner.id) ||
+              (m.sender_id === chatPartner.id && m.receiver_id === currentUser.id)
+          )
+        : [];
+
+      const onlineCount = Math.max(1, users.filter((u) => u.is_online).length);
+      const callPeer = callState ? users.find((u) => u.id === callState.peerId) : null;
+
+      // =======================================================================
+      // 13. MAIN AUTHENTICATED DASHBOARD
+      // =======================================================================
+      return (
+        <div
+          className={`min-h-screen w-full max-w-full overflow-x-hidden ${
+            darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'
+          }`}
+        >
+          {/* TOAST BANNER */}
+          {toast && (
+            <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl border border-slate-700">
+              {toast}
+            </div>
+          )}
+
+          {/* INCOMING / ACTIVE VOICE & VIDEO CALL MODAL */}
+          {callState && (
+            <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="w-full max-w-md bg-slate-900 text-white rounded-3xl border border-slate-700 shadow-2xl p-5 flex flex-col items-center text-center space-y-4">
+                <div className="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-blue-600/30 text-blue-300 border border-blue-500/40">
+                  {callState.type === 'video' ? '📹 Live Video Call' : '📞 Live Voice Call'}
+                </div>
+
+                {callState.type === 'video' && (
+                  <div className="relative w-full aspect-video bg-slate-800 rounded-2xl overflow-hidden border border-slate-700">
+                    <video
+                      ref={remoteVideoRef}
+                      autoPlay
+                      playsInline
+                      className="w-full h-full object-cover"
+                    />
+                    <video
+                      ref={localVideoRef}
+                      autoPlay
+                      muted
+                      playsInline
+                      className="absolute bottom-2 right-2 w-24 h-16 object-cover rounded-xl border-2 border-white shadow-lg bg-slate-950"
+                    />
+                  </div>
+                )}
+
+                <img
+                  src={safeImgSrc(callPeer?.avatar, makeInitialsAvatar(callPeer?.name || 'Member'))}
+                  alt={callPeer?.name || 'Member'}
+                  className="w-20 h-20 rounded-full object-cover border-4 border-blue-500 shadow-lg"
+                />
+
+                <div>
+                  <h3 className="text-lg font-extrabold">{callPeer?.name || 'Member'}</h3>
+                  <p className="text-xs text-emerald-400 font-bold mt-1">
+                    {callState.status === 'calling' && 'Ringing...'}
+                    {callState.status === 'incoming' && 'Incoming Call...'}
+                    {callState.status === 'connected' && `Connected • ${formatTimer(callSeconds)}`}
+                  </p>
+                </div>
+
+                {callState.status === 'incoming' ? (
+                  <div className="flex items-center gap-4 pt-2">
+                    <button
+                      type="button"
+                      onClick={endActiveCall}
+                      className="px-5 py-3 rounded-full bg-red-600 hover:bg-red-700 font-extrabold text-sm shadow-lg"
+                    >
+                      📵 Decline
+                    </button>
+                    <button
+                      type="button"
+                      onClick={acceptIncomingCall}
+                      className="px-5 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 font-extrabold text-sm shadow-lg animate-bounce"
+                    >
+                      📞 Answer
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={toggleMuteMic}
+                      className={`px-4 py-2.5 rounded-full text-xs font-extrabold ${
+                        isMuted ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-200'
+                      }`}
+                    >
+                      {isMuted ? '🔇 Unmute' : '🎙️ Mute'}
+                    </button>
+                    {callState.type === 'video' && (
+                      <button
+                        type="button"
+                        onClick={toggleCamera}
+                        className={`px-4 py-2.5 rounded-full text-xs font-extrabold ${
+                          isCamOff ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-200'
+                        }`}
+                      >
+                        {isCamOff ? '🚫 Cam Off' : '📷 Cam On'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={endActiveCall}
+                      className="px-5 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-lg"
+                    >
+                      📵 End Call
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ZERO-OVERLAP MOBILE-FIRST HEADER */}
+          <header
+            className={`gc-mobile-header border-b shadow-sm ${
+              darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+            }`}
+          >
+            <div className="max-w-4xl mx-auto px-3 py-2.5 space-y-2.5">
+              {/* ROW 1: BRAND + SOUND + THEME + LOG OUT */}
+              <div className="flex items-center justify-between gap-2 w-full">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <img
+                    src={LOGO_DATA_URI}
+                    alt="Global Connect"
+                    className="w-9 h-9 rounded-xl shrink-0 border border-slate-200"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h1 className="text-sm sm:text-base font-extrabold text-blue-600 truncate leading-tight">
+                      Global Connect
+                    </h1>
+                    <p className="text-[11px] font-bold text-emerald-600 truncate leading-tight">
+                      ● {onlineCount} Online Now • {currentUser.name}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !soundEnabled;
+                      setSoundEnabled(next);
+                      if (next) playSoundEffect('notif');
+                      showToast(next ? '🔔 Sound ON' : '🔕 Sound Muted', false);
+                    }}
+                    title="Toggle Chat & Call Sound"
+                    className={`h-8 px-2.5 rounded-full text-xs font-extrabold border ${
+                      soundEnabled
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-slate-100 text-slate-500 border-slate-200'
+                    }`}
+                  >
+                    {soundEnabled ? '🔔' : '🔕'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDarkMode((d) => !d)}
+                    className="h-8 px-2.5 rounded-full text-xs font-extrabold bg-amber-50 text-amber-700 border border-amber-200"
+                  >
+                    {darkMode ? '☀️' : '🌙'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="h-8 px-3 rounded-full text-xs font-extrabold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap"
+                  >
+                    Log Out
+                  </button>
+                </div>
+              </div>
+
+              {/* ROW 2: ACTION BUTTONS (3 EQUAL COLUMNS ON MOBILE — ZERO OVERLAP) */}
+              <div className="grid grid-cols-3 gap-2 w-full">
+                <button
+                  type="button"
+                  onClick={() => setLang((l) => (l === 'en' ? 'tl' : 'en'))}
+                  className="h-8 px-2 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 truncate"
+                >
+                  {lang === 'en' ? '🇺🇸 EN' : '🇵🇭 TL'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyInvite}
+                  className="h-8 px-2 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 truncate"
+                >
+                  🔗 Invite
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('messages')}
+                  className="h-8 px-2 rounded-full text-[11px] font-extrabold bg-blue-600 text-white shadow-sm truncate"
+                >
+                  📞 Call / Chat
+                </button>
+              </div>
+
+              {/* ROW 3: 6 NAVIGATION TABS IN CLEAN 3x2 MOBILE GRID */}
+              <nav className="gc-nav-grid pt-1 border-t border-slate-100 dark:border-slate-800">
+                {[
+                  { id: 'messages', label: '💬 Chat / Call' },
+                  { id: 'feed', label: '🏠 Feed' },
+                  { id: 'members', label: `👥 Members (${users.length})` },
+                  { id: 'market', label: `🛒 Market (${products.length})` },
+                  { id: 'album', label: `🖼️ Album (${albumPhotos.length})` },
+                  { id: 'admin', label: '👑 VIP / Admin' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`h-8 px-2 rounded-xl text-[11px] font-extrabold truncate transition ${
+                      activeTab === tab.id
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : darkMode
+                        ? 'bg-slate-800 text-slate-300'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </header>
+
+          {/* ================================================================= */}
+          {/* 14. MAIN TAB CONTENT AREA                                         */}
+          {/* ================================================================= */}
+          <main className="max-w-4xl mx-auto px-3 py-4 space-y-4">
+            {/* =============================================================== */}
+            {/* TAB A: CHAT / VOICE CALL / VIDEO CALL / PHOTO & VIDEO SEND      */}
+            {/* =============================================================== */}
+            {activeTab === 'messages' && (
+              <div
+                className={`rounded-2xl border shadow-sm overflow-hidden ${
+                  darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                }`}
+              >
+                {/* MEMBER SELECTOR STRIP */}
+                <div className="p-3 border-b border-slate-200 dark:border-slate-800">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+                    Select Member to Chat or Call:
+                  </p>
+                  {otherMembers.length === 0 ? (
+                    <p className="text-xs text-slate-500">
+                      No other members registered yet. Share your Invite link so friends can join!
+                    </p>
+                  ) : (
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                      {otherMembers.map((m) => {
+                        const selected = chatPartner?.id === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setActiveChatId(m.id)}
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-extrabold shrink-0 transition ${
+                              selected
+                                ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                                : darkMode
+                                ? 'bg-slate-800 text-slate-200 border-slate-700'
+                                : 'bg-slate-50 text-slate-700 border-slate-200'
+                            }`}
+                          >
+                            <img
+                              src={safeImgSrc(m.avatar, makeInitialsAvatar(m.name))}
+                              alt={m.name}
+                              className="w-6 h-6 rounded-full object-cover"
+                            />
+                            <span>{m.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* ACTIVE CHAT PARTNER BAR WITH PROMINENT VOICE & VIDEO CALL BUTTONS */}
+                {chatPartner && (
+                  <div className="p-3 bg-blue-50/70 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={safeImgSrc(chatPartner.avatar, makeInitialsAvatar(chatPartner.name))}
+                        alt={chatPartner.name}
+                        className="w-10 h-10 rounded-full object-cover border border-blue-300 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <h2 className="text-sm font-extrabold truncate">{chatPartner.name}</h2>
+                        <p className="text-[11px] font-bold text-emerald-600">
+                          ● Online • ⚡ Live Sync
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* VOICE CALL & VIDEO CALL BUTTONS */}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => startCall(chatPartner.id, 'voice')}
+                        className="px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-1"
+                      >
+                        📞 Call
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startCall(chatPartner.id, 'video')}
+                        className="px-3.5 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm flex items-center gap-1"
+                      >
+                        📹 Video
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* MESSAGES LIST WITH VISIBLE DELETE (🗑️) BUTTON */}
+                <div className="h-[360px] overflow-y-auto p-3 space-y-2.5">
+                  {activeThreadMessages.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 text-xs px-4">
+                      <p className="text-2xl mb-1">💬</p>
+                      <p className="font-bold">
+                        Start chatting with {chatPartner?.name || 'a member'}!
+                      </p>
+                      <p className="mt-1">
+                        Send text, tap 📷 for photos, 🎥 for videos, or 📞 / 📹 to call live.
+                      </p>
+                    </div>
+                  ) : (
+                    activeThreadMessages.map((msg) => {
+                      const isMine = msg.sender_id === currentUser.id;
+                      const canDelete = isMine || currentUser.role === 'admin';
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex items-end gap-1.5 ${
+                            isMine ? 'justify-end' : 'justify-start'
+                          }`}
+                        >
+                          {isMine && canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteMessage(msg.id)}
+                              title="Delete message"
+                              className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-extrabold shrink-0"
+                            >
+                              🗑️
+                            </button>
+                          )}
+
+                          <div
+                            className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
+                              isMine
+                                ? 'bg-blue-600 text-white rounded-br-sm'
+                                : darkMode
+                                ? 'bg-slate-800 text-slate-100 rounded-bl-sm'
+                                : 'bg-slate-100 text-slate-900 rounded-bl-sm'
+                            }`}
+                          >
+                            {msg.media_url && msg.media_type === 'image' && (
+                              <img
+                                src={msg.media_url}
+                                alt="Chat attachment"
+                                className="max-h-52 rounded-xl mb-1.5 object-cover border border-white/20"
+                              />
+                            )}
+                            {msg.media_url && msg.media_type === 'video' && (
+                              <video
+                                src={msg.media_url}
+                                controls
+                                className="max-h-52 rounded-xl mb-1.5 w-full bg-black"
+                              />
+                            )}
+                            <p className="break-words leading-snug">{msg.text}</p>
+                            <p
+                              className={`text-[10px] mt-1 ${
+                                isMine ? 'text-blue-100 text-right' : 'text-slate-400'
+                              }`}
+                            >
+                              {new Date(msg.created_at).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </p>
+                          </div>
+
+                          {!isMine && canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteMessage(msg.id)}
+                              title="Delete message"
+                              className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-extrabold shrink-0"
+                            >
+                              🗑️
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
+
+                {/* ATTACHMENT PREVIEW BAR */}
+                {chatAttachment && (
+                  <div className="px-3 py-2 bg-slate-100 dark:bg-slate-800 border-t border-slate-200 flex items-center justify-between text-xs">
+                    <span className="font-bold truncate">
+                      {chatAttachment.type === 'video' ? '🎥 Video ready:' : '📷 Photo ready:'}{' '}
+                      {chatAttachment.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setChatAttachment(null)}
+                      className="text-rose-600 font-extrabold ml-2"
+                    >
+                      ✕ Remove
+                    </button>
+                  </div>
+                )}
+
+                {/* CHAT INPUT BAR WITH PHOTO (📷) & VIDEO (🎥) BUTTONS */}
+                <form
+                  onSubmit={handleSendMessage}
+                  className="p-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center gap-1.5"
+                >
+                  <label
+                    title="Send Photo"
+                    className="h-10 px-3 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center text-sm font-extrabold cursor-pointer shrink-0"
+                  >
+                    📷
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleSelectChatFile(e, 'image')}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <label
+                    title="Send Video"
+                    className="h-10 px-3 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 flex items-center justify-center text-sm font-extrabold cursor-pointer shrink-0"
+                  >
+                    🎥
+                    <input
+                      type="file"
+                      accept="video/*"
+                      onChange={(e) => handleSelectChatFile(e, 'video')}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder={
+                      uploadingChatMedia
+                        ? 'Uploading media...'
+                        : 'Type message, photo, or video...'
+                    }
+                    className={`flex-1 min-w-0 h-10 px-3.5 rounded-full border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                      darkMode
+                        ? 'bg-slate-800 border-slate-700 text-white'
+                        : 'bg-slate-50 border-slate-300 text-slate-900'
+                    }`}
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={uploadingChatMedia}
+                    className="h-10 px-4 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm shrink-0"
+                  >
+                    Send
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {/* =============================================================== */}
+            {/* TAB B: GROUP FEED                                               */}
+            {/* =============================================================== */}
+            {activeTab === 'feed' && (
+              <div className="space-y-4">
+                <form
+                  onSubmit={handleCreatePost}
+                  className={`p-4 rounded-2xl border shadow-sm space-y-3 ${
+                    darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <textarea
+                    rows="2"
+                    value={newPostText}
+                    onChange={(e) => setNewPostText(e.target.value)}
+                    placeholder={`What's on your mind, ${currentUser.name}?`}
+                    className={`w-full p-3 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                      darkMode
+                        ? 'bg-slate-800 border-slate-700 text-white'
+                        : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
+                  />
+                  {newPostMedia && (
+                    <div className="flex items-center justify-between text-xs bg-blue-50 text-blue-700 px-3 py-2 rounded-xl font-bold">
+                      <span>Attached {newPostMedia.type}</span>
+                      <button type="button" onClick={() => setNewPostMedia(null)}>
+                        ✕ Remove
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <label className="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-extrabold cursor-pointer">
+                        📷 Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const url = await uploadFileToCloud(f, 'posts');
+                            if (url) setNewPostMedia({ type: 'image', url });
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                      <label className="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-extrabold cursor-pointer">
+                        🎥 Video
+                        <input
+                          type="file"
+                          accept="video/*"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const url = await uploadFileToCloud(f, 'posts');
+                            if (url) setNewPostMedia({ type: 'video', url });
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold shadow-sm"
+                    >
+                      Post
+                    </button>
+                  </div>
+                </form>
+
+                {posts.map((post) => {
+                  const author = users.find((u) => u.id === post.author_id);
+                  const canDel = post.author_id === currentUser.id || currentUser.role === 'admin';
+                  return (
+                    <div
+                      key={post.id}
+                      className={`p-4 rounded-2xl border shadow-sm space-y-3 ${
+                        darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={safeImgSrc(
+                              author?.avatar,
+                              makeInitialsAvatar(author?.name || 'Member')
+                            )}
+                            alt={author?.name || 'Member'}
+                            className="w-10 h-10 rounded-full object-cover"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm font-extrabold truncate">
+                              {author?.name || 'Global Connect Member'}
+                            </p>
+                            <p className="text-[11px] text-slate-400">
+                              {new Date(post.created_at).toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                        {canDel && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePost(post.id)}
+                            className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-xs font-extrabold"
+                          >
+                            🗑️ Delete
+                          </button>
+                        )}
+                      </div>
+
+                      <p className="text-sm whitespace-pre-wrap">{post.content}</p>
+
+                      {post.media_url && post.media_type === 'image' && (
+                        <img
+                          src={post.media_url}
+                          alt="Post media"
+                          className="w-full max-h-96 object-cover rounded-xl"
+                        />
+                      )}
+                      {post.media_url && post.media_type === 'video' && (
+                        <video
+                          src={post.media_url}
+                          controls
+                          className="w-full max-h-96 rounded-xl bg-black"
+                        />
+                      )}
+
+                      {/* COMMENTS */}
+                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                        {(Array.isArray(post.comments) ? post.comments : []).map((c) => (
+                          <div
+                            key={c.id}
+                            className="text-xs bg-slate-50 dark:bg-slate-800 px-3 py-2 rounded-xl"
+                          >
+                            <span className="font-extrabold">{c.authorName}: </span>
+                            <span>{c.text}</span>
+                          </div>
+                        ))}
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={commentInputs[post.id] || ''}
+                            onChange={(e) =>
+                              setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))
+                            }
+                            placeholder="Write a comment..."
+                            className="flex-1 h-9 px-3 rounded-full border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleAddComment(post.id)}
+                            className="h-9 px-3.5 rounded-full bg-blue-600 text-white text-xs font-extrabold"
+                          >
+                            Send
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* =============================================================== */}
+            {/* TAB C: MEMBERS DIRECTORY (WITH INSTANT CHAT, CALL, VIDEO CALL)  */}
+            {/* =============================================================== */}
+            {activeTab === 'members' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {users.map((u) => (
+                  <div
+                    key={u.id}
+                    className={`p-4 rounded-2xl border shadow-sm flex items-center justify-between gap-2 ${
+                      darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={safeImgSrc(u.avatar, makeInitialsAvatar(u.name))}
+                        alt={u.name}
+                        className="w-11 h-11 rounded-full object-cover shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-extrabold truncate">{u.name}</p>
+                        <p className="text-xs text-slate-400 truncate">@{u.username}</p>
+                      </div>
+                    </div>
+
+                    {u.id !== currentUser.id && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveChatId(u.id);
+                            setActiveTab('messages');
+                          }}
+                          className="px-2.5 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-extrabold"
+                        >
+                          💬
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startCall(u.id, 'voice')}
+                          className="px-2.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold"
+                        >
+                          📞
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startCall(u.id, 'video')}
+                          className="px-2.5 py-1.5 rounded-full bg-blue-600 text-white text-xs font-extrabold"
+                        >
+                          📹
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* =============================================================== */}
+            {/* TAB D: MARKETPLACE                                              */}
+            {/* =============================================================== */}
+            {activeTab === 'market' && (
+              <div className="space-y-4">
+                <form
+                  onSubmit={handleAddProduct}
+                  className={`p-4 rounded-2xl border shadow-sm space-y-3 ${
+                    darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <h3 className="text-sm font-extrabold">🛒 Post Item for Sale</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={prodTitle}
+                      onChange={(e) => setProdTitle(e.target.value)}
+                      placeholder="Item title"
+                      className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
+                    />
+                    <input
+                      type="number"
+                      value={prodPrice}
+                      onChange={(e) => setProdPrice(e.target.value)}
+                      placeholder="Price (PHP)"
+                      className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-extrabold cursor-pointer">
+                      📷 Upload Photo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const url = await uploadFileToCloud(f, 'market');
+                          if (url) setProdImage(url);
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold"
+                    >
+                      Publish Listing
+                    </button>
+                  </div>
+                </form>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {products.map((item) => {
+                    const canDel =
+                      item.seller_id === currentUser.id || currentUser.role === 'admin';
+                    return (
+                      <div
+                        key={item.id}
+                        className={`p-3 rounded-2xl border shadow-sm space-y-2 ${
+                          darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <img
+                          src={safeImgSrc(item.image_url, LOGO_DATA_URI)}
+                          alt={item.title}
+                          className="w-full h-40 object-cover rounded-xl"
+                        />
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="text-sm font-extrabold">{item.title}</h4>
+                            <p className="text-xs font-bold text-emerald-600">₱{item.price}</p>
+                          </div>
+                          {canDel && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProduct(item.id)}
+                              className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-extrabold"
+                            >
+                              🗑️
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* =============================================================== */}
+            {/* TAB E: PHOTO ALBUM                                              */}
+            {/* =============================================================== */}
+            {activeTab === 'album' && (
+              <div className="space-y-4">
+                <form
+                  onSubmit={handleAddAlbumPhoto}
+                  className={`p-4 rounded-2xl border shadow-sm flex flex-wrap items-center gap-2 ${
+                    darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <input
+                    type="text"
+                    value={albumTitle}
+                    onChange={(e) => setAlbumTitle(e.target.value)}
+                    placeholder="Photo caption..."
+                    className="flex-1 min-w-[140px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
+                  />
+                  <label className="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-extrabold cursor-pointer">
+                    📷 Choose Photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const url = await uploadFileToCloud(f, 'album');
+                        if (url) setAlbumImage(url);
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold"
+                  >
+                    Upload
+                  </button>
+                </form>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {albumPhotos.map((ph) => {
+                    const canDel = ph.owner_id === currentUser.id || currentUser.role === 'admin';
+                    return (
+                      <div
+                        key={ph.id}
+                        className={`p-2 rounded-2xl border shadow-sm space-y-1.5 ${
+                          darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <img
+                          src={safeImgSrc(ph.image_url, LOGO_DATA_URI)}
+                          alt={ph.title}
+                          className="w-full h-36 object-cover rounded-xl"
+                        />
+                        <div className="flex items-center justify-between gap-1">
+                          <p className="text-xs font-bold truncate">{ph.title}</p>
+                          {canDel && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAlbumPhoto(ph.id)}
+                              className="px-2 py-0.5 rounded bg-rose-50 text-rose-600 text-[11px] font-extrabold"
+                            >
+                              🗑️
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* =============================================================== */}
+            {/* TAB F: VIP / ADMIN PANEL                                        */}
+            {/* =============================================================== */}
+            {activeTab === 'admin' && (
+              <div
+                className={`p-5 rounded-2xl border shadow-sm space-y-3 ${
+                  darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                }`}
+              >
+                <h2 className="text-base font-extrabold text-amber-600">
+                  👑 VIP & Admin Control Center
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Logged in as <strong>{currentUser.name}</strong> ({currentUser.role.toUpperCase()}).
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                  <div className="p-3 rounded-xl bg-blue-50 text-blue-700">
+                    <p className="text-lg font-extrabold">{users.length}</p>
+                    <p className="text-[11px] font-bold">Members</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-emerald-50 text-emerald-700">
+                    <p className="text-lg font-extrabold">{posts.length}</p>
+                    <p className="text-[11px] font-bold">Feed Posts</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-amber-50 text-amber-700">
+                    <p className="text-lg font-extrabold">{products.length}</p>
+                    <p className="text-[11px] font-bold">Market Items</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-purple-50 text-purple-700">
+                    <p className="text-lg font-extrabold">{directMessages.length}</p>
+                    <p className="text-[11px] font-bold">Chat Messages</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
   </script>
 </body>
 </html>
