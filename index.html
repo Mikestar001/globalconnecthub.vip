@@ -3,22 +3,22 @@
     *, *::before, *::after {
       box-sizing: border-box;
     }
-    html, body, #root {
-      width: 100% !important;
-      max-width: 100vw !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      overflow-x: hidden !important;
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
     }
 
     /* Ultra-Strict Block-Stacked Mobile Header (Physically Impossible to Overlap) */
-    header, header.gc-header {
+    header.gc-header {
       position: sticky !important;
       top: 0 !important;
       z-index: 40 !important;
       display: block !important;
       width: 100% !important;
-      max-width: 100vw !important;
+      max-width: 100% !important;
       height: auto !important;
       min-height: 0 !important;
       background: #ffffff !important;
@@ -109,7 +109,7 @@
       justify-content: center !important;
       gap: 3px !important;
       height: 30px !important;
-      padding: 0 6px !important;
+      padding: 0 8px !important;
       border-radius: 9999px !important;
       font-size: 11px !important;
       font-weight: 800 !important;
@@ -122,7 +122,7 @@
       float: none !important;
       min-width: 0 !important;
     }
-    nav, nav.gc-nav-wrap {
+    nav.gc-nav-wrap {
       display: grid !important;
       grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
       gap: 4px !important;
@@ -172,7 +172,7 @@
         align-items: center !important;
         gap: 6px !important;
       }
-      nav, nav.gc-nav-wrap {
+      nav.gc-nav-wrap {
         display: flex !important;
         align-items: center !important;
         gap: 16px !important;
@@ -372,12 +372,7 @@
           }
         }
       };
-
-      const removeDeletedDm = (deletedId) => {
-        if (!deletedId) return;
-        knownMsgIdsRef.current.delete(deletedId);
-        setDirectMessages((prev) => prev.filter((m) => m.id !== deletedId));
-      };
+<!-- ... existing code ... -->
       useEffect(() => {
         if (!supabase) return;
 
@@ -390,26 +385,12 @@
               appendIncomingDm(payload.message);
             }
           })
-          .on('broadcast', { event: 'dm_delete' }, ({ payload }) => {
-            if (payload?.id) {
-              removeDeletedDm(payload.id);
-            }
-          })
           .on(
             'postgres_changes',
             { event: 'INSERT', schema: 'public', table: 'gc_direct_messages' },
             (payload) => {
               if (payload?.new) {
                 appendIncomingDm(payload.new);
-              }
-            }
-          )
-          .on(
-            'postgres_changes',
-            { event: 'DELETE', schema: 'public', table: 'gc_direct_messages' },
-            (payload) => {
-              if (payload?.old?.id) {
-                removeDeletedDm(payload.old.id);
               }
             }
           )
@@ -448,28 +429,6 @@
           supabase.removeChannel(hubChannel);
         };
       }, []);
-
-      const handleDeleteMessage = async (msgId) => {
-        if (!msgId || !currentUserId) return;
-        const target = directMessages.find((m) => m.id === msgId);
-        if (!target) return;
-        // Allow sender (or admin) to delete the chat message
-        if (target.sender_id !== currentUserId && currentUser?.role !== 'admin') return;
-
-        // 1. Optimistically remove locally
-        removeDeletedDm(msgId);
-        showToast('🗑️ Message deleted', false);
-
-        // 2. Broadcast instant delete to recipient screen
-        sendInstantHubEvent('dm_delete', { id: msgId });
-
-        // 3. Delete permanently from Supabase Postgres
-        if (supabase) {
-          try {
-            await supabase.from('gc_direct_messages').delete().eq('id', msgId);
-          } catch (_err) {}
-        }
-      };
 
       const handleSendMessage = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
