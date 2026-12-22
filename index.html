@@ -16,9 +16,10 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- React 18 (No Babel Needed — Instant Native Execution) -->
+  <!-- React 18 & Babel Standalone -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -52,10 +53,10 @@
     }
 
     .glass {
-      background: rgba(24, 19, 54, 0.78);
+      background: rgba(24, 19, 54, 0.72);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.09);
     }
 
     .active-glow {
@@ -74,1839 +75,2192 @@
   </style>
 </head>
 <body>
-  <div id="root">
-    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#060412;color:#38bdf8;font-weight:700;font-size:14px;">
-      🌍 Loading Global Connect...
-    </div>
-  </div>
+  <div id="root"></div>
 
-  <script>
-    window.addEventListener('error', function (e) {
-      var root = document.getElementById('root');
-      if (root && !root.dataset.mounted) {
-        root.innerHTML =
-          '<div style="padding:24px;max-width:440px;margin:40px auto;background:#1e1b4b;color:#fecaca;border:1px solid #f43f5e;border-radius:16px;font-family:sans-serif;font-size:13px;">' +
-          '<h3 style="margin:0 0 8px;color:#fff;">⚠️ Global Connect Load Notice</h3>' +
-          '<p style="margin:0 0 8px;">' + (e.message || 'Script load interrupted.') + '</p>' +
-          '<button onclick="location.reload()" style="background:#06b6d4;color:#082f49;border:none;padding:8px 14px;border-radius:10px;font-weight:800;cursor:pointer;">Reload App</button>' +
-          '</div>';
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // =========================================================================
+    // 1. SUPABASE CLOUD CONFIGURATION (FULL KEY EMBEDDED)
+    // =========================================================================
+    const SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
+    const DEFAULT_SUPABASE_KEY = 'sb_publishable_UMX6yKcEhwmocSSpWc80mg_bk67cx8h';
+    const STORAGE_BUCKET = 'global-connect-media';
+
+    function cleanKeyString(raw) {
+      return (raw || '').replace(/['"\s\r\n]+/g, '').trim();
+    }
+
+    function getActiveSupabaseKey() {
+      const saved = cleanKeyString(localStorage.getItem('gc_supabase_key'));
+      if (saved && !saved.includes('...')) return saved;
+      return cleanKeyString(DEFAULT_SUPABASE_KEY);
+    }
+
+    const ACTIVE_KEY = getActiveSupabaseKey();
+    const isKeyValidFormat = ACTIVE_KEY.length >= 20 && !ACTIVE_KEY.includes('...');
+
+    const supabase =
+      window.supabase && isKeyValidFormat
+        ? window.supabase.createClient(SUPABASE_URL, ACTIVE_KEY, {
+            realtime: { params: { eventsPerSecond: 10 } },
+          })
+        : null;
+
+    // =========================================================================
+    // 2. AVATARS, LOGO & SOUND EFFECTS
+    // =========================================================================
+    const LOGO_DATA_URI = `data:image/svg+xml;utf8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#00E5FF"/>
+            <stop offset="50%" stop-color="#9D4EDD"/>
+            <stop offset="100%" stop-color="#FF4A7A"/>
+          </linearGradient>
+        </defs>
+        <rect width="120" height="120" rx="60" fill="#0C0924" stroke="url(#g1)" stroke-width="6"/>
+        <circle cx="60" cy="60" r="32" fill="none" stroke="#00E5FF" stroke-width="4.5"/>
+        <ellipse cx="60" cy="60" rx="15" ry="32" fill="none" stroke="#00E5FF" stroke-width="3.5"/>
+        <line x1="28" y1="60" x2="92" y2="60" stroke="#00E5FF" stroke-width="3.5"/>
+      </svg>`
+    )}`;
+
+    const makeInitialsAvatar = (name = 'GC') => {
+      const clean = (name || 'GC').trim();
+      const parts = clean.split(/\s+/);
+      const initials =
+        parts.length >= 2
+          ? (parts[0][0] + parts[1][0]).toUpperCase()
+          : clean.slice(0, 2).toUpperCase() || 'GC';
+      return `data:image/svg+xml;utf8,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="av" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#06B6D4"/>
+              <stop offset="100%" stop-color="#7C3AED"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="120" rx="60" fill="url(#av)"/>
+          <text x="60" y="73" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="800" font-size="42">${initials}</text>
+        </svg>`
+      )}`;
+    };
+
+    const safeImgSrc = (url, fallback = LOGO_DATA_URI) => {
+      if (!url || typeof url !== 'string') return fallback;
+      if (url.includes('{') || url.includes('%7B')) return fallback;
+      return url;
+    };
+
+    let sharedAudioCtx = null;
+    function getAudioCtx() {
+      if (typeof window === 'undefined') return null;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
       }
-    });
+      return sharedAudioCtx;
+    }
 
-    (function () {
-      if (!window.React || !window.ReactDOM) {
-        var r = document.getElementById('root');
-        if (r) {
-          r.innerHTML =
-            '<div style="padding:24px;max-width:440px;margin:40px auto;background:#1e1b4b;color:#fff;border-radius:16px;text-align:center;">' +
-            '<p>Unable to load React CDN. Please check internet connection and reload.</p>' +
-            '<button onclick="location.reload()" style="background:#06b6d4;color:#082f49;border:none;padding:10px 18px;border-radius:12px;font-weight:800;">Retry</button>' +
-            '</div>';
-        }
-        return;
-      }
-
-      var h = React.createElement;
-      var useState = React.useState;
-      var useEffect = React.useEffect;
-      var useRef = React.useRef;
-
-      // =========================================================================
-      // 1. SUPABASE CLOUD CONFIGURATION (FULL KEY EMBEDDED)
-      // =========================================================================
-      var SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
-      var DEFAULT_SUPABASE_KEY = 'sb_publishable_UMX6yKcEhwmocSSpWc80mg_bk67cx8h';
-      var STORAGE_BUCKET = 'global-connect-media';
-
-      function cleanKeyString(raw) {
-        return (raw || '').replace(/['"\s\r\n]+/g, '').trim();
-      }
-
-      function getActiveSupabaseKey() {
-        var saved = cleanKeyString(localStorage.getItem('gc_supabase_key'));
-        if (saved && saved.indexOf('...') === -1) return saved;
-        return cleanKeyString(DEFAULT_SUPABASE_KEY);
-      }
-
-      var ACTIVE_KEY = getActiveSupabaseKey();
-      var isKeyValidFormat = ACTIVE_KEY.length >= 20 && ACTIVE_KEY.indexOf('...') === -1;
-
-      var supabase =
-        window.supabase && isKeyValidFormat
-          ? window.supabase.createClient(SUPABASE_URL, ACTIVE_KEY, {
-              realtime: { params: { eventsPerSecond: 10 } },
-            })
-          : null;
-
-      // =========================================================================
-      // 2. AVATARS, LOGO & SOUND EFFECTS
-      // =========================================================================
-      var LOGO_DATA_URI =
-        'data:image/svg+xml;utf8,' +
-        encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
-            '<defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0%" stop-color="#00E5FF"/>' +
-            '<stop offset="50%" stop-color="#9D4EDD"/>' +
-            '<stop offset="100%" stop-color="#FF4A7A"/>' +
-            '</linearGradient></defs>' +
-            '<rect width="120" height="120" rx="60" fill="#0C0924" stroke="url(#g1)" stroke-width="6"/>' +
-            '<circle cx="60" cy="60" r="32" fill="none" stroke="#00E5FF" stroke-width="4.5"/>' +
-            '<ellipse cx="60" cy="60" rx="15" ry="32" fill="none" stroke="#00E5FF" stroke-width="3.5"/>' +
-            '<line x1="28" y1="60" x2="92" y2="60" stroke="#00E5FF" stroke-width="3.5"/>' +
-            '</svg>'
-        );
-
-      function makeInitialsAvatar(name) {
-        var clean = (name || 'GC').trim();
-        var parts = clean.split(/\s+/);
-        var initials =
-          parts.length >= 2
-            ? (parts[0][0] + parts[1][0]).toUpperCase()
-            : clean.slice(0, 2).toUpperCase() || 'GC';
-        return (
-          'data:image/svg+xml;utf8,' +
-          encodeURIComponent(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
-              '<defs><linearGradient id="av" x1="0" y1="0" x2="1" y2="1">' +
-              '<stop offset="0%" stop-color="#06B6D4"/><stop offset="100%" stop-color="#7C3AED"/>' +
-              '</linearGradient></defs>' +
-              '<rect width="120" height="120" rx="60" fill="url(#av)"/>' +
-              '<text x="60" y="73" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-weight="800" font-size="42">' +
-              initials +
-              '</text></svg>'
-          )
-        );
-      }
-
-      function safeImgSrc(url, fallback) {
-        var fb = fallback || LOGO_DATA_URI;
-        if (!url || typeof url !== 'string') return fb;
-        if (url.indexOf('{') !== -1 || url.indexOf('%7B') !== -1) return fb;
-        return url;
-      }
-
-      var sharedAudioCtx = null;
-      function getAudioCtx() {
-        var AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return null;
-        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
-        if (sharedAudioCtx.state === 'suspended') {
-          sharedAudioCtx.resume().catch(function () {});
-        }
-        return sharedAudioCtx;
-      }
-
-      function playSoundEffect(type) {
-        try {
-          var ctx = getAudioCtx();
-          if (!ctx) return;
-          var now = ctx.currentTime;
-          var freqs = type === 'ring' ? [659.25, 783.99, 987.77, 1174.66] : [587.33, 880];
-          freqs.forEach(function (freq, idx) {
-            var osc = ctx.createOscillator();
-            var gain = ctx.createGain();
-            osc.type = type === 'ring' ? 'triangle' : 'sine';
-            osc.frequency.setValueAtTime(freq, now + idx * 0.1);
-            gain.gain.setValueAtTime(0.2, now + idx * 0.1);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.18);
+    function playSoundEffect(type = 'chat') {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        if (type === 'chat') {
+          [587.33, 880].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.2, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.16);
             osc.connect(gain);
             gain.connect(ctx.destination);
-            osc.start(now + idx * 0.1);
-            osc.stop(now + idx * 0.1 + 0.19);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.17);
           });
-        } catch (_e) {}
-      }
+        } else if (type === 'ring') {
+          [659.25, 783.99, 987.77, 1174.66].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+            gain.gain.setValueAtTime(0.24, now + idx * 0.13);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.13);
+            osc.stop(now + idx * 0.13 + 0.23);
+          });
+        } else {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(740, now);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        }
+      } catch (_e) {}
+    }
 
-      // =========================================================================
-      // 3. MAIN APPLICATION COMPONENT (PURE REACT.CREATEELEMENT)
-      // =========================================================================
-      function App() {
-        var _lang = useState('en'), lang = _lang[0], setLang = _lang[1];
-        var _snd = useState(true), soundEnabled = _snd[0], setSoundEnabled = _snd[1];
-        var _tab = useState('home'), activeTab = _tab[0], setActiveTab = _tab[1];
-        var _toast = useState(''), toast = _toast[0], setToast = _toast[1];
-        var _sq = useState(''), searchQuery = _sq[0], setSearchQuery = _sq[1];
+    // =========================================================================
+    // 3. MAIN APPLICATION COMPONENT
+    // =========================================================================
+    function App() {
+      const [lang, setLang] = useState('en');
+      const [soundEnabled, setSoundEnabled] = useState(true);
+      const [activeTab, setActiveTab] = useState('home');
+      const [toast, setToast] = useState('');
+      const [searchQuery, setSearchQuery] = useState('');
 
-        var _ki = useState(function () { return localStorage.getItem('gc_supabase_key') || ''; }),
-          keyInput = _ki[0], setKeyInput = _ki[1];
-        var _tk = useState(false), testingKey = _tk[0], setTestingKey = _tk[1];
-        var _ae = useState(!isKeyValidFormat), apiAuthError = _ae[0], setApiAuthError = _ae[1];
+      // Key Setup & Auth
+      const [keyInput, setKeyInput] = useState(() => localStorage.getItem('gc_supabase_key') || '');
+      const [testingKey, setTestingKey] = useState(false);
+      const [apiAuthError, setApiAuthError] = useState(!isKeyValidFormat);
+      const [users, setUsers] = useState([]);
+      const [currentUserId, setCurrentUserId] = useState(() => localStorage.getItem('gc_user_id') || '');
+      const [authMode, setAuthMode] = useState('login');
+      const [loginUsername, setLoginUsername] = useState('');
+      const [loginPassword, setLoginPassword] = useState('');
+      const [regName, setRegName] = useState('');
+      const [regUsername, setRegUsername] = useState('');
+      const [regPassword, setRegPassword] = useState('');
+      const [authError, setAuthError] = useState('');
+      const [loadingData, setLoadingData] = useState(false);
 
-        var _users = useState([]), users = _users[0], setUsers = _users[1];
-        var _uid = useState(function () { return localStorage.getItem('gc_user_id') || ''; }),
-          currentUserId = _uid[0], setCurrentUserId = _uid[1];
-        var _am = useState('login'), authMode = _am[0], setAuthMode = _am[1];
-        var _lu = useState(''), loginUsername = _lu[0], setLoginUsername = _lu[1];
-        var _lp = useState(''), loginPassword = _lp[0], setLoginPassword = _lp[1];
-        var _rn = useState(''), regName = _rn[0], setRegName = _rn[1];
-        var _ru = useState(''), regUsername = _ru[0], setRegUsername = _ru[1];
-        var _rp = useState(''), regPassword = _rp[0], setRegPassword = _rp[1];
-        var _aerr = useState(''), authError = _aerr[0], setAuthError = _aerr[1];
-        var _ld = useState(false), loadingData = _ld[0], setLoadingData = _ld[1];
+      // Cloud Data States
+      const [posts, setPosts] = useState([]);
+      const [products, setProducts] = useState([]);
+      const [albumPhotos, setAlbumPhotos] = useState([]);
+      const [directMessages, setDirectMessages] = useState([]);
 
-        var _posts = useState([]), posts = _posts[0], setPosts = _posts[1];
-        var _prods = useState([]), products = _prods[0], setProducts = _prods[1];
-        var _album = useState([]), albumPhotos = _album[0], setAlbumPhotos = _album[1];
-        var _dms = useState([]), directMessages = _dms[0], setDirectMessages = _dms[1];
+      // Composers
+      const [newPostText, setNewPostText] = useState('');
+      const [newPostMedia, setNewPostMedia] = useState(null);
+      const [commentInputs, setCommentInputs] = useState({});
+      const [showMarketForm, setShowMarketForm] = useState(false);
+      const [prodTitle, setProdTitle] = useState('');
+      const [prodPrice, setProdPrice] = useState('');
+      const [prodImage, setProdImage] = useState('');
+      const [albumTitle, setAlbumTitle] = useState('');
+      const [albumImage, setAlbumImage] = useState('');
 
-        var _npt = useState(''), newPostText = _npt[0], setNewPostText = _npt[1];
-        var _npm = useState(null), newPostMedia = _npm[0], setNewPostMedia = _npm[1];
-        var _ci = useState({}), commentInputs = _ci[0], setCommentInputs = _ci[1];
-        var _smf = useState(false), showMarketForm = _smf[0], setShowMarketForm = _smf[1];
-        var _pt = useState(''), prodTitle = _pt[0], setProdTitle = _pt[1];
-        var _pp = useState(''), prodPrice = _pp[0], setProdPrice = _pp[1];
-        var _pi = useState(''), prodImage = _pi[0], setProdImage = _pi[1];
-        var _at = useState(''), albumTitle = _at[0], setAlbumTitle = _at[1];
-        var _ai = useState(''), albumImage = _ai[0], setAlbumImage = _ai[1];
+      // Chat & Attachments
+      const [activeChatId, setActiveChatId] = useState('');
+      const [chatInput, setChatInput] = useState('');
+      const [chatAttachment, setChatAttachment] = useState(null);
+      const [uploadingChatMedia, setUploadingChatMedia] = useState(false);
 
-        var _acid = useState(''), activeChatId = _acid[0], setActiveChatId = _acid[1];
-        var _cin = useState(''), chatInput = _cin[0], setChatInput = _cin[1];
-        var _catt = useState(null), chatAttachment = _catt[0], setChatAttachment = _catt[1];
-        var _ucm = useState(false), uploadingChatMedia = _ucm[0], setUploadingChatMedia = _ucm[1];
+      // WebRTC Voice & Video Call States
+      const [callState, setCallState] = useState(null);
+      const [isMuted, setIsMuted] = useState(false);
+      const [isCamOff, setIsCamOff] = useState(false);
+      const [callSeconds, setCallSeconds] = useState(0);
 
-        var _cs = useState(null), callState = _cs[0], setCallState = _cs[1];
-        var _im = useState(false), isMuted = _im[0], setIsMuted = _im[1];
-        var _ico = useState(false), isCamOff = _ico[0], setIsCamOff = _ico[1];
-        var _csec = useState(0), callSeconds = _csec[0], setCallSeconds = _csec[1];
+      const localVideoRef = useRef(null);
+      const remoteVideoRef = useRef(null);
+      const localStreamRef = useRef(null);
+      const pcRef = useRef(null);
+      const chatEndRef = useRef(null);
 
-        var localVideoRef = useRef(null);
-        var remoteVideoRef = useRef(null);
-        var localStreamRef = useRef(null);
-        var pcRef = useRef(null);
-        var chatEndRef = useRef(null);
+      // Refs for Realtime closures
+      const currentUserIdRef = useRef(currentUserId);
+      const activeTabRef = useRef(activeTab);
+      const soundEnabledRef = useRef(soundEnabled);
+      const knownMsgIdsRef = useRef(new Set());
+      const initialLoadDoneRef = useRef(false);
+      const realtimeHubRef = useRef(null);
+      const realtimeStatusRef = useRef('CONNECTING');
 
-        var currentUserIdRef = useRef(currentUserId);
-        var activeTabRef = useRef(activeTab);
-        var soundEnabledRef = useRef(soundEnabled);
-        var knownMsgIdsRef = useRef(new Set());
-        var initialLoadDoneRef = useRef(false);
-        var realtimeHubRef = useRef(null);
-        var realtimeStatusRef = useRef('CONNECTING');
+      useEffect(() => { currentUserIdRef.current = currentUserId; }, [currentUserId]);
+      useEffect(() => { activeTabRef.current = activeTab; }, [activeTab]);
+      useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
 
-        useEffect(function () { currentUserIdRef.current = currentUserId; }, [currentUserId]);
-        useEffect(function () { activeTabRef.current = activeTab; }, [activeTab]);
-        useEffect(function () { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
+      useEffect(() => {
+        const unlock = () => getAudioCtx();
+        window.addEventListener('pointerdown', unlock, { once: true });
+        return () => window.removeEventListener('pointerdown', unlock);
+      }, []);
 
-        useEffect(function () {
-          var unlock = function () { getAudioCtx(); };
-          window.addEventListener('pointerdown', unlock, { once: true });
-          return function () { window.removeEventListener('pointerdown', unlock); };
-        }, []);
+      useEffect(() => {
+        if (!callState || callState.status !== 'connected') {
+          setCallSeconds(0);
+          return;
+        }
+        const t = setInterval(() => setCallSeconds((s) => s + 1), 1000);
+        return () => clearInterval(t);
+      }, [callState?.status]);
 
-        useEffect(function () {
-          if (!callState || callState.status !== 'connected') {
-            setCallSeconds(0);
+      const formatTimer = (sec) => {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      };
+
+      const showToast = (msg, playChime = false) => {
+        setToast(msg);
+        if (playChime && soundEnabledRef.current) playSoundEffect('notif');
+        setTimeout(() => setToast(''), 3200);
+      };
+
+      const handleSaveCustomSupabaseKey = async (e) => {
+        e.preventDefault();
+        setAuthError('');
+        const cleaned = cleanKeyString(keyInput);
+        if (!cleaned) {
+          setAuthError('Please paste your Supabase Publishable Key or anon key first.');
+          return;
+        }
+        if (cleaned.includes('...')) {
+          setAuthError('The key still contains "...". Click the Copy button icon beside the key in Supabase instead of manually selecting the text.');
+          return;
+        }
+        if (cleaned.startsWith('sb_secret_')) {
+          setAuthError('That is a Secret key (sb_secret_). Please copy the Publishable key (sb_publishable_...) or anon public key instead.');
+          return;
+        }
+        if (cleaned.length < 20) {
+          setAuthError('The key looks too short. Make sure you copied the entire key.');
+          return;
+        }
+
+        setTestingKey(true);
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/gc_users?select=id&limit=1`, {
+            headers: {
+              apikey: cleaned,
+              Authorization: `Bearer ${cleaned}`,
+            },
+          });
+
+          if (res.status === 401 || res.status === 403) {
+            setTestingKey(false);
+            setAuthError('Supabase rejected that key (401 Unauthorized). Please copy the active Publishable key from Project Settings → API Keys.');
             return;
           }
-          var t = setInterval(function () { setCallSeconds(function (s) { return s + 1; }); }, 1000);
-          return function () { clearInterval(t); };
-        }, [callState && callState.status]);
 
-        function formatTimer(sec) {
-          var m = String(Math.floor(sec / 60)).padStart(2, '0');
-          var s = String(sec % 60).padStart(2, '0');
-          return m + ':' + s;
+          localStorage.setItem('gc_supabase_key', cleaned);
+          window.location.reload();
+        } catch (_err) {
+          localStorage.setItem('gc_supabase_key', cleaned);
+          window.location.reload();
         }
+      };
 
-        function showToast(msg, playChime) {
-          setToast(msg);
-          if (playChime && soundEnabledRef.current) playSoundEffect('notif');
-          setTimeout(function () { setToast(''); }, 3200);
+      const currentUser = users.find((u) => u.id === currentUserId) || null;
+      const otherMembers = users.filter((u) => u.id !== currentUserId);
+
+      useEffect(() => {
+        if (!activeChatId && otherMembers.length > 0) {
+          setActiveChatId(otherMembers[0].id);
         }
+      }, [otherMembers.length, activeChatId]);
 
-        function handleSaveCustomSupabaseKey(e) {
-          e.preventDefault();
-          setAuthError('');
-          var cleaned = cleanKeyString(keyInput);
-          if (!cleaned || cleaned.indexOf('...') !== -1 || cleaned.length < 20) {
-            setAuthError('Please paste the full Publishable Key (no "...").');
-            return;
-          }
-          setTestingKey(true);
-          fetch(SUPABASE_URL + '/rest/v1/gc_users?select=id&limit=1', {
-            headers: { apikey: cleaned, Authorization: 'Bearer ' + cleaned },
-          })
-            .then(function (res) {
-              if (res.status === 401 || res.status === 403) {
-                setTestingKey(false);
-                setAuthError('Supabase rejected that key (401). Please copy the active Publishable key.');
-                return;
-              }
-              localStorage.setItem('gc_supabase_key', cleaned);
-              window.location.reload();
-            })
-            .catch(function () {
-              localStorage.setItem('gc_supabase_key', cleaned);
-              window.location.reload();
-            });
-        }
+      const chatPartner = users.find((u) => u.id === activeChatId) || otherMembers[0] || null;
 
-        var currentUser = users.find(function (u) { return u.id === currentUserId; }) || null;
-        var otherMembers = users.filter(function (u) { return u.id !== currentUserId; });
-
-        useEffect(function () {
-          if (!activeChatId && otherMembers.length > 0) {
-            setActiveChatId(otherMembers[0].id);
-          }
-        }, [otherMembers.length, activeChatId]);
-
-        var chatPartner =
-          users.find(function (u) { return u.id === activeChatId; }) || otherMembers[0] || null;
-
-        function uploadFileToCloud(file, folder) {
-          if (!file) return Promise.resolve(null);
-          if (supabase) {
-            var ext = (file.name.split('.').pop() || 'bin').toLowerCase();
-            var path = (folder || 'chat') + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '.' + ext;
-            return supabase.storage
+      // =======================================================================
+      // 4. CLOUD UPLOAD HELPER
+      // =======================================================================
+      const uploadFileToCloud = async (file, folder = 'chat') => {
+        if (!file) return null;
+        if (supabase) {
+          try {
+            const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+            const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+            const { error } = await supabase.storage
               .from(STORAGE_BUCKET)
-              .upload(path, file, { cacheControl: '3600', upsert: false })
-              .then(function (res) {
-                if (!res.error) {
-                  var pub = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-                  if (pub && pub.data && pub.data.publicUrl) return pub.data.publicUrl;
-                }
-                return new Promise(function (resolve) {
-                  var reader = new FileReader();
-                  reader.onload = function () { resolve(reader.result); };
-                  reader.onerror = function () { resolve(null); };
-                  reader.readAsDataURL(file);
-                });
-              });
-          }
-          return new Promise(function (resolve) {
-            var reader = new FileReader();
-            reader.onload = function () { resolve(reader.result); };
-            reader.onerror = function () { resolve(null); };
-            reader.readAsDataURL(file);
-          });
+              .upload(path, file, { cacheControl: '3600', upsert: false });
+            if (!error) {
+              const { data } = supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+              if (data?.publicUrl) return data.publicUrl;
+            }
+          } catch (_e) {}
         }
+        return await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        });
+      };
 
-        function fetchAllCloudData(silent) {
-          if (!supabase) return;
-          if (!silent) setLoadingData(true);
-          Promise.all([
+      // =======================================================================
+      // 5. LOAD DATA FROM SUPABASE
+      // =======================================================================
+      const fetchAllCloudData = async (silent = false) => {
+        if (!supabase) return;
+        if (!silent) setLoadingData(true);
+        try {
+          const [uRes, pRes, prRes, aRes, mRes] = await Promise.all([
             supabase.from('gc_users').select('*').order('created_at', { ascending: true }),
             supabase.from('gc_posts').select('*').order('created_at', { ascending: false }),
             supabase.from('gc_products').select('*').order('created_at', { ascending: false }),
             supabase.from('gc_album_photos').select('*').order('created_at', { ascending: false }),
             supabase.from('gc_direct_messages').select('*').order('created_at', { ascending: true }),
-          ])
-            .then(function (results) {
-              var uRes = results[0], pRes = results[1], prRes = results[2], aRes = results[3], mRes = results[4];
-              if (uRes.error && uRes.status === 401) {
-                setApiAuthError(true);
-                return;
-              }
-              setApiAuthError(false);
-              if (uRes.data) setUsers(uRes.data);
-              if (pRes.data) setPosts(pRes.data);
-              if (prRes.data) setProducts(prRes.data);
-              if (aRes.data) setAlbumPhotos(aRes.data);
-              if (mRes.data) {
-                mRes.data.forEach(function (m) { knownMsgIdsRef.current.add(m.id); });
-                initialLoadDoneRef.current = true;
-                setDirectMessages(mRes.data);
-              }
-            })
-            .finally(function () {
-              if (!silent) setLoadingData(false);
-            });
-        }
+          ]);
 
-        function loadMessagesOnly() {
-          if (!supabase) return;
-          supabase
+          if (uRes.error && (uRes.status === 401 || uRes.error.message?.includes('API key'))) {
+            setApiAuthError(true);
+            return;
+          }
+          setApiAuthError(false);
+
+          if (uRes.data) setUsers(uRes.data);
+          if (pRes.data) setPosts(pRes.data);
+          if (prRes.data) setProducts(prRes.data);
+          if (aRes.data) setAlbumPhotos(aRes.data);
+          if (mRes.data) {
+            mRes.data.forEach((m) => knownMsgIdsRef.current.add(m.id));
+            initialLoadDoneRef.current = true;
+            setDirectMessages(mRes.data);
+          }
+        } catch (_e) {
+        } finally {
+          if (!silent) setLoadingData(false);
+        }
+      };
+
+      const loadMessagesOnly = async () => {
+        if (!supabase) return;
+        try {
+          const { data } = await supabase
             .from('gc_direct_messages')
             .select('*')
-            .order('created_at', { ascending: true })
-            .then(function (res) {
-              var data = res.data;
-              if (!data) return;
-              var uid = currentUserIdRef.current;
-              if (initialLoadDoneRef.current && uid) {
-                var incoming = data.filter(function (m) {
-                  return !knownMsgIdsRef.current.has(m.id) && m.receiver_id === uid && m.sender_id !== uid;
-                });
-                if (incoming.length > 0 && soundEnabledRef.current) {
-                  playSoundEffect('chat');
-                }
+            .order('created_at', { ascending: true });
+          if (data) {
+            const uid = currentUserIdRef.current;
+            if (initialLoadDoneRef.current && uid) {
+              const incoming = data.filter(
+                (m) => !knownMsgIdsRef.current.has(m.id) && m.receiver_id === uid && m.sender_id !== uid
+              );
+              if (incoming.length > 0 && soundEnabledRef.current) {
+                playSoundEffect('chat');
               }
-              data.forEach(function (m) { knownMsgIdsRef.current.add(m.id); });
-              initialLoadDoneRef.current = true;
-              setDirectMessages(function (prev) {
-                if (
-                  prev.length === data.length &&
-                  (prev[prev.length - 1] && prev[prev.length - 1].id) ===
-                    (data[data.length - 1] && data[data.length - 1].id)
-                ) {
-                  return prev;
-                }
-                return data;
-              });
+            }
+            data.forEach((m) => knownMsgIdsRef.current.add(m.id));
+            initialLoadDoneRef.current = true;
+            setDirectMessages((prev) => {
+              if (
+                prev.length === data.length &&
+                prev[prev.length - 1]?.id === data[data.length - 1]?.id
+              ) {
+                return prev;
+              }
+              return data;
             });
-        }
+          }
+        } catch (_e) {}
+      };
 
-        useEffect(function () { fetchAllCloudData(false); }, []);
+      useEffect(() => {
+        fetchAllCloudData(false);
+      }, []);
 
-        function sendInstantHubEvent(event, payload) {
-          if (!supabase) return;
+      // =======================================================================
+      // 6. REAL-TIME HUB (SUB-SECOND CHAT, DELETE SYNC, & CALL SIGNALING)
+      // =======================================================================
+      const sendInstantHubEvent = async (event, payload) => {
+        if (!supabase) return;
+        try {
           if (realtimeHubRef.current && realtimeStatusRef.current === 'SUBSCRIBED') {
-            realtimeHubRef.current.send({ type: 'broadcast', event: event, payload: payload });
+            await realtimeHubRef.current.send({ type: 'broadcast', event, payload });
             return;
           }
-          var temp = supabase.channel('gc-realtime-hub', {
+          const temp = supabase.channel('gc-realtime-hub', {
             config: { broadcast: { self: false, ack: false } },
           });
-          temp.subscribe(function (st) {
+          temp.subscribe((st) => {
             if (st === 'SUBSCRIBED') {
-              temp.send({ type: 'broadcast', event: event, payload: payload }).finally(function () {
-                setTimeout(function () { supabase.removeChannel(temp); }, 400);
+              temp.send({ type: 'broadcast', event, payload }).finally(() => {
+                setTimeout(() => supabase.removeChannel(temp), 400);
               });
             }
           });
-        }
+        } catch (_e) {}
+      };
 
-        function appendIncomingDm(msg) {
-          if (!msg || !msg.id) return;
-          var already = knownMsgIdsRef.current.has(msg.id);
-          knownMsgIdsRef.current.add(msg.id);
-          setDirectMessages(function (prev) {
-            return prev.some(function (m) { return m.id === msg.id; }) ? prev : prev.concat([msg]);
+      const appendIncomingDm = (msg) => {
+        if (!msg || !msg.id) return;
+        const already = knownMsgIdsRef.current.has(msg.id);
+        knownMsgIdsRef.current.add(msg.id);
+        setDirectMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+
+        const uid = currentUserIdRef.current;
+        if (!already && uid && msg.receiver_id === uid && msg.sender_id !== uid) {
+          if (soundEnabledRef.current) playSoundEffect('chat');
+          if (activeTabRef.current !== 'rooms') {
+            showToast('💬 New chat message received!', false);
+          }
+        }
+      };
+
+      const removeDeletedDm = (id) => {
+        if (!id) return;
+        knownMsgIdsRef.current.delete(id);
+        setDirectMessages((prev) => prev.filter((m) => m.id !== id));
+      };
+
+      useEffect(() => {
+        if (!supabase) return;
+
+        const channel = supabase
+          .channel('gc-realtime-hub', {
+            config: { broadcast: { self: false, ack: false } },
+          })
+          .on('broadcast', { event: 'dm_send' }, ({ payload }) => {
+            if (payload?.message) appendIncomingDm(payload.message);
+          })
+          .on('broadcast', { event: 'dm_delete' }, ({ payload }) => {
+            if (payload?.id) removeDeletedDm(payload.id);
+          })
+          .on('broadcast', { event: 'call_signal' }, ({ payload }) => {
+            handleIncomingCallSignal(payload);
+          })
+          .on(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'gc_direct_messages' },
+            (payload) => {
+              if (payload?.new) appendIncomingDm(payload.new);
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: 'DELETE', schema: 'public', table: 'gc_direct_messages' },
+            (payload) => {
+              if (payload?.old?.id) removeDeletedDm(payload.old.id);
+            }
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'gc_posts' },
+            () => fetchAllCloudData(true)
+          )
+          .subscribe((status) => {
+            realtimeStatusRef.current = status;
           });
-          var uid = currentUserIdRef.current;
-          if (!already && uid && msg.receiver_id === uid && msg.sender_id !== uid) {
-            if (soundEnabledRef.current) playSoundEffect('chat');
-            if (activeTabRef.current !== 'rooms') {
-              showToast('💬 New chat message received!', false);
-            }
+
+        realtimeHubRef.current = channel;
+
+        const fastLoop = setInterval(() => {
+          if (activeTabRef.current === 'rooms') {
+            loadMessagesOnly();
           }
+        }, 1200);
+
+        const bgLoop = setInterval(() => {
+          loadMessagesOnly();
+        }, 4000);
+
+        return () => {
+          clearInterval(fastLoop);
+          clearInterval(bgLoop);
+          realtimeHubRef.current = null;
+          realtimeStatusRef.current = 'CLOSED';
+          supabase.removeChannel(channel);
+        };
+      }, []);
+
+      useEffect(() => {
+        if (activeTab === 'rooms') {
+          chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
         }
+      }, [directMessages.length, activeChatId, activeTab]);
 
-        function removeDeletedDm(id) {
-          if (!id) return;
-          knownMsgIdsRef.current.delete(id);
-          setDirectMessages(function (prev) {
-            return prev.filter(function (m) { return m.id !== id; });
-          });
+      // =======================================================================
+      // 7. WEBRTC VOICE & VIDEO CALL HANDLERS
+      // =======================================================================
+      const cleanupCallResources = () => {
+        if (localStreamRef.current) {
+          localStreamRef.current.getTracks().forEach((t) => t.stop());
+          localStreamRef.current = null;
         }
-
-        useEffect(function () {
-          if (!supabase) return;
-          var channel = supabase
-            .channel('gc-realtime-hub', { config: { broadcast: { self: false, ack: false } } })
-            .on('broadcast', { event: 'dm_send' }, function (msg) {
-              if (msg && msg.payload && msg.payload.message) appendIncomingDm(msg.payload.message);
-            })
-            .on('broadcast', { event: 'dm_delete' }, function (msg) {
-              if (msg && msg.payload && msg.payload.id) removeDeletedDm(msg.payload.id);
-            })
-            .on('broadcast', { event: 'call_signal' }, function (msg) {
-              if (msg && msg.payload) handleIncomingCallSignal(msg.payload);
-            })
-            .on(
-              'postgres_changes',
-              { event: 'INSERT', schema: 'public', table: 'gc_direct_messages' },
-              function (payload) { if (payload && payload.new) appendIncomingDm(payload.new); }
-            )
-            .on(
-              'postgres_changes',
-              { event: 'DELETE', schema: 'public', table: 'gc_direct_messages' },
-              function (payload) { if (payload && payload.old && payload.old.id) removeDeletedDm(payload.old.id); }
-            )
-            .on(
-              'postgres_changes',
-              { event: '*', schema: 'public', table: 'gc_posts' },
-              function () { fetchAllCloudData(true); }
-            )
-            .subscribe(function (status) { realtimeStatusRef.current = status; });
-
-          realtimeHubRef.current = channel;
-          var fastLoop = setInterval(function () {
-            if (activeTabRef.current === 'rooms') loadMessagesOnly();
-          }, 1200);
-          var bgLoop = setInterval(loadMessagesOnly, 4000);
-
-          return function () {
-            clearInterval(fastLoop);
-            clearInterval(bgLoop);
-            realtimeHubRef.current = null;
-            realtimeStatusRef.current = 'CLOSED';
-            supabase.removeChannel(channel);
-          };
-        }, []);
-
-        useEffect(function () {
-          if (activeTab === 'rooms' && chatEndRef.current) {
-            chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
-          }
-        }, [directMessages.length, activeChatId, activeTab]);
-
-        // =======================================================================
-        // WEBRTC CALL HANDLERS
-        // =======================================================================
-        function cleanupCallResources() {
-          if (localStreamRef.current) {
-            localStreamRef.current.getTracks().forEach(function (t) { t.stop(); });
-            localStreamRef.current = null;
-          }
-          if (pcRef.current) {
-            try { pcRef.current.close(); } catch (_e) {}
-            pcRef.current = null;
-          }
-          setIsMuted(false);
-          setIsCamOff(false);
-          setCallState(null);
+        if (pcRef.current) {
+          try { pcRef.current.close(); } catch (_e) {}
+          pcRef.current = null;
         }
+        setIsMuted(false);
+        setIsCamOff(false);
+        setCallState(null);
+      };
 
-        function createPeerConnection(peerId, callId) {
-          var pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-          pc.onicecandidate = function (e) {
-            if (e.candidate) {
-              sendInstantHubEvent('call_signal', {
-                action: 'ice',
-                from: currentUserIdRef.current,
-                to: peerId,
-                callId: callId,
-                candidate: e.candidate,
-              });
-            }
-          };
-          pc.ontrack = function (e) {
-            if (remoteVideoRef.current && e.streams[0]) {
-              remoteVideoRef.current.srcObject = e.streams[0];
-            }
-          };
-          pcRef.current = pc;
-          return pc;
-        }
-
-        function startCall(peerId, type) {
-          if (!currentUserId || !peerId) return;
-          var callId = 'call_' + Date.now();
-          setCallState({ status: 'calling', type: type, peerId: peerId, callId: callId });
-
-          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      const createPeerConnection = (peerId, callId) => {
+        const pc = new RTCPeerConnection({
+          iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+        });
+        pc.onicecandidate = (e) => {
+          if (e.candidate) {
             sendInstantHubEvent('call_signal', {
-              action: 'offer',
+              action: 'ice',
+              from: currentUserIdRef.current,
+              to: peerId,
+              callId,
+              candidate: e.candidate,
+            });
+          }
+        };
+        pc.ontrack = (e) => {
+          if (remoteVideoRef.current && e.streams[0]) {
+            remoteVideoRef.current.srcObject = e.streams[0];
+          }
+        };
+        pcRef.current = pc;
+        return pc;
+      };
+
+      const startCall = async (peerId, type = 'voice') => {
+        if (!currentUserId || !peerId) return;
+        const callId = 'call_' + Date.now();
+        setCallState({ status: 'calling', type, peerId, callId });
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: type === 'video',
+          });
+          localStreamRef.current = stream;
+          if (localVideoRef.current && type === 'video') {
+            localVideoRef.current.srcObject = stream;
+          }
+
+          const pc = createPeerConnection(peerId, callId);
+          stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+
+          sendInstantHubEvent('call_signal', {
+            action: 'offer',
+            from: currentUserId,
+            to: peerId,
+            callId,
+            type,
+            offer,
+          });
+        } catch (_err) {
+          sendInstantHubEvent('call_signal', {
+            action: 'offer',
+            from: currentUserId,
+            to: peerId,
+            callId,
+            type,
+            offer: null,
+          });
+          showToast('⚠️ Mic/Camera permission blocked — ringing peer...', false);
+        }
+      };
+
+      const handleIncomingCallSignal = async (sig) => {
+        if (!sig || sig.to !== currentUserIdRef.current) return;
+
+        if (sig.action === 'offer') {
+          if (soundEnabledRef.current) playSoundEffect('ring');
+          setCallState({
+            status: 'incoming',
+            type: sig.type || 'voice',
+            peerId: sig.from,
+            callId: sig.callId,
+            offer: sig.offer,
+          });
+        } else if (sig.action === 'answer') {
+          setCallState((prev) => (prev ? { ...prev, status: 'connected' } : prev));
+          if (pcRef.current && sig.answer) {
+            try {
+              await pcRef.current.setRemoteDescription(new RTCSessionDescription(sig.answer));
+            } catch (_e) {}
+          }
+        } else if (sig.action === 'ice') {
+          if (pcRef.current && sig.candidate) {
+            try {
+              await pcRef.current.addIceCandidate(new RTCIceCandidate(sig.candidate));
+            } catch (_e) {}
+          }
+        } else if (sig.action === 'end') {
+          showToast('📵 Call ended', false);
+          cleanupCallResources();
+        }
+      };
+
+      const acceptIncomingCall = async () => {
+        if (!callState) return;
+        const { peerId, callId, type, offer } = callState;
+        setCallState((prev) => ({ ...prev, status: 'connected' }));
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: type === 'video',
+          });
+          localStreamRef.current = stream;
+          if (localVideoRef.current && type === 'video') {
+            localVideoRef.current.srcObject = stream;
+          }
+
+          const pc = createPeerConnection(peerId, callId);
+          stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+          if (offer) {
+            await pc.setRemoteDescription(new RTCSessionDescription(offer));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            sendInstantHubEvent('call_signal', {
+              action: 'answer',
               from: currentUserId,
               to: peerId,
-              callId: callId,
-              type: type,
-              offer: null,
+              callId,
+              answer,
             });
-            return;
-          }
-
-          navigator.mediaDevices
-            .getUserMedia({ audio: true, video: type === 'video' })
-            .then(function (stream) {
-              localStreamRef.current = stream;
-              if (localVideoRef.current && type === 'video') localVideoRef.current.srcObject = stream;
-              var pc = createPeerConnection(peerId, callId);
-              stream.getTracks().forEach(function (track) { pc.addTrack(track, stream); });
-              return pc.createOffer().then(function (offer) {
-                return pc.setLocalDescription(offer).then(function () { return offer; });
-              });
-            })
-            .then(function (offer) {
-              sendInstantHubEvent('call_signal', {
-                action: 'offer',
-                from: currentUserId,
-                to: peerId,
-                callId: callId,
-                type: type,
-                offer: offer,
-              });
-            })
-            .catch(function () {
-              sendInstantHubEvent('call_signal', {
-                action: 'offer',
-                from: currentUserId,
-                to: peerId,
-                callId: callId,
-                type: type,
-                offer: null,
-              });
-            });
-        }
-
-        function handleIncomingCallSignal(sig) {
-          if (!sig || sig.to !== currentUserIdRef.current) return;
-          if (sig.action === 'offer') {
-            if (soundEnabledRef.current) playSoundEffect('ring');
-            setCallState({
-              status: 'incoming',
-              type: sig.type || 'voice',
-              peerId: sig.from,
-              callId: sig.callId,
-              offer: sig.offer,
-            });
-          } else if (sig.action === 'answer') {
-            setCallState(function (prev) { return prev ? Object.assign({}, prev, { status: 'connected' }) : prev; });
-            if (pcRef.current && sig.answer) {
-              pcRef.current.setRemoteDescription(new RTCSessionDescription(sig.answer)).catch(function () {});
-            }
-          } else if (sig.action === 'ice') {
-            if (pcRef.current && sig.candidate) {
-              pcRef.current.addIceCandidate(new RTCIceCandidate(sig.candidate)).catch(function () {});
-            }
-          } else if (sig.action === 'end') {
-            showToast('📵 Call ended', false);
-            cleanupCallResources();
-          }
-        }
-
-        function acceptIncomingCall() {
-          if (!callState) return;
-          var peerId = callState.peerId, callId = callState.callId, type = callState.type, offer = callState.offer;
-          setCallState(function (prev) { return Object.assign({}, prev, { status: 'connected' }); });
-
-          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            sendInstantHubEvent('call_signal', { action: 'answer', from: currentUserId, to: peerId, callId: callId, answer: null });
-            return;
-          }
-
-          navigator.mediaDevices
-            .getUserMedia({ audio: true, video: type === 'video' })
-            .then(function (stream) {
-              localStreamRef.current = stream;
-              if (localVideoRef.current && type === 'video') localVideoRef.current.srcObject = stream;
-              var pc = createPeerConnection(peerId, callId);
-              stream.getTracks().forEach(function (track) { pc.addTrack(track, stream); });
-              if (offer) {
-                return pc
-                  .setRemoteDescription(new RTCSessionDescription(offer))
-                  .then(function () { return pc.createAnswer(); })
-                  .then(function (ans) {
-                    return pc.setLocalDescription(ans).then(function () { return ans; });
-                  })
-                  .then(function (ans) {
-                    sendInstantHubEvent('call_signal', { action: 'answer', from: currentUserId, to: peerId, callId: callId, answer: ans });
-                  });
-              }
-              sendInstantHubEvent('call_signal', { action: 'answer', from: currentUserId, to: peerId, callId: callId, answer: null });
-            })
-            .catch(function () {
-              sendInstantHubEvent('call_signal', { action: 'answer', from: currentUserId, to: peerId, callId: callId, answer: null });
-            });
-        }
-
-        function endActiveCall() {
-          if (callState && callState.peerId) {
+          } else {
             sendInstantHubEvent('call_signal', {
-              action: 'end',
+              action: 'answer',
               from: currentUserId,
-              to: callState.peerId,
-              callId: callState.callId,
+              to: peerId,
+              callId,
+              answer: null,
             });
           }
-          cleanupCallResources();
-        }
-
-        // =======================================================================
-        // AUTH, CHAT, FEED, MARKETPLACE & ALBUM HANDLERS
-        // =======================================================================
-        function handleLogin(e) {
-          e.preventDefault();
-          setAuthError('');
-          if (!supabase) {
-            setApiAuthError(true);
-            setAuthError('Please save your Supabase Publishable Key first.');
-            return;
-          }
-          var uname = loginUsername.trim().toLowerCase();
-          var pwd = loginPassword.trim();
-          if (!uname || !pwd) {
-            setAuthError('Please enter both username and password.');
-            return;
-          }
-          var found = users.find(function (u) {
-            return u.username.toLowerCase() === uname && u.password === pwd;
+        } catch (_e) {
+          sendInstantHubEvent('call_signal', {
+            action: 'answer',
+            from: currentUserId,
+            to: peerId,
+            callId,
+            answer: null,
           });
-          if (found) {
-            setCurrentUserId(found.id);
-            localStorage.setItem('gc_user_id', found.id);
-            showToast('✨ Welcome back, ' + found.name + '!', true);
-            return;
-          }
-          supabase
-            .from('gc_users')
-            .select('*')
-            .ilike('username', uname)
-            .eq('password', pwd)
-            .maybeSingle()
-            .then(function (res) {
-              if (res.error) {
-                setAuthError(res.error.message || 'Database error.');
-                return;
-              }
-              if (res.data) {
-                setUsers(function (prev) {
-                  return prev.some(function (x) { return x.id === res.data.id; }) ? prev : prev.concat([res.data]);
-                });
-                setCurrentUserId(res.data.id);
-                localStorage.setItem('gc_user_id', res.data.id);
-                showToast('✨ Welcome back, ' + res.data.name + '!', true);
-              } else {
-                setAuthError('Invalid username or password.');
-              }
-            });
         }
+      };
 
-        function handleRegister(e) {
-          e.preventDefault();
-          setAuthError('');
-          if (!supabase) {
-            setApiAuthError(true);
-            return;
-          }
-          var name = regName.trim();
-          var uname = regUsername.trim().toLowerCase().replace(/\s+/g, '_');
-          var pwd = regPassword.trim();
-          if (!name || !uname || !pwd) {
-            setAuthError('Please fill in all fields.');
-            return;
-          }
-          var newUser = {
-            id: 'u_' + Date.now(),
-            name: name,
-            username: uname,
-            password: pwd,
-            role: 'member',
-            is_verified: false,
-            preferred_language: lang,
-            title: 'Global Explorer',
-            avatar: makeInitialsAvatar(name),
-            is_online: true,
-            last_seen: 'Online now',
-            created_at: new Date().toISOString(),
-          };
-          supabase
-            .from('gc_users')
-            .insert([newUser])
-            .then(function (res) {
-              if (res.error) {
-                setAuthError(res.error.message || 'Username already taken.');
-                return;
-              }
-              setUsers(function (prev) { return prev.concat([newUser]); });
-              setCurrentUserId(newUser.id);
-              localStorage.setItem('gc_user_id', newUser.id);
-              showToast('🎉 Account created!', true);
-            });
+      const endActiveCall = () => {
+        if (callState?.peerId) {
+          sendInstantHubEvent('call_signal', {
+            action: 'end',
+            from: currentUserId,
+            to: callState.peerId,
+            callId: callState.callId,
+          });
         }
+        cleanupCallResources();
+      };
 
-        function handleLogout() {
-          cleanupCallResources();
-          setCurrentUserId('');
-          localStorage.removeItem('gc_user_id');
+      const toggleMuteMic = () => {
+        if (localStreamRef.current) {
+          localStreamRef.current.getAudioTracks().forEach((t) => {
+            t.enabled = !t.enabled;
+          });
         }
+        setIsMuted((m) => !m);
+      };
 
-        function handleSendMessage(e) {
-          if (e && e.preventDefault) e.preventDefault();
-          var targetId = chatPartner && chatPartner.id;
-          if (!currentUserId || !targetId) return;
-          var text = chatInput.trim();
-          if (!text && !chatAttachment) return;
-
-          var newMsg = {
-            id: 'dm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            sender_id: currentUserId,
-            receiver_id: targetId,
-            text: text || (chatAttachment.type === 'video' ? '🎥 Video' : '📷 Photo'),
-            media_type: chatAttachment ? chatAttachment.type : null,
-            media_url: chatAttachment ? chatAttachment.url : null,
-            read: false,
-            created_at: new Date().toISOString(),
-          };
-
-          knownMsgIdsRef.current.add(newMsg.id);
-          setDirectMessages(function (prev) { return prev.concat([newMsg]); });
-          setChatInput('');
-          setChatAttachment(null);
-          sendInstantHubEvent('dm_send', { message: newMsg });
-          if (supabase) supabase.from('gc_direct_messages').insert([newMsg]);
+      const toggleCamera = () => {
+        if (localStreamRef.current) {
+          localStreamRef.current.getVideoTracks().forEach((t) => {
+            t.enabled = !t.enabled;
+          });
         }
+        setIsCamOff((c) => !c);
+      };
 
-        function handleDeleteMessage(msgId) {
-          if (!msgId || !currentUserId) return;
-          removeDeletedDm(msgId);
-          showToast('🗑️ Message deleted', false);
-          sendInstantHubEvent('dm_delete', { id: msgId });
-          if (supabase) supabase.from('gc_direct_messages').delete().eq('id', msgId);
+      // =======================================================================
+      // 8. AUTH HANDLERS
+      // =======================================================================
+      const handleLogin = async (e) => {
+        e.preventDefault();
+        setAuthError('');
+        if (!supabase) {
+          setApiAuthError(true);
+          setAuthError('Please paste and save your full Supabase Publishable Key above first.');
+          return;
         }
-
-        // =======================================================================
-        // RENDER LOGIN SCREEN IF NOT LOGGED IN
-        // =======================================================================
-        if (!currentUser) {
-          return h(
-            'div',
-            { className: 'min-h-screen w-full bg-[#060412] text-slate-100 flex items-center justify-center p-4' },
-            h(
-              'div',
-              { className: 'w-full max-w-md bg-[#0C0924] rounded-[36px] border border-cyan-500/25 shadow-2xl p-6 space-y-5' },
-              h(
-                'div',
-                { className: 'flex flex-col items-center text-center' },
-                h(
-                  'div',
-                  { className: 'w-16 h-16 rounded-full bg-gradient-to-tr from-[#00E5FF] via-[#9D4EDD] to-[#FF4A7A] p-[2.5px] mb-3 active-glow' },
-                  h('img', { src: LOGO_DATA_URI, alt: 'Global Connect', className: 'w-full h-full rounded-full object-cover' })
-                ),
-                h(
-                  'h1',
-                  { className: 'text-2xl font-extrabold bg-gradient-to-r from-white via-cyan-300 to-pink-400 bg-clip-text text-transparent' },
-                  'Global Connect'
-                ),
-                h('p', { className: 'text-xs text-cyan-300/80 mt-1' }, 'Connecting People, Connecting the World')
-              ),
-
-              apiAuthError &&
-                h(
-                  'form',
-                  {
-                    onSubmit: handleSaveCustomSupabaseKey,
-                    className: 'bg-amber-950/50 border border-amber-500/40 rounded-2xl p-3.5 space-y-2 text-xs',
-                  },
-                  h('p', { className: 'font-extrabold text-amber-300' }, '🔑 Paste Full Supabase Publishable Key'),
-                  h('input', {
-                    type: 'text',
-                    value: keyInput,
-                    onChange: function (e) { setKeyInput(e.target.value); },
-                    placeholder: 'sb_publishable_...',
-                    className: 'w-full px-3 py-2 rounded-xl border border-amber-500/40 bg-[#080616] text-cyan-300 font-mono text-xs outline-none',
-                  }),
-                  h(
-                    'button',
-                    {
-                      type: 'submit',
-                      disabled: testingKey,
-                      className: 'w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold',
-                    },
-                    testingKey ? 'Verifying...' : 'Save Key & Connect'
-                  )
-                ),
-
-              h(
-                'div',
-                { className: 'grid grid-cols-2 bg-white/5 p-1 rounded-2xl text-xs font-bold border border-white/10' },
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    onClick: function () { setAuthMode('login'); setAuthError(''); },
-                    className: 'py-2.5 rounded-xl ' + (authMode === 'login' ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white' : 'text-slate-400'),
-                  },
-                  'Log In'
-                ),
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    onClick: function () { setAuthMode('register'); setAuthError(''); },
-                    className: 'py-2.5 rounded-xl ' + (authMode === 'register' ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white' : 'text-slate-400'),
-                  },
-                  'Sign Up'
-                )
-              ),
-
-              authError &&
-                h('div', { className: 'bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs font-semibold p-3 rounded-2xl' }, authError),
-
-              authMode === 'login'
-                ? h(
-                    'form',
-                    { onSubmit: handleLogin, className: 'space-y-3' },
-                    h('input', {
-                      type: 'text',
-                      value: loginUsername,
-                      onChange: function (e) { setLoginUsername(e.target.value); },
-                      placeholder: 'Username',
-                      className: 'w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-cyan-400',
-                    }),
-                    h('input', {
-                      type: 'password',
-                      value: loginPassword,
-                      onChange: function (e) { setLoginPassword(e.target.value); },
-                      placeholder: 'Password',
-                      className: 'w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-cyan-400',
-                    }),
-                    h(
-                      'button',
-                      {
-                        type: 'submit',
-                        className: 'w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-extrabold text-sm shadow-lg',
-                      },
-                      'Enter Global Connect 🌍'
-                    )
-                  )
-                : h(
-                    'form',
-                    { onSubmit: handleRegister, className: 'space-y-3' },
-                    h('input', {
-                      type: 'text',
-                      value: regName,
-                      onChange: function (e) { setRegName(e.target.value); },
-                      placeholder: 'Full Name',
-                      className: 'w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none',
-                    }),
-                    h('input', {
-                      type: 'text',
-                      value: regUsername,
-                      onChange: function (e) { setRegUsername(e.target.value); },
-                      placeholder: 'Username',
-                      className: 'w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none',
-                    }),
-                    h('input', {
-                      type: 'password',
-                      value: regPassword,
-                      onChange: function (e) { setRegPassword(e.target.value); },
-                      placeholder: 'Password',
-                      className: 'w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none',
-                    }),
-                    h(
-                      'button',
-                      {
-                        type: 'submit',
-                        className: 'w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-slate-950 font-extrabold text-sm',
-                      },
-                      'Create Member Account ✨'
-                    )
-                  ),
-
-              loadingData && h('p', { className: 'text-center text-xs text-cyan-400/70' }, 'Syncing with Supabase Cloud...')
-            )
-          );
+        const uname = loginUsername.trim().toLowerCase();
+        const pwd = loginPassword.trim();
+        if (!uname || !pwd) {
+          setAuthError('Please enter both username and password.');
+          return;
         }
+        const found = users.find(
+          (u) => u.username.toLowerCase() === uname && u.password === pwd
+        );
+        if (found) {
+          setCurrentUserId(found.id);
+          localStorage.setItem('gc_user_id', found.id);
+          showToast(`✨ Welcome back, ${found.name}!`, true);
+          return;
+        }
+        const { data, error } = await supabase
+          .from('gc_users')
+          .select('*')
+          .ilike('username', uname)
+          .eq('password', pwd)
+          .maybeSingle();
+        if (error) {
+          setAuthError(error.message || 'Database connection error.');
+          return;
+        }
+        if (data) {
+          setUsers((prev) => (prev.some((x) => x.id === data.id) ? prev : [...prev, data]));
+          setCurrentUserId(data.id);
+          localStorage.setItem('gc_user_id', data.id);
+          showToast(`✨ Welcome back, ${data.name}!`, true);
+          return;
+        }
+        setAuthError('Invalid username or password.');
+      };
 
-        // =======================================================================
-        // RENDER AUTHENTICATED DARK GLASSMORPHIC DASHBOARD
-        // =======================================================================
-        var activeThreadMessages = chatPartner
-          ? directMessages.filter(function (m) {
-              return (
-                (m.sender_id === currentUser.id && m.receiver_id === chatPartner.id) ||
-                (m.sender_id === chatPartner.id && m.receiver_id === currentUser.id)
-              );
-            })
-          : [];
+      const handleRegister = async (e) => {
+        e.preventDefault();
+        setAuthError('');
+        if (!supabase) {
+          setApiAuthError(true);
+          setAuthError('Please paste and save your full Supabase Publishable Key above first.');
+          return;
+        }
+        const name = regName.trim();
+        const uname = regUsername.trim().toLowerCase().replace(/\s+/g, '_');
+        const pwd = regPassword.trim();
+        if (!name || !uname || !pwd) {
+          setAuthError('Please fill in all fields.');
+          return;
+        }
+        const newUser = {
+          id: 'u_' + Date.now(),
+          name,
+          username: uname,
+          password: pwd,
+          role: 'member',
+          is_verified: false,
+          preferred_language: lang,
+          title: 'Global Explorer',
+          avatar: makeInitialsAvatar(name),
+          is_online: true,
+          last_seen: 'Online now',
+          created_at: new Date().toISOString(),
+        };
+        const { error } = await supabase.from('gc_users').insert([newUser]);
+        if (error) {
+          setAuthError(error.message || 'Username already taken.');
+          return;
+        }
+        setUsers((prev) => [...prev, newUser]);
+        setCurrentUserId(newUser.id);
+        localStorage.setItem('gc_user_id', newUser.id);
+        showToast('🎉 Account created!', true);
+      };
 
-        var filteredUsers = users.filter(function (u) {
-          return (
-            u.name.toLowerCase().indexOf(searchQuery.toLowerCase()) !== -1 ||
-            u.username.toLowerCase().indexOf(searchQuery.toLowerCase()) !== -1
-          );
-        });
+      const handleLogout = () => {
+        cleanupCallResources();
+        setCurrentUserId('');
+        localStorage.removeItem('gc_user_id');
+      };
 
-        var onlineCount = Math.max(1, users.filter(function (u) { return u.is_online; }).length);
-        var callPeer = callState ? users.find(function (u) { return u.id === callState.peerId; }) : null;
+      // =======================================================================
+      // 9. CHAT SEND, ATTACH PHOTO/VIDEO, & REAL-TIME DELETE
+      // =======================================================================
+      const handleSelectChatFile = async (e, mediaType) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploadingChatMedia(true);
+        const url = await uploadFileToCloud(file, 'chat');
+        setUploadingChatMedia(false);
+        if (url) {
+          setChatAttachment({ type: mediaType, url, name: file.name });
+        }
+        e.target.value = '';
+      };
 
-        return h(
-          'div',
-          { className: 'min-h-screen w-full bg-[#060412] flex justify-center items-start sm:py-4' },
-          h(
-            'div',
-            { className: 'relative w-full max-w-md min-h-screen sm:min-h-[840px] sm:max-h-[900px] bg-[#0C0924] text-slate-100 sm:rounded-[44px] sm:border-[8px] sm:border-slate-800/90 shadow-2xl flex flex-col overflow-x-hidden' },
+      const handleSendMessage = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const targetId = chatPartner?.id;
+        if (!currentUserId || !targetId) return;
+        const text = chatInput.trim();
+        if (!text && !chatAttachment) return;
 
-            toast &&
-              h(
-                'div',
-                { className: 'fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-cyan-300 text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl border border-cyan-500/40 whitespace-nowrap' },
-                toast
-              ),
+        const newMsg = {
+          id: 'dm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          sender_id: currentUserId,
+          receiver_id: targetId,
+          text: text || (chatAttachment?.type === 'video' ? '🎥 Video' : '📷 Photo'),
+          media_type: chatAttachment?.type || null,
+          media_url: chatAttachment?.url || null,
+          read: false,
+          created_at: new Date().toISOString(),
+        };
 
-            // LIVE CALL OVERLAY
-            callState &&
-              h(
-                'div',
-                { className: 'fixed inset-0 z-50 bg-[#060412]/95 backdrop-blur-md flex items-center justify-center p-4' },
-                h(
-                  'div',
-                  { className: 'w-full max-w-sm bg-[#120D32] text-white rounded-[32px] border border-cyan-500/30 shadow-2xl p-6 flex flex-col items-center text-center space-y-4' },
-                  h(
-                    'div',
-                    { className: 'text-[11px] font-extrabold uppercase tracking-wider px-3.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' },
-                    callState.type === 'video' ? '📹 Live Video Call' : '📞 Live Voice Call'
-                  ),
-                  callState.type === 'video' &&
-                    h(
-                      'div',
-                      { className: 'relative w-full aspect-video bg-slate-950 rounded-2xl overflow-hidden border border-cyan-500/30' },
-                      h('video', { ref: remoteVideoRef, autoPlay: true, playsInline: true, className: 'w-full h-full object-cover' }),
-                      h('video', { ref: localVideoRef, autoPlay: true, muted: true, playsInline: true, className: 'absolute bottom-2 right-2 w-24 h-16 object-cover rounded-xl border-2 border-cyan-400 bg-slate-950' })
-                    ),
-                  h(
-                    'div',
-                    { className: 'w-20 h-20 rounded-full bg-gradient-to-tr from-[#00E5FF] via-[#9D4EDD] to-[#FF4A7A] p-[2.5px] pulse-ring' },
-                    h('img', {
-                      src: safeImgSrc(callPeer && callPeer.avatar, makeInitialsAvatar((callPeer && callPeer.name) || 'Member')),
-                      alt: 'Peer',
-                      className: 'w-full h-full rounded-full object-cover',
-                    })
-                  ),
-                  h(
-                    'div',
-                    null,
-                    h('h3', { className: 'text-lg font-extrabold' }, (callPeer && callPeer.name) || 'Member'),
-                    h(
-                      'p',
-                      { className: 'text-xs text-emerald-400 font-bold mt-1' },
-                      callState.status === 'calling'
-                        ? 'Ringing...'
-                        : callState.status === 'incoming'
-                        ? 'Incoming Call...'
-                        : 'Connected • ' + formatTimer(callSeconds)
-                    )
-                  ),
-                  callState.status === 'incoming'
-                    ? h(
-                        'div',
-                        { className: 'flex items-center gap-4 pt-2' },
-                        h('button', { type: 'button', onClick: endActiveCall, className: 'px-5 py-3 rounded-full bg-rose-600 font-extrabold text-xs' }, '📵 Decline'),
-                        h('button', { type: 'button', onClick: acceptIncomingCall, className: 'px-5 py-3 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-xs animate-bounce' }, '📞 Answer')
-                      )
-                    : h(
-                        'div',
-                        { className: 'flex items-center gap-2.5 pt-2' },
-                        h(
-                          'button',
-                          {
-                            type: 'button',
-                            onClick: function () {
-                              if (localStreamRef.current) localStreamRef.current.getAudioTracks().forEach(function (t) { t.enabled = !t.enabled; });
-                              setIsMuted(function (m) { return !m; });
-                            },
-                            className: 'px-3.5 py-2.5 rounded-full text-xs font-extrabold ' + (isMuted ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-slate-200'),
-                          },
-                          isMuted ? '🔇 Unmute' : '🎙️ Mute'
-                        ),
-                        callState.type === 'video' &&
-                          h(
-                            'button',
-                            {
-                              type: 'button',
-                              onClick: function () {
-                                if (localStreamRef.current) localStreamRef.current.getVideoTracks().forEach(function (t) { t.enabled = !t.enabled; });
-                                setIsCamOff(function (c) { return !c; });
-                              },
-                              className: 'px-3.5 py-2.5 rounded-full text-xs font-extrabold ' + (isCamOff ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-slate-200'),
-                            },
-                            isCamOff ? '🚫 Cam Off' : '📷 Cam On'
-                          ),
-                        h('button', { type: 'button', onClick: endActiveCall, className: 'px-4 py-2.5 rounded-full bg-rose-600 text-white text-xs font-extrabold' }, '📵 End')
-                      )
-                )
-              ),
+        knownMsgIdsRef.current.add(newMsg.id);
+        setDirectMessages((prev) => [...prev, newMsg]);
+        setChatInput('');
+        setChatAttachment(null);
 
-            // ZERO-OVERLAP HEADER
-            h(
-              'header',
-              { className: 'sticky top-0 z-40 px-3.5 py-2.5 border-b border-white/10 bg-[#0C0924]/95 backdrop-blur-md' },
-              h(
-                'div',
-                { className: 'flex items-center justify-between gap-2 w-full' },
-                h(
-                  'div',
-                  { className: 'flex items-center gap-2 min-w-0 flex-1' },
-                  h(
-                    'div',
-                    { className: 'w-9 h-9 rounded-full bg-gradient-to-tr from-[#00E5FF] via-[#9D4EDD] to-[#FF4A7A] p-[2px] shrink-0' },
-                    h('img', { src: LOGO_DATA_URI, alt: 'Global Connect', className: 'w-full h-full rounded-full object-cover' })
-                  ),
-                  h(
-                    'div',
-                    { className: 'min-w-0 flex-1' },
-                    h('h1', { className: 'text-sm font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-300 to-pink-400 bg-clip-text text-transparent truncate' }, 'Global Connect'),
-                    h('p', { className: 'text-[10px] text-emerald-400 font-semibold truncate' }, '● ' + onlineCount + ' Online • ' + currentUser.name)
-                  )
-                ),
-                h(
-                  'div',
-                  { className: 'flex items-center gap-1.5 shrink-0' },
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      onClick: function () { setLang(function (l) { return l === 'en' ? 'tl' : 'en'; }); },
-                      className: 'h-8 px-2 rounded-full bg-white/10 text-[10px] font-extrabold text-cyan-300',
-                    },
-                    lang === 'en' ? 'EN' : 'TL'
-                  ),
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      onClick: function () {
-                        var url = window.location.origin + window.location.pathname + '?invite=' + currentUserId;
-                        if (navigator.clipboard) navigator.clipboard.writeText(url);
-                        showToast('🔗 Invite link copied!', true);
-                      },
-                      className: 'w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-xs text-cyan-300',
-                    },
-                    '🔗'
-                  ),
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      onClick: function () {
-                        var next = !soundEnabled;
-                        setSoundEnabled(next);
-                        if (next) playSoundEffect('notif');
-                        showToast(next ? '🔔 Sound ON' : '🔕 Sound Muted', false);
-                      },
-                      className: 'w-8 h-8 rounded-full flex items-center justify-center text-xs ' + (soundEnabled ? 'bg-cyan-500/20 text-cyan-300' : 'bg-white/10 text-slate-400'),
-                    },
-                    soundEnabled ? '🔔' : '🔕'
-                  ),
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      onClick: handleLogout,
-                      className: 'h-8 px-2.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-extrabold border border-rose-500/30',
-                    },
-                    'Exit'
-                  )
-                )
-              )
-            ),
+        sendInstantHubEvent('dm_send', { message: newMsg });
 
-            // MAIN CONTENT
-            h(
-              'main',
-              { className: 'flex-1 overflow-y-auto custom-scroll pb-24' },
+        if (supabase) {
+          try {
+            await supabase.from('gc_direct_messages').insert([newMsg]);
+          } catch (_e) {}
+        }
+      };
 
-              // SCREEN 1: DISCOVER FEED
-              activeTab === 'home' &&
-                h(
-                  'section',
-                  { className: 'space-y-4 p-4' },
-                  h(
-                    'div',
-                    { className: 'space-y-2' },
-                    h('h3', { className: 'text-[11px] font-extrabold uppercase tracking-wider text-slate-400' }, '🔴 Live Spaces & Members'),
-                    h(
-                      'div',
-                      { className: 'flex gap-2.5 overflow-x-auto custom-scroll pb-1' },
-                      h(
-                        'button',
-                        {
-                          type: 'button',
-                          onClick: function () { setActiveTab('rooms'); },
-                          className: 'flex-shrink-0 w-24 h-28 rounded-2xl glass flex flex-col items-center justify-center border border-dashed border-cyan-500/40 gap-1.5',
-                        },
-                        h('div', { className: 'w-9 h-9 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-400 text-lg font-bold' }, '+'),
-                        h('span', { className: 'text-[10px] font-bold text-cyan-300' }, 'Start Call')
-                      ),
-                      otherMembers.map(function (m) {
-                        return h(
-                          'button',
-                          {
-                            key: m.id,
-                            type: 'button',
-                            onClick: function () { setActiveChatId(m.id); setActiveTab('rooms'); },
-                            className: 'flex-shrink-0 w-24 h-28 rounded-2xl glass p-2 flex flex-col justify-between border border-rose-500/20 relative text-left',
-                          },
-                          h('span', { className: 'absolute top-1.5 right-1.5 px-1.5 py-0.5 bg-rose-600 text-[8px] font-extrabold rounded-full' }, 'LIVE'),
-                          h('img', { src: safeImgSrc(m.avatar, makeInitialsAvatar(m.name)), alt: m.name, className: 'w-9 h-9 rounded-full object-cover border border-cyan-400' }),
-                          h(
-                            'div',
-                            null,
-                            h('p', { className: 'text-[10px] font-bold truncate text-white' }, m.name),
-                            h('p', { className: 'text-[8px] text-cyan-300' }, '📞 Chat / Call')
-                          )
+      const handleDeleteMessage = async (msgId) => {
+        if (!msgId || !currentUserId) return;
+        const msg = directMessages.find((m) => m.id === msgId);
+        if (!msg) return;
+        if (msg.sender_id !== currentUserId && currentUser?.role !== 'admin') return;
+
+        removeDeletedDm(msgId);
+        showToast('🗑️ Message deleted', false);
+        sendInstantHubEvent('dm_delete', { id: msgId });
+
+        if (supabase) {
+          try {
+            await supabase.from('gc_direct_messages').delete().eq('id', msgId);
+          } catch (_e) {}
+        }
+      };
+
+      // =======================================================================
+      // 10. FEED, MARKETPLACE & ALBUM HANDLERS
+      // =======================================================================
+      const handleCreatePost = async (e) => {
+        e.preventDefault();
+        if (!currentUserId || (!newPostText.trim() && !newPostMedia)) return;
+        const post = {
+          id: 'p_' + Date.now(),
+          author_id: currentUserId,
+          pinned: false,
+          content: newPostText.trim(),
+          content_en: newPostText.trim(),
+          content_tl: newPostText.trim(),
+          media_type: newPostMedia?.type || null,
+          media_url: newPostMedia?.url || null,
+          reactions: {},
+          comments: [],
+          created_at: new Date().toISOString(),
+        };
+        setPosts((prev) => [post, ...prev]);
+        setNewPostText('');
+        setNewPostMedia(null);
+        if (supabase) {
+          await supabase.from('gc_posts').insert([post]);
+        }
+        showToast('✨ Shared to Global Feed!', true);
+      };
+
+      const handleDeletePost = async (postId) => {
+        setPosts((prev) => prev.filter((p) => p.id !== postId));
+        if (supabase) {
+          await supabase.from('gc_posts').delete().eq('id', postId);
+        }
+        showToast('🗑️ Post deleted', false);
+      };
+
+      const handleToggleSpark = async (postId) => {
+        if (!currentUserId) return;
+        const target = posts.find((p) => p.id === postId);
+        if (!target) return;
+        const currentReactions = target.reactions || {};
+        const sparks = Array.isArray(currentReactions.spark) ? currentReactions.spark : [];
+        const hasSparked = sparks.includes(currentUserId);
+        const nextSparks = hasSparked
+          ? sparks.filter((id) => id !== currentUserId)
+          : [...sparks, currentUserId];
+        const updatedReactions = { ...currentReactions, spark: nextSparks };
+        setPosts((prev) =>
+          prev.map((p) => (p.id === postId ? { ...p, reactions: updatedReactions } : p))
+        );
+        if (supabase) {
+          await supabase.from('gc_posts').update({ reactions: updatedReactions }).eq('id', postId);
+        }
+      };
+
+      const handleAddComment = async (postId) => {
+        const txt = (commentInputs[postId] || '').trim();
+        if (!txt || !currentUser) return;
+        const target = posts.find((p) => p.id === postId);
+        if (!target) return;
+        const updatedComments = [
+          ...(Array.isArray(target.comments) ? target.comments : []),
+          {
+            id: 'c_' + Date.now(),
+            authorId: currentUser.id,
+            authorName: currentUser.name,
+            text: txt,
+            createdAt: new Date().toISOString(),
+          },
+        ];
+        setPosts((prev) =>
+          prev.map((p) => (p.id === postId ? { ...p, comments: updatedComments } : p))
+        );
+        setCommentInputs((prev) => ({ ...prev, [postId]: '' }));
+        if (supabase) {
+          await supabase.from('gc_posts').update({ comments: updatedComments }).eq('id', postId);
+        }
+      };
+
+      const handleAddProduct = async (e) => {
+        e.preventDefault();
+        if (!prodTitle.trim() || !currentUserId) return;
+        const item = {
+          id: 'pr_' + Date.now(),
+          seller_id: currentUserId,
+          title: prodTitle.trim(),
+          price: Number(prodPrice) || 0,
+          category: 'general',
+          location: 'Global Shipping',
+          description: '',
+          image_url: prodImage || LOGO_DATA_URI,
+          is_available: true,
+          created_at: new Date().toISOString(),
+        };
+        setProducts((prev) => [item, ...prev]);
+        setProdTitle('');
+        setProdPrice('');
+        setProdImage('');
+        setShowMarketForm(false);
+        if (supabase) {
+          await supabase.from('gc_products').insert([item]);
+        }
+        showToast('🛍️ Item listed with Escrow protection!', true);
+      };
+
+      const handleDeleteProduct = async (prodId) => {
+        setProducts((prev) => prev.filter((p) => p.id !== prodId));
+        if (supabase) {
+          await supabase.from('gc_products').delete().eq('id', prodId);
+        }
+        showToast('🗑️ Item removed', false);
+      };
+
+      const handleAddAlbumPhoto = async (e) => {
+        e.preventDefault();
+        if (!albumImage || !currentUserId) return;
+        const photo = {
+          id: 'ph_' + Date.now(),
+          owner_id: currentUserId,
+          title: albumTitle.trim() || 'World Memories',
+          image_url: albumImage,
+          created_at: new Date().toISOString(),
+        };
+        setAlbumPhotos((prev) => [photo, ...prev]);
+        setAlbumTitle('');
+        setAlbumImage('');
+        if (supabase) {
+          await supabase.from('gc_album_photos').insert([photo]);
+        }
+        showToast('🖼️ Added to Shared Album!', true);
+      };
+
+      const handleDeleteAlbumPhoto = async (photoId) => {
+        setAlbumPhotos((prev) => prev.filter((p) => p.id !== photoId));
+        if (supabase) {
+          await supabase.from('gc_album_photos').delete().eq('id', photoId);
+        }
+        showToast('🗑️ Photo deleted', false);
+      };
+
+      const handleQuickConnect = () => {
+        if (otherMembers.length === 0) {
+          showToast('🔗 Share your invite link to connect with friends!', false);
+          return;
+        }
+        const pick = otherMembers[Math.floor(Math.random() * otherMembers.length)];
+        setActiveChatId(pick.id);
+        setActiveTab('rooms');
+        showToast(`⚡ Connected to ${pick.name}'s Room!`, true);
+      };
+
+      const handleCopyInvite = () => {
+        const url = `${window.location.origin}${window.location.pathname}?invite=${currentUserId || 'gc'}`;
+        navigator.clipboard?.writeText(url);
+        showToast('🔗 Invite link copied!', true);
+      };
+
+      // =======================================================================
+      // 11. LOGIN / REGISTER SCREEN (DARK COSMIC GLASS THEME)
+      // =======================================================================
+      if (!currentUser) {
+        return (
+          <div className="min-h-screen w-full bg-[#060412] text-slate-100 flex items-center justify-center p-4">
+            <div className="w-full max-w-md bg-[#0C0924] rounded-[36px] border border-cyan-500/20 shadow-2xl p-6 space-y-5">
+              <div className="flex flex-col items-center text-center">
+                <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-[#00E5FF] via-[#9D4EDD] to-[#FF4A7A] p-[2.5px] mb-3 active-glow">
+                  <img
+                    src={LOGO_DATA_URI}
+                    alt="Global Connect"
+                    className="w-full h-full rounded-full object-cover"
+                  />
+                </div>
+                <h1 className="text-2xl font-extrabold bg-gradient-to-r from-white via-cyan-300 to-pink-400 bg-clip-text text-transparent">
+                  Global Connect
+                </h1>
+                <p className="text-xs text-cyan-300/80 mt-1">
+                  Connecting People, Connecting the World
+                </p>
+              </div>
+
+              {apiAuthError && (
+                <form
+                  onSubmit={handleSaveCustomSupabaseKey}
+                  className="bg-amber-950/50 border border-amber-500/40 rounded-2xl p-3.5 space-y-2 text-xs"
+                >
+                  <p className="font-extrabold text-amber-300">
+                    🔑 Paste Full Supabase Publishable Key (No &quot;...&quot;)
+                  </p>
+                  <p className="text-amber-200/80">
+                    Click the <strong>Copy</strong> icon beside your Publishable key in Supabase API Keys and paste it here:
+                  </p>
+                  <input
+                    type="text"
+                    value={keyInput}
+                    onChange={(e) => setKeyInput(e.target.value)}
+                    placeholder="sb_publishable_... or eyJ..."
+                    className="w-full px-3 py-2 rounded-xl border border-amber-500/40 bg-[#080616] text-cyan-300 font-mono text-xs outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={testingKey}
+                    className="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold disabled:opacity-60"
+                  >
+                    {testingKey ? 'Verifying Key...' : 'Save Key & Connect'}
+                  </button>
+                </form>
+              )}
+
+              <div className="grid grid-cols-2 bg-white/5 p-1 rounded-2xl text-xs font-bold border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('login'); setAuthError(''); }}
+                  className={`py-2.5 rounded-xl transition ${
+                    authMode === 'login'
+                      ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  Log In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('register'); setAuthError(''); }}
+                  className={`py-2.5 rounded-xl transition ${
+                    authMode === 'register'
+                      ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  Sign Up
+                </button>
+              </div>
+
+              {authError && (
+                <div className="bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs font-semibold p-3 rounded-2xl">
+                  {authError}
+                </div>
+              )}
+
+              {authMode === 'login' ? (
+                <form onSubmit={handleLogin} className="space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">Username</label>
+                    <input
+                      type="text"
+                      value={loginUsername}
+                      onChange={(e) => setLoginUsername(e.target.value)}
+                      placeholder="Enter your username"
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">Password</label>
+                    <input
+                      type="password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-extrabold text-sm shadow-lg transition"
+                  >
+                    Enter Global Connect 🌍
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleRegister} className="space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">Full Name</label>
+                    <input
+                      type="text"
+                      value={regName}
+                      onChange={(e) => setRegName(e.target.value)}
+                      placeholder="e.g. Juan Dela Cruz"
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">Username</label>
+                    <input
+                      type="text"
+                      value={regUsername}
+                      onChange={(e) => setRegUsername(e.target.value)}
+                      placeholder="e.g. juandelacruz"
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-400 mb-1">Password</label>
+                    <input
+                      type="password"
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      placeholder="Create a password"
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 text-slate-950 font-extrabold text-sm shadow-lg transition"
+                  >
+                    Create Member Account ✨
+                  </button>
+                </form>
+              )}
+
+              {loadingData && (
+                <p className="text-center text-xs text-cyan-400/70">Syncing with Supabase Cloud...</p>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // =======================================================================
+      // 12. ACTIVE THREAD MESSAGES & FILTERED MEMBERS
+      // =======================================================================
+      const activeThreadMessages = chatPartner
+        ? directMessages.filter(
+            (m) =>
+              (m.sender_id === currentUser.id && m.receiver_id === chatPartner.id) ||
+              (m.sender_id === chatPartner.id && m.receiver_id === currentUser.id)
+          )
+        : [];
+
+      const filteredUsers = users.filter(
+        (u) =>
+          u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          u.username.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
+      const onlineCount = Math.max(1, users.filter((u) => u.is_online).length);
+      const callPeer = callState ? users.find((u) => u.id === callState.peerId) : null;
+
+      // =======================================================================
+      // 13. MAIN AUTHENTICATED APP (RESPONSIVE MOBILE DEVICE SHELL)
+      // =======================================================================
+      return (
+        <div className="min-h-screen w-full bg-[#060412] flex justify-center items-start sm:py-4">
+          <div className="relative w-full max-w-md min-h-screen sm:min-h-[840px] sm:max-h-[900px] bg-[#0C0924] text-slate-100 sm:rounded-[44px] sm:border-[8px] sm:border-slate-800/90 shadow-2xl flex flex-col overflow-x-hidden">
+            
+            {toast && (
+              <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-cyan-300 text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl border border-cyan-500/40 whitespace-nowrap">
+                {toast}
+              </div>
+            )}
+
+            {/* LIVE WEBRTC VOICE / VIDEO CALL OVERLAY */}
+            {callState && (
+              <div className="fixed inset-0 z-50 bg-[#060412]/95 backdrop-blur-md flex items-center justify-center p-4">
+                <div className="w-full max-w-sm bg-[#120D32] text-white rounded-[32px] border border-cyan-500/30 shadow-2xl p-6 flex flex-col items-center text-center space-y-4">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider px-3.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                    {callState.type === 'video' ? '📹 Live Video Call' : '📞 Live Voice Call'}
+                  </div>
+
+                  {callState.type === 'video' && (
+                    <div className="relative w-full aspect-video bg-slate-950 rounded-2xl overflow-hidden border border-cyan-500/30">
+                      <video
+                        ref={remoteVideoRef}
+                        autoPlay
+                        playsInline
+                        className="w-full h-full object-cover"
+                      />
+                      <video
+                        ref={localVideoRef}
+                        autoPlay
+                        muted
+                        playsInline
+                        className="absolute bottom-2 right-2 w-24 h-16 object-cover rounded-xl border-2 border-cyan-400 shadow-lg bg-slate-950"
+                      />
+                    </div>
+                  )}
+
+                  <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-[#00E5FF] via-[#9D4EDD] to-[#FF4A7A] p-[2.5px] pulse-ring">
+                    <img
+                      src={safeImgSrc(callPeer?.avatar, makeInitialsAvatar(callPeer?.name || 'Member'))}
+                      alt={callPeer?.name || 'Member'}
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-extrabold">{callPeer?.name || 'Member'}</h3>
+                    <p className="text-xs text-emerald-400 font-bold mt-1">
+                      {callState.status === 'calling' && 'Ringing...'}
+                      {callState.status === 'incoming' && 'Incoming Call...'}
+                      {callState.status === 'connected' && `Connected • ${formatTimer(callSeconds)}`}
+                    </p>
+                  </div>
+
+                  {callState.status === 'incoming' ? (
+                    <div className="flex items-center gap-4 pt-2">
+                      <button
+                        type="button"
+                        onClick={endActiveCall}
+                        className="px-5 py-3 rounded-full bg-rose-600 hover:bg-rose-500 font-extrabold text-xs shadow-lg"
+                      >
+                        📵 Decline
+                      </button>
+                      <button
+                        type="button"
+                        onClick={acceptIncomingCall}
+                        className="px-5 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg animate-bounce"
+                      >
+                        📞 Answer
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2.5 pt-2">
+                      <button
+                        type="button"
+                        onClick={toggleMuteMic}
+                        className={`px-3.5 py-2.5 rounded-full text-xs font-extrabold ${
+                          isMuted ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-slate-200'
+                        }`}
+                      >
+                        {isMuted ? '🔇 Unmute' : '🎙️ Mute'}
+                      </button>
+                      {callState.type === 'video' && (
+                        <button
+                          type="button"
+                          onClick={toggleCamera}
+                          className={`px-3.5 py-2.5 rounded-full text-xs font-extrabold ${
+                            isCamOff ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-slate-200'
+                          }`}
+                        >
+                          {isCamOff ? '🚫 Cam Off' : '📷 Cam On'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={endActiveCall}
+                        className="px-4 py-2.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-lg"
+                      >
+                        📵 End
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* CLEAN ZERO-OVERLAP TOP APP HEADER */}
+            <header className="sticky top-0 z-40 px-3.5 py-2.5 border-b border-white/10 bg-[#0C0924]/95 backdrop-blur-md">
+              <div className="flex items-center justify-between gap-2 w-full">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#00E5FF] via-[#9D4EDD] to-[#FF4A7A] p-[2px] shrink-0">
+                    <img
+                      src={LOGO_DATA_URI}
+                      alt="Global Connect"
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h1 className="text-sm font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-300 to-pink-400 bg-clip-text text-transparent truncate">
+                      Global Connect
+                    </h1>
+                    <p className="text-[10px] text-emerald-400 font-semibold truncate">
+                      ● {onlineCount} Online • {currentUser.name}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setLang((l) => (l === 'en' ? 'tl' : 'en'))}
+                    title="Switch Language"
+                    className="h-8 px-2 rounded-full bg-white/10 hover:bg-white/15 text-[10px] font-extrabold text-cyan-300"
+                  >
+                    {lang === 'en' ? 'EN' : 'TL'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyInvite}
+                    title="Copy Invite Link"
+                    className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-xs text-cyan-300"
+                  >
+                    🔗
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !soundEnabled;
+                      setSoundEnabled(next);
+                      if (next) playSoundEffect('notif');
+                      showToast(next ? '🔔 Sound Alerts ON' : '🔕 Sound Muted', false);
+                    }}
+                    title="Toggle Sound Alerts"
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs relative ${
+                      soundEnabled ? 'bg-cyan-500/20 text-cyan-300' : 'bg-white/10 text-slate-400'
+                    }`}
+                  >
+                    {soundEnabled ? '🔔' : '🔕'}
+                    {soundEnabled && (
+                      <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-rose-500 rounded-full" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    title="Log Out"
+                    className="h-8 px-2.5 rounded-full bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-[10px] font-extrabold border border-rose-500/30"
+                  >
+                    Exit
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            {/* MAIN INTERACTIVE SCREEN CONTENT */}
+            <main className="flex-1 overflow-y-auto custom-scroll pb-24">
+              
+              {/* SCREEN 1: DISCOVER / HOME FEED */}
+              {activeTab === 'home' && (
+                <section className="space-y-4 p-4">
+                  <div className="space-y-2">
+                    <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-rose-500 pulse-ring" /> Live Spaces &amp; Members
+                    </h3>
+                    <div className="flex gap-2.5 overflow-x-auto custom-scroll pb-1">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('rooms')}
+                        className="flex-shrink-0 w-24 h-28 rounded-2xl glass flex flex-col items-center justify-center border border-dashed border-cyan-500/40 gap-1.5"
+                      >
+                        <div className="w-9 h-9 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-400 text-lg font-bold">
+                          +
+                        </div>
+                        <span className="text-[10px] font-bold text-cyan-300">Start Call</span>
+                      </button>
+
+                      {otherMembers.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveChatId(m.id);
+                            setActiveTab('rooms');
+                          }}
+                          className="flex-shrink-0 w-24 h-28 rounded-2xl glass p-2 flex flex-col justify-between border border-rose-500/20 relative text-left"
+                        >
+                          <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 bg-rose-600 text-[8px] font-extrabold rounded-full">
+                            LIVE
+                          </span>
+                          <img
+                            src={safeImgSrc(m.avatar, makeInitialsAvatar(m.name))}
+                            alt={m.name}
+                            className="w-9 h-9 rounded-full object-cover border border-cyan-400"
+                          />
+                          <div>
+                            <p className="text-[10px] font-bold truncate text-white">{m.name}</p>
+                            <p className="text-[8px] text-cyan-300">📞 Tap to Chat/Call</p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Composer Bar */}
+                  <form onSubmit={handleCreatePost} className="glass rounded-2xl p-3 space-y-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <img
+                        src={safeImgSrc(currentUser.avatar, makeInitialsAvatar(currentUser.name))}
+                        alt={currentUser.name}
+                        className="w-8 h-8 rounded-full object-cover border border-cyan-400 shrink-0"
+                      />
+                      <input
+                        type="text"
+                        value={newPostText}
+                        onChange={(e) => setNewPostText(e.target.value)}
+                        placeholder={`Share your world, ${currentUser.name}... 🌍 ✨`}
+                        className="bg-white/5 rounded-full px-3.5 py-2 text-xs flex-1 min-w-0 border border-white/10 outline-none focus:border-cyan-400 text-white"
+                      />
+                      <label
+                        title="Attach Photo"
+                        className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-cyan-400 cursor-pointer shrink-0 text-xs"
+                      >
+                        📷
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const url = await uploadFileToCloud(f, 'posts');
+                            if (url) setNewPostMedia({ type: 'image', url });
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                      <label
+                        title="Attach Video"
+                        className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-rose-400 cursor-pointer shrink-0 text-xs"
+                      >
+                        🎥
+                        <input
+                          type="file"
+                          accept="video/*"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const url = await uploadFileToCloud(f, 'posts');
+                            if (url) setNewPostMedia({ type: 'video', url });
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                    {(newPostText.trim() || newPostMedia) && (
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="text-[10px] text-cyan-300">
+                          {newPostMedia ? `Attached ${newPostMedia.type}` : 'Ready to publish'}
+                        </span>
+                        <button
+                          type="submit"
+                          className="px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-indigo-600 text-white text-[11px] font-extrabold"
+                        >
+                          Publish Post
+                        </button>
+                      </div>
+                    )}
+                  </form>
+
+                  {/* Live Video Room Call-to-Action Card */}
+                  <div className="glass rounded-2xl p-4 border border-cyan-500/30 bg-gradient-to-r from-[#120B2F] via-[#101438] to-[#1E0D30]">
+                    <div className="flex justify-between items-center mb-2.5">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2.5 h-2.5 bg-emerald-400 rounded-full pulse-ring" />
+                        <span className="text-xs font-bold text-cyan-300">
+                          Live Voice &amp; Video Rooms
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-slate-300 bg-white/10 px-2 py-0.5 rounded-full">
+                        {onlineCount} Online
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-cyan-200 bg-cyan-950/50 p-2 rounded-xl mb-3 border border-cyan-500/20">
+                      <span>🌐 Real-Time Chat + Instant Voice &amp; Video Calls</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('rooms')}
+                      className="w-full bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs transition flex items-center justify-center gap-2 shadow-lg"
+                    >
+                      📹 Open Chat &amp; Call Room
+                    </button>
+                  </div>
+
+                  {/* News Feed Posts */}
+                  {posts.map((post) => {
+                    const author = users.find((u) => u.id === post.author_id);
+                    const canDel = post.author_id === currentUser.id || currentUser.role === 'admin';
+                    const sparks = Array.isArray(post.reactions?.spark) ? post.reactions.spark : [];
+                    const hasSparked = sparks.includes(currentUser.id);
+
+                    return (
+                      <div key={post.id} className="glass rounded-2xl p-4 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img
+                              src={safeImgSrc(
+                                author?.avatar,
+                                makeInitialsAvatar(author?.name || 'Member')
+                              )}
+                              alt={author?.name || 'Member'}
+                              className="w-9 h-9 rounded-full object-cover border border-cyan-500 shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <h4 className="text-xs font-bold text-slate-100 truncate">
+                                  {author?.name || 'Global Connect Member'}
+                                </h4>
+                                <span className="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-full shrink-0">
+                                  Verified
+                                </span>
+                              </div>
+                              <p className="text-[10px] text-slate-400">
+                                {new Date(post.created_at).toLocaleString()}
+                              </p>
+                            </div>
+                          </div>
+
+                          {canDel && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePost(post.id)}
+                              className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-extrabold shrink-0"
+                            >
+                              🗑️ Delete
+                            </button>
+                          )}
+                        </div>
+
+                        <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">
+                          {post.content}
+                        </p>
+
+                        {post.media_url && post.media_type === 'image' && (
+                          <img
+                            src={post.media_url}
+                            alt="Post"
+                            className="w-full max-h-80 object-cover rounded-xl border border-white/10"
+                          />
+                        )}
+                        {post.media_url && post.media_type === 'video' && (
+                          <video
+                            src={post.media_url}
+                            controls
+                            className="w-full max-h-80 rounded-xl bg-black border border-white/10"
+                          />
+                        )}
+
+                        <div className="flex items-center justify-between border-t border-white/10 pt-2.5 text-xs text-slate-400">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSpark(post.id)}
+                            className={`flex items-center gap-1.5 transition font-bold ${
+                              hasSparked ? 'text-rose-400' : 'hover:text-rose-400'
+                            }`}
+                          >
+                            🔥 <span>{sparks.length} Spark</span>
+                          </button>
+                          <span className="text-[11px] text-cyan-400">
+                            💬 {(Array.isArray(post.comments) ? post.comments : []).length} Comments
+                          </span>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          {(Array.isArray(post.comments) ? post.comments : []).map((c) => (
+                            <div
+                              key={c.id}
+                              className="text-[11px] bg-white/5 px-3 py-1.5 rounded-xl border border-white/5"
+                            >
+                              <strong className="text-cyan-300">{c.authorName}: </strong>
+                              <span className="text-slate-200">{c.text}</span>
+                            </div>
+                          ))}
+                          <div className="flex gap-1.5 pt-1">
+                            <input
+                              type="text"
+                              value={commentInputs[post.id] || ''}
+                              onChange={(e) =>
+                                setCommentInputs((prev) => ({ ...prev, [post.id]: e.target.value }))
+                              }
+                              placeholder="Write a comment..."
+                              className="flex-1 bg-white/5 border border-white/10 rounded-full px-3 py-1.5 text-[11px] outline-none text-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleAddComment(post.id)}
+                              className="px-3 py-1.5 rounded-full bg-cyan-500 text-slate-950 text-[11px] font-extrabold"
+                            >
+                              Send
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </section>
+              )}
+
+              {/* SCREEN 2: LIVE CHAT ROOMS, VOICE CALL & VIDEO CALL */}
+              {activeTab === 'rooms' && (
+                <section className="space-y-3 p-4">
+                  <div className="glass rounded-2xl p-3">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-400 mb-2">
+                      Select Member to Call or Message:
+                    </p>
+                    {otherMembers.length === 0 ? (
+                      <p className="text-xs text-slate-400">
+                        No other members online yet. Tap 🔗 in the header to share your invite link!
+                      </p>
+                    ) : (
+                      <div className="flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                        {otherMembers.map((m) => {
+                          const selected = chatPartner?.id === m.id;
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => setActiveChatId(m.id)}
+                              className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-bold shrink-0 transition ${
+                                selected
+                                  ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white border-cyan-400 shadow'
+                                  : 'bg-white/5 text-slate-300 border-white/10'
+                              }`}
+                            >
+                              <img
+                                src={safeImgSrc(m.avatar, makeInitialsAvatar(m.name))}
+                                alt={m.name}
+                                className="w-5 h-5 rounded-full object-cover"
+                              />
+                              <span>{m.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {chatPartner && (
+                    <div className="glass rounded-2xl p-3 border border-cyan-500/30 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={safeImgSrc(chatPartner.avatar, makeInitialsAvatar(chatPartner.name))}
+                          alt={chatPartner.name}
+                          className="w-10 h-10 rounded-full object-cover border border-cyan-400 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <h2 className="text-xs font-extrabold text-white truncate">
+                            {chatPartner.name}
+                          </h2>
+                          <p className="text-[10px] text-emerald-400 font-bold">
+                            ● Active • ⚡ Live Sync
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => startCall(chatPartner.id, 'voice')}
+                          className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold shadow"
+                        >
+                          📞 Call
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startCall(chatPartner.id, 'video')}
+                          className="px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white text-[11px] font-extrabold shadow"
+                        >
+                          📹 Video
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="glass rounded-2xl p-3 h-[340px] overflow-y-auto custom-scroll space-y-2.5">
+                    {activeThreadMessages.length === 0 ? (
+                      <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 text-xs px-4">
+                        <p className="text-2xl mb-1">💬</p>
+                        <p className="font-bold text-slate-200">
+                          Chat with {chatPartner?.name || 'a member'}
+                        </p>
+                        <p className="text-[11px] mt-1">
+                          Send instant text, 📷 photos, 🎥 videos, or tap 📞 / 📹 to call live.
+                        </p>
+                      </div>
+                    ) : (
+                      activeThreadMessages.map((msg) => {
+                        const isMine = msg.sender_id === currentUser.id;
+                        const canDelete = isMine || currentUser.role === 'admin';
+                        return (
+                          <div
+                            key={msg.id}
+                            className={`flex items-end gap-1.5 ${
+                              isMine ? 'justify-end' : 'justify-start'
+                            }`}
+                          >
+                            {isMine && canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteMessage(msg.id)}
+                                title="Delete message"
+                                className="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-[10px] font-extrabold shrink-0"
+                              >
+                                🗑️
+                              </button>
+                            )}
+
+                            <div
+                              className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-xs shadow ${
+                                isMine
+                                  ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white rounded-br-sm'
+                                  : 'bg-white/10 text-slate-100 rounded-bl-sm border border-white/10'
+                              }`}
+                            >
+                              {msg.media_url && msg.media_type === 'image' && (
+                                <img
+                                  src={msg.media_url}
+                                  alt="Attachment"
+                                  className="max-h-48 rounded-xl mb-1.5 object-cover border border-white/20"
+                                />
+                              )}
+                              {msg.media_url && msg.media_type === 'video' && (
+                                <video
+                                  src={msg.media_url}
+                                  controls
+                                  className="max-h-48 rounded-xl mb-1.5 w-full bg-black"
+                                />
+                              )}
+                              <p className="break-words leading-relaxed">{msg.text}</p>
+                              <p
+                                className={`text-[9px] mt-1 ${
+                                  isMine ? 'text-cyan-100 text-right' : 'text-slate-400'
+                                }`}
+                              >
+                                {new Date(msg.created_at).toLocaleTimeString([], {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </p>
+                            </div>
+
+                            {!isMine && canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteMessage(msg.id)}
+                                title="Delete message"
+                                className="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-[10px] font-extrabold shrink-0"
+                              >
+                                🗑️
+                              </button>
+                            )}
+                          </div>
                         );
                       })
-                    )
-                  ),
+                    )}
+                    <div ref={chatEndRef} />
+                  </div>
 
-                  // Post Composer
-                  h(
-                    'form',
-                    {
-                      onSubmit: function (e) {
-                        e.preventDefault();
-                        if (!newPostText.trim() && !newPostMedia) return;
-                        var post = {
-                          id: 'p_' + Date.now(),
-                          author_id: currentUser.id,
-                          pinned: false,
-                          content: newPostText.trim(),
-                          content_en: newPostText.trim(),
-                          content_tl: newPostText.trim(),
-                          media_type: newPostMedia ? newPostMedia.type : null,
-                          media_url: newPostMedia ? newPostMedia.url : null,
-                          reactions: {},
-                          comments: [],
-                          created_at: new Date().toISOString(),
-                        };
-                        setPosts(function (prev) { return [post].concat(prev); });
-                        setNewPostText('');
-                        setNewPostMedia(null);
-                        if (supabase) supabase.from('gc_posts').insert([post]);
-                        showToast('✨ Shared to Global Feed!', true);
-                      },
-                      className: 'glass rounded-2xl p-3 space-y-2.5',
-                    },
-                    h(
-                      'div',
-                      { className: 'flex items-center gap-2.5' },
-                      h('img', { src: safeImgSrc(currentUser.avatar, makeInitialsAvatar(currentUser.name)), alt: currentUser.name, className: 'w-8 h-8 rounded-full object-cover border border-cyan-400 shrink-0' }),
-                      h('input', {
-                        type: 'text',
-                        value: newPostText,
-                        onChange: function (e) { setNewPostText(e.target.value); },
-                        placeholder: 'Share your world, ' + currentUser.name + '... 🌍 ✨',
-                        className: 'bg-white/5 rounded-full px-3.5 py-2 text-xs flex-1 min-w-0 border border-white/10 outline-none text-white',
-                      }),
-                      h(
-                        'label',
-                        { className: 'p-2 rounded-full bg-white/5 text-cyan-400 cursor-pointer shrink-0 text-xs' },
-                        '📷',
-                        h('input', {
-                          type: 'file',
-                          accept: 'image/*',
-                          className: 'hidden',
-                          onChange: function (e) {
-                            var f = e.target.files && e.target.files[0];
-                            if (f) uploadFileToCloud(f, 'posts').then(function (u) { if (u) setNewPostMedia({ type: 'image', url: u }); });
-                          },
-                        })
-                      ),
-                      h(
-                        'label',
-                        { className: 'p-2 rounded-full bg-white/5 text-rose-400 cursor-pointer shrink-0 text-xs' },
-                        '🎥',
-                        h('input', {
-                          type: 'file',
-                          accept: 'video/*',
-                          className: 'hidden',
-                          onChange: function (e) {
-                            var f = e.target.files && e.target.files[0];
-                            if (f) uploadFileToCloud(f, 'posts').then(function (u) { if (u) setNewPostMedia({ type: 'video', url: u }); });
-                          },
-                        })
-                      )
-                    ),
-                    (newPostText.trim() || newPostMedia) &&
-                      h(
-                        'div',
-                        { className: 'flex items-center justify-between pt-1' },
-                        h('span', { className: 'text-[10px] text-cyan-300' }, newPostMedia ? 'Attached ' + newPostMedia.type : 'Ready to publish'),
-                        h('button', { type: 'submit', className: 'px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-indigo-600 text-white text-[11px] font-extrabold' }, 'Publish Post')
-                      )
-                  ),
+                  {chatAttachment && (
+                    <div className="glass rounded-xl px-3 py-2 flex items-center justify-between text-xs border border-cyan-500/30">
+                      <span className="text-cyan-300 font-bold truncate">
+                        {chatAttachment.type === 'video' ? '🎥 Video ready:' : '📷 Photo ready:'}{' '}
+                        {chatAttachment.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setChatAttachment(null)}
+                        className="text-rose-400 font-extrabold ml-2"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )}
 
-                  // Quick Call Banner
-                  h(
-                    'div',
-                    { className: 'glass rounded-2xl p-4 border border-cyan-500/30 bg-gradient-to-r from-[#120B2F] via-[#101438] to-[#1E0D30]' },
-                    h('p', { className: 'text-xs font-bold text-cyan-300 mb-2' }, '🌐 Real-Time Chat + Instant Voice & Video Calls'),
-                    h(
-                      'button',
-                      {
-                        type: 'button',
-                        onClick: function () { setActiveTab('rooms'); },
-                        className: 'w-full bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-lg',
-                      },
-                      '📹 Open Chat & Call Room'
-                    )
-                  ),
+                  <form onSubmit={handleSendMessage} className="flex items-center gap-1.5">
+                    <label
+                      title="Send Photo"
+                      className="h-10 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-cyan-300 flex items-center justify-center text-sm cursor-pointer shrink-0"
+                    >
+                      📷
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleSelectChatFile(e, 'image')}
+                        className="hidden"
+                      />
+                    </label>
+                    <label
+                      title="Send Video"
+                      className="h-10 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-rose-300 flex items-center justify-center text-sm cursor-pointer shrink-0"
+                    >
+                      🎥
+                      <input
+                        type="file"
+                        accept="video/*"
+                        onChange={(e) => handleSelectChatFile(e, 'video')}
+                        className="hidden"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      placeholder={
+                        uploadingChatMedia ? 'Uploading media...' : 'Type a message...'
+                      }
+                      className="flex-1 min-w-0 h-10 bg-white/5 border border-white/10 rounded-xl px-3 text-xs text-white outline-none focus:border-cyan-400"
+                    />
+                    <button
+                      type="submit"
+                      disabled={uploadingChatMedia}
+                      className="h-10 px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold shrink-0"
+                    >
+                      Send
+                    </button>
+                  </form>
+                </section>
+              )}
 
-                  // Posts List
-                  posts.map(function (post) {
-                    var author = users.find(function (u) { return u.id === post.author_id; });
-                    var canDel = post.author_id === currentUser.id || currentUser.role === 'admin';
-                    var sparks = Array.isArray(post.reactions && post.reactions.spark) ? post.reactions.spark : [];
-                    var hasSparked = sparks.indexOf(currentUser.id) !== -1;
-                    var comments = Array.isArray(post.comments) ? post.comments : [];
+              {/* SCREEN 3: GLOBAL MARKETPLACE */}
+              {activeTab === 'marketplace' && (
+                <section className="space-y-4 p-4">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <h2 className="text-sm font-bold text-white">🛍️ Global Marketplace</h2>
+                      <p className="text-[10px] text-slate-400">
+                        Escrow Protected • Community Listings
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowMarketForm((v) => !v)}
+                      className="bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 px-3 py-1.5 rounded-full text-[11px] font-extrabold"
+                    >
+                      {showMarketForm ? '✕ Close' : '+ Sell Item'}
+                    </button>
+                  </div>
 
-                    return h(
-                      'div',
-                      { key: post.id, className: 'glass rounded-2xl p-4 space-y-3' },
-                      h(
-                        'div',
-                        { className: 'flex items-center justify-between gap-2' },
-                        h(
-                          'div',
-                          { className: 'flex items-center gap-2.5 min-w-0' },
-                          h('img', { src: safeImgSrc(author && author.avatar, makeInitialsAvatar((author && author.name) || 'Member')), alt: 'Author', className: 'w-9 h-9 rounded-full object-cover border border-cyan-500 shrink-0' }),
-                          h(
-                            'div',
-                            { className: 'min-w-0' },
-                            h('h4', { className: 'text-xs font-bold text-slate-100 truncate' }, (author && author.name) || 'Global Connect Member'),
-                            h('p', { className: 'text-[10px] text-slate-400' }, new Date(post.created_at).toLocaleString())
-                          )
-                        ),
-                        canDel &&
-                          h(
-                            'button',
-                            {
-                              type: 'button',
-                              onClick: function () {
-                                setPosts(function (prev) { return prev.filter(function (p) { return p.id !== post.id; }); });
-                                if (supabase) supabase.from('gc_posts').delete().eq('id', post.id);
-                                showToast('🗑️ Post deleted', false);
-                              },
-                              className: 'px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-extrabold shrink-0',
-                            },
-                            '🗑️ Delete'
-                          )
-                      ),
-                      h('p', { className: 'text-xs text-slate-200 leading-relaxed whitespace-pre-wrap' }, post.content),
-                      post.media_url && post.media_type === 'image' && h('img', { src: post.media_url, alt: 'Post', className: 'w-full max-h-80 object-cover rounded-xl' }),
-                      post.media_url && post.media_type === 'video' && h('video', { src: post.media_url, controls: true, className: 'w-full max-h-80 rounded-xl bg-black' }),
-                      h(
-                        'div',
-                        { className: 'flex items-center justify-between border-t border-white/10 pt-2.5 text-xs text-slate-400' },
-                        h(
-                          'button',
-                          {
-                            type: 'button',
-                            onClick: function () {
-                              var nextSparks = hasSparked
-                                ? sparks.filter(function (id) { return id !== currentUser.id; })
-                                : sparks.concat([currentUser.id]);
-                              var updated = Object.assign({}, post.reactions || {}, { spark: nextSparks });
-                              setPosts(function (prev) { return prev.map(function (p) { return p.id === post.id ? Object.assign({}, p, { reactions: updated }) : p; }); });
-                              if (supabase) supabase.from('gc_posts').update({ reactions: updated }).eq('id', post.id);
-                            },
-                            className: 'font-bold ' + (hasSparked ? 'text-rose-400' : 'hover:text-rose-400'),
-                          },
-                          '🔥 ' + sparks.length + ' Spark'
-                        ),
-                        h('span', { className: 'text-[11px] text-cyan-400' }, '💬 ' + comments.length + ' Comments')
-                      ),
-                      h(
-                        'div',
-                        { className: 'space-y-1.5' },
-                        comments.map(function (c) {
-                          return h(
-                            'div',
-                            { key: c.id, className: 'text-[11px] bg-white/5 px-3 py-1.5 rounded-xl' },
-                            h('strong', { className: 'text-cyan-300' }, c.authorName + ': '),
-                            h('span', { className: 'text-slate-200' }, c.text)
-                          );
-                        }),
-                        h(
-                          'div',
-                          { className: 'flex gap-1.5 pt-1' },
-                          h('input', {
-                            type: 'text',
-                            value: commentInputs[post.id] || '',
-                            onChange: function (e) {
-                              var val = e.target.value;
-                              setCommentInputs(function (prev) { var n = Object.assign({}, prev); n[post.id] = val; return n; });
-                            },
-                            placeholder: 'Write a comment...',
-                            className: 'flex-1 bg-white/5 border border-white/10 rounded-full px-3 py-1.5 text-[11px] outline-none text-white',
-                          }),
-                          h(
-                            'button',
-                            {
-                              type: 'button',
-                              onClick: function () {
-                                var txt = (commentInputs[post.id] || '').trim();
-                                if (!txt) return;
-                                var updated = comments.concat([{ id: 'c_' + Date.now(), authorId: currentUser.id, authorName: currentUser.name, text: txt }]);
-                                setPosts(function (prev) { return prev.map(function (p) { return p.id === post.id ? Object.assign({}, p, { comments: updated }) : p; }); });
-                                setCommentInputs(function (prev) { var n = Object.assign({}, prev); n[post.id] = ''; return n; });
-                                if (supabase) supabase.from('gc_posts').update({ comments: updated }).eq('id', post.id);
-                              },
-                              className: 'px-3 py-1.5 rounded-full bg-cyan-500 text-slate-950 text-[11px] font-extrabold',
-                            },
-                            'Send'
-                          )
-                        )
-                      )
-                    );
-                  })
-                ),
+                  {showMarketForm && (
+                    <form onSubmit={handleAddProduct} className="glass rounded-2xl p-3.5 space-y-2.5">
+                      <input
+                        type="text"
+                        value={prodTitle}
+                        onChange={(e) => setProdTitle(e.target.value)}
+                        placeholder="Item name..."
+                        className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white outline-none"
+                      />
+                      <input
+                        type="number"
+                        value={prodPrice}
+                        onChange={(e) => setProdPrice(e.target.value)}
+                        placeholder="Price (PHP)"
+                        className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white outline-none"
+                      />
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="px-3 py-2 rounded-xl bg-white/10 text-cyan-300 text-xs font-bold cursor-pointer">
+                          📷 Item Photo
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={async (e) => {
+                              const f = e.target.files?.[0];
+                              if (!f) return;
+                              const url = await uploadFileToCloud(f, 'market');
+                              if (url) setProdImage(url);
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+                        <button
+                          type="submit"
+                          className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-extrabold"
+                        >
+                          Publish
+                        </button>
+                      </div>
+                    </form>
+                  )}
 
-              // SCREEN 2: LIVE CHAT ROOMS, VOICE CALL & VIDEO CALL
-              activeTab === 'rooms' &&
-                h(
-                  'section',
-                  { className: 'space-y-3 p-4' },
-                  h(
-                    'div',
-                    { className: 'glass rounded-2xl p-3' },
-                    h('p', { className: 'text-[10px] font-extrabold uppercase tracking-wider text-cyan-400 mb-2' }, 'Select Member to Call or Message:'),
-                    otherMembers.length === 0
-                      ? h('p', { className: 'text-xs text-slate-400' }, 'No other members online yet. Tap 🔗 in header to invite friends!')
-                      : h(
-                          'div',
-                          { className: 'flex items-center gap-2 overflow-x-auto custom-scroll pb-1' },
-                          otherMembers.map(function (m) {
-                            var selected = chatPartner && chatPartner.id === m.id;
-                            return h(
-                              'button',
-                              {
-                                key: m.id,
-                                type: 'button',
-                                onClick: function () { setActiveChatId(m.id); },
-                                className:
-                                  'flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-bold shrink-0 ' +
-                                  (selected ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white border-cyan-400' : 'bg-white/5 text-slate-300 border-white/10'),
-                              },
-                              h('img', { src: safeImgSrc(m.avatar, makeInitialsAvatar(m.name)), alt: m.name, className: 'w-5 h-5 rounded-full object-cover' }),
-                              h('span', null, m.name)
-                            );
-                          })
-                        )
-                  ),
+                  <div className="bg-gradient-to-r from-emerald-950/70 to-cyan-950/70 border border-emerald-500/30 p-3 rounded-xl flex items-center gap-2.5">
+                    <span className="text-lg">🛡️</span>
+                    <div>
+                      <p className="text-[11px] font-bold text-emerald-300">Escrow Verified Trades</p>
+                      <p className="text-[9px] text-slate-400">
+                        Safe peer-to-peer transactions across Global Connect.
+                      </p>
+                    </div>
+                  </div>
 
-                  chatPartner &&
-                    h(
-                      'div',
-                      { className: 'glass rounded-2xl p-3 border border-cyan-500/30 flex items-center justify-between gap-2' },
-                      h(
-                        'div',
-                        { className: 'flex items-center gap-2.5 min-w-0' },
-                        h('img', { src: safeImgSrc(chatPartner.avatar, makeInitialsAvatar(chatPartner.name)), alt: chatPartner.name, className: 'w-10 h-10 rounded-full object-cover border border-cyan-400 shrink-0' }),
-                        h(
-                          'div',
-                          { className: 'min-w-0' },
-                          h('h2', { className: 'text-xs font-extrabold text-white truncate' }, chatPartner.name),
-                          h('p', { className: 'text-[10px] text-emerald-400 font-bold' }, '● Active • ⚡ Live Sync')
-                        )
-                      ),
-                      h(
-                        'div',
-                        { className: 'flex items-center gap-1.5 shrink-0' },
-                        h('button', { type: 'button', onClick: function () { startCall(chatPartner.id, 'voice'); }, className: 'px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-extrabold' }, '📞 Call'),
-                        h('button', { type: 'button', onClick: function () { startCall(chatPartner.id, 'video'); }, className: 'px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white text-[11px] font-extrabold' }, '📹 Video')
-                      )
-                    ),
-
-                  h(
-                    'div',
-                    { className: 'glass rounded-2xl p-3 h-[340px] overflow-y-auto custom-scroll space-y-2.5' },
-                    activeThreadMessages.length === 0
-                      ? h(
-                          'div',
-                          { className: 'h-full flex flex-col items-center justify-center text-center text-slate-400 text-xs px-4' },
-                          h('p', { className: 'text-2xl mb-1' }, '💬'),
-                          h('p', { className: 'font-bold text-slate-200' }, 'Chat with ' + ((chatPartner && chatPartner.name) || 'a member')),
-                          h('p', { className: 'text-[11px] mt-1' }, 'Send text, 📷 photos, 🎥 videos, or tap 📞 / 📹 to call.')
-                        )
-                      : activeThreadMessages.map(function (msg) {
-                          var isMine = msg.sender_id === currentUser.id;
-                          var canDelete = isMine || currentUser.role === 'admin';
-                          return h(
-                            'div',
-                            { key: msg.id, className: 'flex items-end gap-1.5 ' + (isMine ? 'justify-end' : 'justify-start') },
-                            isMine &&
-                              canDelete &&
-                              h(
-                                'button',
-                                {
-                                  type: 'button',
-                                  onClick: function () { handleDeleteMessage(msg.id); },
-                                  className: 'px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-extrabold shrink-0',
-                                },
-                                '🗑️'
-                              ),
-                            h(
-                              'div',
-                              {
-                                className:
-                                  'max-w-[78%] rounded-2xl px-3.5 py-2 text-xs shadow ' +
-                                  (isMine ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white rounded-br-sm' : 'bg-white/10 text-slate-100 rounded-bl-sm border border-white/10'),
-                              },
-                              msg.media_url && msg.media_type === 'image' && h('img', { src: msg.media_url, alt: 'Media', className: 'max-h-48 rounded-xl mb-1.5 object-cover' }),
-                              msg.media_url && msg.media_type === 'video' && h('video', { src: msg.media_url, controls: true, className: 'max-h-48 rounded-xl mb-1.5 w-full bg-black' }),
-                              h('p', { className: 'break-words leading-relaxed' }, msg.text),
-                              h(
-                                'p',
-                                { className: 'text-[9px] mt-1 ' + (isMine ? 'text-cyan-100 text-right' : 'text-slate-400') },
-                                new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                              )
-                            ),
-                            !isMine &&
-                              canDelete &&
-                              h(
-                                'button',
-                                {
-                                  type: 'button',
-                                  onClick: function () { handleDeleteMessage(msg.id); },
-                                  className: 'px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-extrabold shrink-0',
-                                },
-                                '🗑️'
-                              )
-                          );
-                        }),
-                    h('div', { ref: chatEndRef })
-                  ),
-
-                  chatAttachment &&
-                    h(
-                      'div',
-                      { className: 'glass rounded-xl px-3 py-2 flex items-center justify-between text-xs border border-cyan-500/30' },
-                      h('span', { className: 'text-cyan-300 font-bold truncate' }, (chatAttachment.type === 'video' ? '🎥 Video: ' : '📷 Photo: ') + chatAttachment.name),
-                      h('button', { type: 'button', onClick: function () { setChatAttachment(null); }, className: 'text-rose-400 font-extrabold ml-2' }, '✕')
-                    ),
-
-                  h(
-                    'form',
-                    { onSubmit: handleSendMessage, className: 'flex items-center gap-1.5' },
-                    h(
-                      'label',
-                      { className: 'h-10 px-3 rounded-xl bg-white/10 text-cyan-300 flex items-center justify-center text-sm cursor-pointer shrink-0' },
-                      '📷',
-                      h('input', {
-                        type: 'file',
-                        accept: 'image/*',
-                        className: 'hidden',
-                        onChange: function (e) {
-                          var f = e.target.files && e.target.files[0];
-                          if (!f) return;
-                          setUploadingChatMedia(true);
-                          uploadFileToCloud(f, 'chat').then(function (u) {
-                            setUploadingChatMedia(false);
-                            if (u) setChatAttachment({ type: 'image', url: u, name: f.name });
-                          });
-                        },
-                      })
-                    ),
-                    h(
-                      'label',
-                      { className: 'h-10 px-3 rounded-xl bg-white/10 text-rose-300 flex items-center justify-center text-sm cursor-pointer shrink-0' },
-                      '🎥',
-                      h('input', {
-                        type: 'file',
-                        accept: 'video/*',
-                        className: 'hidden',
-                        onChange: function (e) {
-                          var f = e.target.files && e.target.files[0];
-                          if (!f) return;
-                          setUploadingChatMedia(true);
-                          uploadFileToCloud(f, 'chat').then(function (u) {
-                            setUploadingChatMedia(false);
-                            if (u) setChatAttachment({ type: 'video', url: u, name: f.name });
-                          });
-                        },
-                      })
-                    ),
-                    h('input', {
-                      type: 'text',
-                      value: chatInput,
-                      onChange: function (e) { setChatInput(e.target.value); },
-                      placeholder: uploadingChatMedia ? 'Uploading...' : 'Type a message...',
-                      className: 'flex-1 min-w-0 h-10 bg-white/5 border border-white/10 rounded-xl px-3 text-xs text-white outline-none',
-                    }),
-                    h('button', { type: 'submit', disabled: uploadingChatMedia, className: 'h-10 px-4 rounded-xl bg-cyan-500 text-slate-950 text-xs font-extrabold shrink-0' }, 'Send')
-                  )
-                ),
-
-              // SCREEN 3: MARKETPLACE
-              activeTab === 'marketplace' &&
-                h(
-                  'section',
-                  { className: 'space-y-4 p-4' },
-                  h(
-                    'div',
-                    { className: 'flex justify-between items-center' },
-                    h('h2', { className: 'text-sm font-bold text-white' }, '🛍️ Global Marketplace'),
-                    h(
-                      'button',
-                      {
-                        type: 'button',
-                        onClick: function () { setShowMarketForm(function (v) { return !v; }); },
-                        className: 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 px-3 py-1.5 rounded-full text-[11px] font-extrabold',
-                      },
-                      showMarketForm ? '✕ Close' : '+ Sell Item'
-                    )
-                  ),
-                  showMarketForm &&
-                    h(
-                      'form',
-                      {
-                        onSubmit: function (e) {
-                          e.preventDefault();
-                          if (!prodTitle.trim()) return;
-                          var item = {
-                            id: 'pr_' + Date.now(),
-                            seller_id: currentUser.id,
-                            title: prodTitle.trim(),
-                            price: Number(prodPrice) || 0,
-                            category: 'general',
-                            location: 'Global Shipping',
-                            image_url: prodImage || LOGO_DATA_URI,
-                            is_available: true,
-                            created_at: new Date().toISOString(),
-                          };
-                          setProducts(function (prev) { return [item].concat(prev); });
-                          setProdTitle('');
-                          setProdPrice('');
-                          setProdImage('');
-                          setShowMarketForm(false);
-                          if (supabase) supabase.from('gc_products').insert([item]);
-                          showToast('🛍️ Item listed!', true);
-                        },
-                        className: 'glass rounded-2xl p-3.5 space-y-2.5',
-                      },
-                      h('input', { type: 'text', value: prodTitle, onChange: function (e) { setProdTitle(e.target.value); }, placeholder: 'Item name...', className: 'w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white' }),
-                      h('input', { type: 'number', value: prodPrice, onChange: function (e) { setProdPrice(e.target.value); }, placeholder: 'Price (PHP)', className: 'w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white' }),
-                      h(
-                        'div',
-                        { className: 'flex justify-between items-center' },
-                        h(
-                          'label',
-                          { className: 'px-3 py-2 rounded-xl bg-white/10 text-cyan-300 text-xs font-bold cursor-pointer' },
-                          '📷 Photo',
-                          h('input', {
-                            type: 'file',
-                            accept: 'image/*',
-                            className: 'hidden',
-                            onChange: function (e) {
-                              var f = e.target.files && e.target.files[0];
-                              if (f) uploadFileToCloud(f, 'market').then(function (u) { if (u) setProdImage(u); });
-                            },
-                          })
-                        ),
-                        h('button', { type: 'submit', className: 'px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-extrabold' }, 'Publish')
-                      )
-                    ),
-                  h(
-                    'div',
-                    { className: 'grid grid-cols-2 gap-3' },
-                    products.map(function (item) {
-                      var canDel = item.seller_id === currentUser.id || currentUser.role === 'admin';
-                      return h(
-                        'div',
-                        { key: item.id, className: 'glass rounded-2xl overflow-hidden border border-white/10 flex flex-col' },
-                        h(
-                          'div',
-                          { className: 'h-28 bg-slate-900 relative' },
-                          h('img', { src: safeImgSrc(item.image_url, LOGO_DATA_URI), alt: item.title, className: 'w-full h-full object-cover' }),
-                          canDel &&
-                            h(
-                              'button',
-                              {
-                                type: 'button',
-                                onClick: function () {
-                                  setProducts(function (prev) { return prev.filter(function (p) { return p.id !== item.id; }); });
-                                  if (supabase) supabase.from('gc_products').delete().eq('id', item.id);
-                                },
-                                className: 'absolute top-1.5 right-1.5 bg-rose-600 text-white text-[9px] px-1.5 py-0.5 rounded font-bold',
-                              },
-                              '🗑️'
-                            )
-                        ),
-                        h(
-                          'div',
-                          { className: 'p-2.5 space-y-1.5' },
-                          h('h4', { className: 'text-[11px] font-bold truncate text-white' }, item.title),
-                          h('p', { className: 'text-cyan-400 text-xs font-extrabold' }, '₱' + item.price),
-                          h(
-                            'button',
-                            {
-                              type: 'button',
-                              onClick: function () {
+                  <div className="grid grid-cols-2 gap-3">
+                    {products.map((item) => {
+                      const canDel =
+                        item.seller_id === currentUser.id || currentUser.role === 'admin';
+                      return (
+                        <div
+                          key={item.id}
+                          className="glass rounded-2xl overflow-hidden border border-white/10 flex flex-col"
+                        >
+                          <div className="h-28 bg-slate-900 relative">
+                            <img
+                              src={safeImgSrc(item.image_url, LOGO_DATA_URI)}
+                              alt={item.title}
+                              className="w-full h-full object-cover"
+                            />
+                            <span className="absolute top-1.5 left-1.5 bg-emerald-400 text-slate-950 text-[8px] font-extrabold px-1.5 py-0.5 rounded">
+                              Escrow Verified
+                            </span>
+                            {canDel && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteProduct(item.id)}
+                                className="absolute top-1.5 right-1.5 bg-rose-600 text-white text-[9px] px-1.5 py-0.5 rounded font-bold"
+                              >
+                                🗑️
+                              </button>
+                            )}
+                          </div>
+                          <div className="p-2.5 space-y-1.5 flex-1 flex flex-col justify-between">
+                            <div>
+                              <h4 className="text-[11px] font-bold truncate text-white">
+                                {item.title}
+                              </h4>
+                              <p className="text-cyan-400 text-xs font-extrabold">₱{item.price}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
                                 if (item.seller_id !== currentUser.id) {
                                   setActiveChatId(item.seller_id);
                                   setActiveTab('rooms');
                                 }
-                              },
-                              className: 'w-full bg-cyan-500/20 text-cyan-300 text-[10px] font-extrabold py-1.5 rounded-lg',
-                            },
-                            'Message Seller'
-                          )
-                        )
+                                showToast('💬 Inquiry opened with seller!', true);
+                              }}
+                              className="w-full bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 text-[10px] font-extrabold py-1.5 rounded-lg"
+                            >
+                              Message Seller
+                            </button>
+                          </div>
+                        </div>
                       );
-                    })
-                  )
-                ),
+                    })}
+                  </div>
+                </section>
+              )}
 
-              // SCREEN 4: DIRECTORY & SHARED ALBUM
-              activeTab === 'directory' &&
-                h(
-                  'section',
-                  { className: 'space-y-4 p-4' },
-                  h('h2', { className: 'text-sm font-bold text-white' }, '👥 People & Shared Album'),
-                  h('input', {
-                    type: 'text',
-                    value: searchQuery,
-                    onChange: function (e) { setSearchQuery(e.target.value); },
-                    placeholder: '🔍 Search members...',
-                    className: 'w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white outline-none',
-                  }),
-                  h(
-                    'div',
-                    { className: 'space-y-2' },
-                    filteredUsers.map(function (u) {
-                      return h(
-                        'div',
-                        { key: u.id, className: 'glass rounded-xl p-3 flex items-center justify-between gap-2' },
-                        h(
-                          'div',
-                          { className: 'flex items-center gap-2.5 min-w-0' },
-                          h('img', { src: safeImgSrc(u.avatar, makeInitialsAvatar(u.name)), alt: u.name, className: 'w-9 h-9 rounded-full object-cover' }),
-                          h(
-                            'div',
-                            { className: 'min-w-0' },
-                            h('h4', { className: 'text-xs font-bold text-white truncate' }, u.name),
-                            h('p', { className: 'text-[9px] text-slate-400 truncate' }, '@' + u.username)
-                          )
-                        ),
-                        u.id !== currentUser.id &&
-                          h(
-                            'div',
-                            { className: 'flex gap-1.5 shrink-0' },
-                            h('button', { type: 'button', onClick: function () { startCall(u.id, 'voice'); }, className: 'p-2 bg-emerald-500/20 text-emerald-300 rounded-lg text-xs' }, '📞'),
-                            h('button', { type: 'button', onClick: function () { startCall(u.id, 'video'); }, className: 'p-2 bg-cyan-500/20 text-cyan-300 rounded-lg text-xs' }, '📹'),
-                            h('button', { type: 'button', onClick: function () { setActiveChatId(u.id); setActiveTab('rooms'); }, className: 'p-2 bg-white/10 text-slate-200 rounded-lg text-xs' }, '💬')
-                          )
-                      );
-                    })
-                  ),
+              {/* SCREEN 4: FRIENDS DIRECTORY, WORLD MAP & SHARED ALBUM */}
+              {activeTab === 'directory' && (
+                <section className="space-y-4 p-4">
+                  <div>
+                    <h2 className="text-sm font-bold text-white">
+                      👥 Friends, World Map &amp; Shared Album
+                    </h2>
+                    <p className="text-[10px] text-slate-400">
+                      Discover, call, and share memories around the world
+                    </p>
+                  </div>
 
-                  h(
-                    'div',
-                    { className: 'pt-2 space-y-2.5' },
-                    h('h3', { className: 'text-xs font-extrabold text-pink-400' }, '🖼️ Shared World Album (' + albumPhotos.length + ')'),
-                    h(
-                      'form',
-                      {
-                        onSubmit: function (e) {
-                          e.preventDefault();
-                          if (!albumImage) return;
-                          var ph = { id: 'ph_' + Date.now(), owner_id: currentUser.id, title: albumTitle.trim() || 'World Memory', image_url: albumImage, created_at: new Date().toISOString() };
-                          setAlbumPhotos(function (prev) { return [ph].concat(prev); });
-                          setAlbumTitle('');
-                          setAlbumImage('');
-                          if (supabase) supabase.from('gc_album_photos').insert([ph]);
-                        },
-                        className: 'glass rounded-xl p-2.5 flex gap-1.5',
-                      },
-                      h('input', { type: 'text', value: albumTitle, onChange: function (e) { setAlbumTitle(e.target.value); }, placeholder: 'Caption...', className: 'flex-1 min-w-0 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white' }),
-                      h(
-                        'label',
-                        { className: 'px-2.5 py-1.5 rounded-lg bg-white/10 text-cyan-300 text-xs font-bold cursor-pointer' },
-                        '📷',
-                        h('input', {
-                          type: 'file',
-                          accept: 'image/*',
-                          className: 'hidden',
-                          onChange: function (e) {
-                            var f = e.target.files && e.target.files[0];
-                            if (f) uploadFileToCloud(f, 'album').then(function (u) { if (u) setAlbumImage(u); });
-                          },
-                        })
-                      ),
-                      h('button', { type: 'submit', className: 'px-3 py-1.5 rounded-lg bg-pink-500 text-white text-xs font-extrabold' }, 'Add')
-                    ),
-                    h(
-                      'div',
-                      { className: 'grid grid-cols-2 gap-2' },
-                      albumPhotos.map(function (ph) {
-                        var canDel = ph.owner_id === currentUser.id || currentUser.role === 'admin';
-                        return h(
-                          'div',
-                          { key: ph.id, className: 'glass rounded-xl overflow-hidden border border-white/10' },
-                          h('img', { src: safeImgSrc(ph.image_url, LOGO_DATA_URI), alt: ph.title, className: 'w-full h-28 object-cover' }),
-                          h(
-                            'div',
-                            { className: 'p-2 flex items-center justify-between gap-1' },
-                            h('p', { className: 'text-[10px] font-bold truncate text-slate-200' }, ph.title),
-                            canDel &&
-                              h(
-                                'button',
-                                {
-                                  type: 'button',
-                                  onClick: function () {
-                                    setAlbumPhotos(function (prev) { return prev.filter(function (p) { return p.id !== ph.id; }); });
-                                    if (supabase) supabase.from('gc_album_photos').delete().eq('id', ph.id);
-                                  },
-                                  className: 'text-rose-400 text-[10px] font-bold',
-                                },
-                                '🗑️'
-                              )
-                          )
+                  <div className="glass rounded-2xl p-3 border border-cyan-500/25 text-center relative overflow-hidden h-24 bg-slate-950 flex flex-col justify-center items-center">
+                    <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#00E5FF_1px,transparent_1px)] [background-size:16px_16px]" />
+                    <span className="text-sm font-extrabold text-cyan-300 z-10">
+                      🌐 Interactive World Connection Map
+                    </span>
+                    <p className="text-[10px] text-slate-400 z-10">
+                      {users.length} members connected • {onlineCount} active now
+                    </p>
+                  </div>
+
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="🔍 Search members by name or username..."
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                  />
+
+                  <div className="space-y-2">
+                    {filteredUsers.map((u) => (
+                      <div
+                        key={u.id}
+                        className="glass rounded-xl p-3 flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="relative shrink-0">
+                            <img
+                              src={safeImgSrc(u.avatar, makeInitialsAvatar(u.name))}
+                              alt={u.name}
+                              className="w-9 h-9 rounded-full object-cover"
+                            />
+                            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 rounded-full border border-[#0C0924]" />
+                          </div>
+                          <div className="min-w-0">
+                            <h4 className="text-xs font-bold text-white truncate">{u.name}</h4>
+                            <p className="text-[9px] text-slate-400 truncate">
+                              @{u.username} • Active Now
+                            </p>
+                          </div>
+                        </div>
+
+                        {u.id !== currentUser.id && (
+                          <div className="flex gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => startCall(u.id, 'voice')}
+                              className="p-2 bg-emerald-500/20 text-emerald-300 rounded-lg text-xs"
+                              title="Voice Call"
+                            >
+                              📞
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startCall(u.id, 'video')}
+                              className="p-2 bg-cyan-500/20 text-cyan-300 rounded-lg text-xs"
+                              title="Video Call"
+                            >
+                              📹
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveChatId(u.id);
+                                setActiveTab('rooms');
+                              }}
+                              className="p-2 bg-white/10 text-slate-200 rounded-lg text-xs"
+                              title="Chat"
+                            >
+                              💬
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="pt-2 space-y-2.5">
+                    <h3 className="text-xs font-extrabold text-pink-400">
+                      🖼️ Shared World Photo Album ({albumPhotos.length})
+                    </h3>
+                    <form onSubmit={handleAddAlbumPhoto} className="glass rounded-xl p-2.5 flex gap-1.5">
+                      <input
+                        type="text"
+                        value={albumTitle}
+                        onChange={(e) => setAlbumTitle(e.target.value)}
+                        placeholder="Caption..."
+                        className="flex-1 min-w-0 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
+                      />
+                      <label className="px-2.5 py-1.5 rounded-lg bg-white/10 text-cyan-300 text-xs font-bold cursor-pointer shrink-0">
+                        📷
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const url = await uploadFileToCloud(f, 'album');
+                            if (url) setAlbumImage(url);
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        className="px-3 py-1.5 rounded-lg bg-pink-500 text-white text-xs font-extrabold shrink-0"
+                      >
+                        Add
+                      </button>
+                    </form>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {albumPhotos.map((ph) => {
+                        const canDel =
+                          ph.owner_id === currentUser.id || currentUser.role === 'admin';
+                        return (
+                          <div
+                            key={ph.id}
+                            className="glass rounded-xl overflow-hidden border border-white/10 relative"
+                          >
+                            <img
+                              src={safeImgSrc(ph.image_url, LOGO_DATA_URI)}
+                              alt={ph.title}
+                              className="w-full h-28 object-cover"
+                            />
+                            <div className="p-2 flex items-center justify-between gap-1">
+                              <p className="text-[10px] font-bold truncate text-slate-200">
+                                {ph.title}
+                              </p>
+                              {canDel && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteAlbumPhoto(ph.id)}
+                                  className="text-rose-400 text-[10px] font-bold"
+                                >
+                                  🗑️
+                                </button>
+                              )}
+                            </div>
+                          </div>
                         );
-                      })
-                    )
-                  )
-                )
-            ),
+                      })}
+                    </div>
+                  </div>
+                </section>
+              )}
+            </main>
 
-            // FLOATING OMNI-DOCK BOTTOM NAVIGATION
-            h(
-              'nav',
-              { className: 'fixed sm:absolute bottom-3 left-3 right-3 max-w-[420px] mx-auto h-16 glass rounded-2xl flex items-center justify-around px-2 border border-white/15 z-40 shadow-2xl' },
-              h(
-                'button',
-                {
-                  type: 'button',
-                  onClick: function () { setActiveTab('home'); },
-                  className: 'flex flex-col items-center gap-0.5 px-2 py-1 ' + (activeTab === 'home' ? 'text-cyan-400 font-extrabold' : 'text-slate-400'),
-                },
-                h('span', { className: 'text-base' }, '🧭'),
-                h('span', { className: 'text-[10px]' }, 'Discover')
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  onClick: function () { setActiveTab('rooms'); },
-                  className: 'flex flex-col items-center gap-0.5 px-2 py-1 ' + (activeTab === 'rooms' ? 'text-cyan-400 font-extrabold' : 'text-slate-400'),
-                },
-                h('span', { className: 'text-base' }, '📹'),
-                h('span', { className: 'text-[10px]' }, 'Chat/Call')
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  onClick: function () {
-                    if (otherMembers.length > 0) {
-                      var pick = otherMembers[Math.floor(Math.random() * otherMembers.length)];
-                      setActiveChatId(pick.id);
-                      setActiveTab('rooms');
-                      showToast('⚡ Connected to ' + pick.name + '!', true);
-                    } else {
-                      showToast('🔗 Share your invite link to connect!', false);
-                    }
-                  },
-                  className: 'w-12 h-12 -mt-6 bg-gradient-to-tr from-[#00E5FF] via-[#9D4EDD] to-[#FF4A7A] rounded-full flex items-center justify-center text-white text-xl shadow-lg active-glow',
-                },
-                '🌍'
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  onClick: function () { setActiveTab('marketplace'); },
-                  className: 'flex flex-col items-center gap-0.5 px-2 py-1 ' + (activeTab === 'marketplace' ? 'text-cyan-400 font-extrabold' : 'text-slate-400'),
-                },
-                h('span', { className: 'text-base' }, '🛍️'),
-                h('span', { className: 'text-[10px]' }, 'Market')
-              ),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  onClick: function () { setActiveTab('directory'); },
-                  className: 'flex flex-col items-center gap-0.5 px-2 py-1 ' + (activeTab === 'directory' ? 'text-cyan-400 font-extrabold' : 'text-slate-400'),
-                },
-                h('span', { className: 'text-base' }, '👥'),
-                h('span', { className: 'text-[10px]' }, 'People')
-              )
-            )
-          )
-        );
-      }
+            {/* FLOATING OMNI-DOCK BOTTOM NAVIGATION BAR */}
+            <nav className="fixed sm:absolute bottom-3 left-3 right-3 max-w-[420px] mx-auto h-16 glass rounded-2xl flex items-center justify-around px-2 border border-white/15 z-40 shadow-2xl">
+              <button
+                type="button"
+                onClick={() => setActiveTab('home')}
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 ${
+                  activeTab === 'home' ? 'text-cyan-400 font-extrabold' : 'text-slate-400 font-medium'
+                }`}
+              >
+                <span className="text-base">🧭</span>
+                <span className="text-[10px]">Discover</span>
+              </button>
 
-      var rootEl = document.getElementById('root');
-      rootEl.dataset.mounted = 'true';
-      var root = ReactDOM.createRoot(rootEl);
-      root.render(h(App));
-    })();
+              <button
+                type="button"
+                onClick={() => setActiveTab('rooms')}
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 ${
+                  activeTab === 'rooms' ? 'text-cyan-400 font-extrabold' : 'text-slate-400 font-medium'
+                }`}
+              >
+                <span className="text-base">📹</span>
+                <span className="text-[10px]">Chat/Call</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleQuickConnect}
+                title="Quick Connect"
+                className="w-12 h-12 -mt-6 bg-gradient-to-tr from-[#00E5FF] via-[#9D4EDD] to-[#FF4A7A] rounded-full flex items-center justify-center text-white text-xl shadow-lg active-glow transition active:scale-95"
+              >
+                🌍
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('marketplace')}
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 ${
+                  activeTab === 'marketplace'
+                    ? 'text-cyan-400 font-extrabold'
+                    : 'text-slate-400 font-medium'
+                }`}
+              >
+                <span className="text-base">🛍️</span>
+                <span className="text-[10px]">Market</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('directory')}
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 ${
+                  activeTab === 'directory'
+                    ? 'text-cyan-400 font-extrabold'
+                    : 'text-slate-400 font-medium'
+                }`}
+              >
+                <span className="text-base">👥</span>
+                <span className="text-[10px]">People</span>
+              </button>
+            </nav>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
   </script>
 </body>
 </html>
