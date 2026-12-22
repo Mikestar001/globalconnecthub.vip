@@ -941,10 +941,10 @@
             '<div class="gc-card-surface" style="background:rgba(19,14,48,0.85);border:1px solid rgba(255,255,255,0.1);border-radius:22px;padding:14px;margin-bottom:14px;">' +
               '<textarea id="post-input" rows="2" placeholder="Share your world, ' + escapeHtml(me.name) + '..." style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:10px 12px;color:#fff;font-size:13px;outline:none;resize:none;">' + escapeHtml(state.postText) + '</textarea>' +
               (state.postMediaUrl
-                  ? '<div style="margin-top:8px;position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(34,211,238,0.3);background:#060412;">' +
+                ? '<div style="margin-top:8px;position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(34,211,238,0.3);">' +
                     (state.postMediaType === 'video'
-                      ? '<video src="' + escapeHtml(state.postMediaUrl) + '" controls style="width:100%;max-height:360px;display:block;"></video>'
-                      : '<img src="' + escapeHtml(state.postMediaUrl) + '" style="width:100%;height:auto;max-height:520px;object-fit:contain;display:block;margin:0 auto;" />') +
+                      ? '<video src="' + escapeHtml(state.postMediaUrl) + '" controls style="width:100%;max-height:220px;display:block;"></video>'
+                      : '<img src="' + escapeHtml(state.postMediaUrl) + '" style="width:100%;max-height:220px;object-fit:cover;display:block;" />') +
                     '<button id="btn-clear-post-media" style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.75);color:#fff;border:none;border-radius:999px;padding:4px 9px;font-size:11px;cursor:pointer;">✕</button>' +
                   '</div>'
                 : '') +
@@ -1002,10 +1002,10 @@
                 '</div>' +
                 (post.content ? '<p style="font-size:13.5px;line-height:1.55;margin-bottom:10px;white-space:pre-wrap;">' + escapeHtml(post.content) + '</p>' : '') +
                 (post.media_url
-                  ? '<div style="border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);margin-bottom:10px;background:#060412;">' +
+                  ? '<div style="border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);margin-bottom:10px;">' +
                       (post.media_type === 'video'
-                        ? '<video src="' + escapeHtml(post.media_url) + '" controls style="width:100%;max-height:540px;display:block;"></video>'
-                        : '<img src="' + escapeHtml(post.media_url) + '" style="width:100%;height:auto;max-height:780px;object-fit:contain;display:block;margin:0 auto;" />') +
+                        ? '<video src="' + escapeHtml(post.media_url) + '" controls style="width:100%;max-height:360px;display:block;"></video>'
+                        : '<img src="' + escapeHtml(post.media_url) + '" style="width:100%;max-height:420px;object-fit:cover;display:block;" />') +
                     '</div>'
                   : '') +
                 '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">' +
