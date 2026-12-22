@@ -190,14 +190,7 @@
         chatMediaType: '',
         uploading: false,
         adminSearch: '',
-        adminShowPasswords: {},
-        sellModalOpen: false,
-        sellTitle: '',
-        sellPrice: '',
-        sellCategory: 'others',
-        sellLocation: '',
-        sellDescription: '',
-        sellImageUrl: ''
+        adminShowPasswords: {}
       };
 
       function applyThemeClass() {
@@ -1115,43 +1108,6 @@
               '<button id="btn-quick-sell" style="padding:8px 14px;border-radius:999px;border:none;background:linear-gradient(90deg,#06b6d4,#6366f1);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Sell Item</button>' +
             '</div>';
 
-          if (state.sellModalOpen) {
-            html +=
-              '<div class="gc-card-surface" style="background:rgba(26,20,56,0.92);border:1.5px solid rgba(34,211,238,0.45);border-radius:20px;padding:16px;margin-bottom:16px;box-shadow:0 14px 34px rgba(0,0,0,0.45);">' +
-                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
-                  '<div style="font-size:15px;font-weight:800;color:#22d3ee;">🏷️ Post Item for Sale</div>' +
-                  '<button id="btn-close-sell-modal" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);color:#cbd5e1;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">✕ Close</button>' +
-                '</div>' +
-                '<form id="sell-item-form" style="display:flex;flex-direction:column;gap:10px;">' +
-                  '<div style="display:grid;grid-template-columns:1fr;gap:10px;">' +
-                    '<input id="sell-title-input" type="text" value="' + esc(state.sellTitle) + '" placeholder="Item Title (e.g. iPhone 13 Pro, Mountain Bike)" required style="width:100%;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;" />' +
-                  '</div>' +
-                  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
-                    '<input id="sell-price-input" type="number" step="any" min="0" value="' + esc(state.sellPrice) + '" placeholder="Price in PHP (₱)" required style="width:100%;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;" />' +
-                    '<select id="sell-category-select" style="width:100%;padding:10px 12px;border-radius:12px;background:#161138;border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;">' +
-                      '<option value="electronics"' + (state.sellCategory === 'electronics' ? ' selected' : '') + '>📱 Electronics</option>' +
-                      '<option value="fashion"' + (state.sellCategory === 'fashion' ? ' selected' : '') + '>👕 Fashion & Accessories</option>' +
-                      '<option value="home"' + (state.sellCategory === 'home' ? ' selected' : '') + '>🏠 Home & Living</option>' +
-                      '<option value="vehicles"' + (state.sellCategory === 'vehicles' ? ' selected' : '') + '>🏍️ Vehicles & Gear</option>' +
-                      '<option value="services"' + (state.sellCategory === 'services' ? ' selected' : '') + '>🛠️ Services</option>' +
-                      '<option value="others"' + (state.sellCategory === 'others' ? ' selected' : '') + '>📦 Others</option>' +
-                    '</select>' +
-                  '</div>' +
-                  '<input id="sell-location-input" type="text" value="' + esc(state.sellLocation) + '" placeholder="Location / Meetup Area (e.g. Quezon City, Manila)" style="width:100%;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;" />' +
-                  '<textarea id="sell-desc-input" rows="3" placeholder="Item Details / Condition / Specs / Payment & Delivery info..." style="width:100%;padding:10px 13px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:13px;outline:none;resize:vertical;">' + esc(state.sellDescription) + '</textarea>' +
-                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,0.04);padding:10px 12px;border-radius:12px;" class="gc-sub-surface">' +
-                    '<label style="display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;background:rgba(34,211,238,0.16);border:1px solid rgba(34,211,238,0.4);color:#22d3ee;font-size:12px;font-weight:700;cursor:pointer;">' +
-                      (state.uploading ? '⏳ Uploading Photo...' : '📷 Add Item Photo') +
-                      '<input id="sell-photo-file" type="file" accept="image/*" style="display:none;" />' +
-                    '</label>' +
-                    (state.sellImageUrl ? '<button type="button" id="btn-clear-sell-photo" style="background:rgba(244,63,94,0.18);border:1px solid rgba(244,63,94,0.4);color:#fda4af;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;">✕ Remove Photo</button>' : '<span class="gc-muted-text" style="font-size:11px;color:#94a3b8;">Optional photo from gallery/camera</span>') +
-                  '</div>' +
-                  (state.sellImageUrl ? '<img src="' + esc(state.sellImageUrl) + '" alt="Item preview" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid rgba(255,255,255,0.12);" />' : '') +
-                  '<button type="submit" style="margin-top:4px;padding:12px;border-radius:14px;border:none;background:linear-gradient(90deg,#06b6d4,#6366f1);color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;box-shadow:0 8px 22px rgba(6,182,212,0.3);">🛍️ Publish Listing</button>' +
-                '</form>' +
-              '</div>';
-          }
-
           if (state.products.length === 0) {
             html += '<div class="gc-card-surface" style="text-align:center;padding:30px;background:rgba(26,20,56,0.5);border-radius:18px;color:#94a3b8;font-size:13px;">No items listed yet. Tap "+ Sell Item" to post!</div>';
           } else {
@@ -1159,20 +1115,14 @@
             for (var prIdx = 0; prIdx < state.products.length; prIdx++) {
               var prod = state.products[prIdx];
               var seller = getUserById(prod.seller_id);
-              var canDelProd = u.role === 'admin' || prod.seller_id === u.id;
               html +=
                 '<div class="gc-card-surface" style="background:rgba(26,20,56,0.7);border:1px solid rgba(255,255,255,0.09);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;">' +
-                  (prod.image_url ? '<img src="' + esc(prod.image_url) + '" style="width:100%;height:145px;object-fit:cover;" />' : '<div style="width:100%;height:145px;background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center;font-size:28px;">🛍️</div>') +
-                  '<div style="padding:11px;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">' +
+                  (prod.image_url ? '<img src="' + esc(prod.image_url) + '" style="width:100%;height:140px;object-fit:cover;" />' : '<div style="width:100%;height:140px;background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center;font-size:28px;">🛍️</div>') +
+                  '<div style="padding:11px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">' +
                     '<div>' +
-                      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">' +
-                        '<div style="font-size:13px;font-weight:700;margin-bottom:3px;">' + esc(prod.title) + '</div>' +
-                        (canDelProd ? '<button data-del-product="' + esc(prod.id) + '" title="Delete Item" style="background:none;border:none;color:#fda4af;cursor:pointer;font-size:12px;padding:0 2px;">🗑️</button>' : '') +
-                      '</div>' +
-                      '<div style="font-size:14px;font-weight:800;color:#22d3ee;margin-bottom:3px;">₱' + esc(prod.price) + '</div>' +
-                      (prod.location ? '<div class="gc-muted-text" style="font-size:10.5px;color:#38bdf8;margin-bottom:3px;">📍 ' + esc(prod.location) + '</div>' : '') +
-                      (prod.description ? '<div class="gc-muted-text" style="font-size:11px;color:#cbd5e1;line-height:1.4;margin-bottom:5px;white-space:pre-wrap;">' + esc(prod.description) + '</div>' : '') +
-                      '<div class="gc-muted-text" style="font-size:10px;color:#94a3b8;">Seller: ' + esc(seller.name) + '</div>' +
+                      '<div style="font-size:13px;font-weight:700;margin-bottom:4px;">' + esc(prod.title) + '</div>' +
+                      '<div style="font-size:14px;font-weight:800;color:#22d3ee;margin-bottom:4px;">₱' + esc(prod.price) + '</div>' +
+                      '<div class="gc-muted-text" style="font-size:10px;color:#94a3b8;margin-bottom:8px;">Seller: ' + esc(seller.name) + '</div>' +
                     '</div>' +
                     '<button data-open-chat="' + esc(prod.seller_id) + '" style="width:100%;padding:7px;border-radius:10px;border:1px solid rgba(34,211,238,0.4);background:rgba(34,211,238,0.14);color:#22d3ee;font-size:11px;font-weight:700;cursor:pointer;">💬 Message Seller</button>' +
                   '</div>' +
@@ -2109,145 +2059,25 @@
         var btnQuickSell = document.getElementById('btn-quick-sell');
         if (btnQuickSell) {
           btnQuickSell.onclick = function () {
-            state.sellModalOpen = !state.sellModalOpen;
-            render();
-          };
-        }
-
-        var btnCloseSellModal = document.getElementById('btn-close-sell-modal');
-        if (btnCloseSellModal) {
-          btnCloseSellModal.onclick = function () {
-            state.sellModalOpen = false;
-            render();
-          };
-        }
-
-        var sellTitleInput = document.getElementById('sell-title-input');
-        if (sellTitleInput) sellTitleInput.oninput = function () { state.sellTitle = this.value; };
-
-        var sellPriceInput = document.getElementById('sell-price-input');
-        if (sellPriceInput) sellPriceInput.oninput = function () { state.sellPrice = this.value; };
-
-        var sellCategorySelect = document.getElementById('sell-category-select');
-        if (sellCategorySelect) sellCategorySelect.onchange = function () { state.sellCategory = this.value; };
-
-        var sellLocationInput = document.getElementById('sell-location-input');
-        if (sellLocationInput) sellLocationInput.oninput = function () { state.sellLocation = this.value; };
-
-        var sellDescInput = document.getElementById('sell-desc-input');
-        if (sellDescInput) sellDescInput.oninput = function () { state.sellDescription = this.value; };
-
-        var sellPhotoFile = document.getElementById('sell-photo-file');
-        if (sellPhotoFile) {
-          sellPhotoFile.onchange = function () {
-            var file = this.files && this.files[0];
-            if (!file) return;
-            uploadFileToSupabase(file).then(function (url) {
-              if (url) {
-                state.sellImageUrl = url;
-                render();
-              }
-            });
-          };
-        }
-
-        var btnClearSellPhoto = document.getElementById('btn-clear-sell-photo');
-        if (btnClearSellPhoto) {
-          btnClearSellPhoto.onclick = function () {
-            state.sellImageUrl = '';
-            render();
-          };
-        }
-
-        var sellItemForm = document.getElementById('sell-item-form');
-        if (sellItemForm) {
-          sellItemForm.onsubmit = function (e) {
-            e.preventDefault();
-            var titleVal = (state.sellTitle || '').trim();
-            var priceVal = parseFloat(state.sellPrice);
-            if (!titleVal) {
-              showToast('Please enter an item title.', true);
-              return;
-            }
-            if (isNaN(priceVal) || priceVal < 0) {
-              showToast('Please enter a valid price.', true);
-              return;
-            }
-
+            var prodTitle = window.prompt('Item Title:');
+            if (!prodTitle) return;
+            var prodPrice = window.prompt('Price (PHP):', '250');
+            if (!prodPrice) return;
             var newProd = {
               id: 'pr_' + Date.now(),
               seller_id: state.currentUser.id,
-              title: titleVal,
-              price: priceVal,
-              category: state.sellCategory || 'others',
-              location: (state.sellLocation || '').trim() || null,
-              description: (state.sellDescription || '').trim() || null,
-              image_url: state.sellImageUrl || null,
+              title: prodTitle.trim(),
+              price: parseFloat(prodPrice) || 0,
+              category: 'others',
               is_available: true
             };
-
             sbFetch('gc_products', {
               method: 'POST',
               body: JSON.stringify(newProd)
             }).then(function () {
-              state.sellModalOpen = false;
-              state.sellTitle = '';
-              state.sellPrice = '';
-              state.sellCategory = 'others';
-              state.sellLocation = '';
-              state.sellDescription = '';
-              state.sellImageUrl = '';
               showToast('🛍️ Item listed in Marketplace!');
               loadAllData();
-            }).catch(function (err) {
-              var errMsg = (err && err.message) ? err.message : '';
-              if (errMsg.indexOf('PGRST204') !== -1 || errMsg.indexOf('column') !== -1 || errMsg.indexOf('HTTP 400') !== -1) {
-                var descWithMeta = [
-                  state.sellLocation ? ('Location: ' + state.sellLocation.trim()) : '',
-                  state.sellDescription ? state.sellDescription.trim() : ''
-                ].filter(Boolean).join(' • ');
-                var basicProd = {
-                  id: newProd.id,
-                  seller_id: newProd.seller_id,
-                  title: newProd.title,
-                  price: newProd.price,
-                  category: newProd.category,
-                  image_url: newProd.image_url,
-                  is_available: true
-                };
-                if (descWithMeta) basicProd.description = descWithMeta;
-                sbFetch('gc_products', {
-                  method: 'POST',
-                  body: JSON.stringify(basicProd)
-                }).then(function () {
-                  state.sellModalOpen = false;
-                  state.sellTitle = '';
-                  state.sellPrice = '';
-                  state.sellCategory = 'others';
-                  state.sellLocation = '';
-                  state.sellDescription = '';
-                  state.sellImageUrl = '';
-                  showToast('🛍️ Item listed in Marketplace!');
-                  loadAllData();
-                }).catch(function (err2) {
-                  showToast('Marketplace error: ' + err2.message, true);
-                });
-              } else {
-                showToast('Marketplace error: ' + errMsg, true);
-              }
             });
-          };
-        }
-
-        var delProductBtns = document.querySelectorAll('[data-del-product]');
-        for (var dpr = 0; dpr < delProductBtns.length; dpr++) {
-          delProductBtns[dpr].onclick = function () {
-            var prid = this.getAttribute('data-del-product');
-            sbFetch('gc_products?id=eq.' + encodeURIComponent(prid), { method: 'DELETE' })
-              .then(function () {
-                showToast('🗑️ Listing removed');
-                loadAllData();
-              });
           };
         }
 
