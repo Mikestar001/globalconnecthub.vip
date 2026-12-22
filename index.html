@@ -978,11 +978,11 @@
             ? { id: 'group_global', name: '🌐 Global Group Chat', avatar: '', title: 'All Members Room' }
             : getUserById(state.activeChatUserId);
 
+          html += '<div style="margin-bottom:10px;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;">';
           html +=
-            '<div style="margin-bottom:10px;display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;align-items:center;">' +
-              '<button data-select-peer="group_global" style="flex-shrink:0;padding:8px 15px;border-radius:999px;border:1.5px solid ' + (isGroupChat ? '#22d3ee' : 'rgba(34,211,238,0.4)') + ';background:' + (isGroupChat ? 'linear-gradient(90deg,#06b6d4,#6366f1)' : 'rgba(34,211,238,0.14)') + ';color:#fff;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(0,229,255,0.2);">' +
-                '🌐 Global Group Chat' +
-              '</button>';
+            '<button data-select-peer="group_global" style="flex-shrink:0;padding:7px 14px;border-radius:999px;border:1px solid ' + (isGroupChat ? '#22d3ee' : 'rgba(255,255,255,0.12)') + ';background:' + (isGroupChat ? 'linear-gradient(90deg,rgba(6,182,212,0.28),rgba(99,102,241,0.28))' : 'rgba(255,255,255,0.05)') + ';color:' + (isGroupChat ? '#22d3ee' : '#94a3b8') + ';font-size:12px;font-weight:800;cursor:pointer;">' +
+              '🌐 Global Group Chat' +
+            '</button>';
           for (var mIdx = 0; mIdx < state.users.length; mIdx++) {
             var mUser = state.users[mIdx];
             if (mUser.id === u.id) continue;
@@ -1021,13 +1021,11 @@
             var iTxt = item.text || '';
             if (iTxt.indexOf('||GC_CALL') === 0 || iTxt.indexOf('||GC_RTC||') === 0) continue;
             if (isGroupChat) {
-              if (item.receiver_id === 'group_global' || iTxt.indexOf('||GC_GROUP||') === 0) {
+              if (item.receiver_id === 'group_global') {
                 thread.push(item);
               }
             } else if ((item.sender_id === u.id && item.receiver_id === peer.id) || (item.sender_id === peer.id && item.receiver_id === u.id)) {
-              if (iTxt.indexOf('||GC_GROUP||') !== 0) {
-                thread.push(item);
-              }
+              thread.push(item);
             }
           }
 
@@ -1039,9 +1037,6 @@
               var isMine = msg.sender_id === u.id;
               var senderObj = getUserById(msg.sender_id);
               var displayTxt = msg.text || '';
-              if (displayTxt.indexOf('||GC_GROUP||') === 0) {
-                displayTxt = displayTxt.slice('||GC_GROUP||'.length);
-              }
               var resolvedMediaType = msg.media_type || '';
               var resolvedMediaUrl = msg.media_url || '';
 
@@ -1837,10 +1832,9 @@
         var btnSendChat = document.getElementById('btn-send-chat');
         if (btnSendChat) {
           btnSendChat.onclick = function () {
-            if (!state.activeChatUserId) state.activeChatUserId = 'group_global';
+            if (!state.activeChatUserId) return;
             if (!state.chatText.trim() && !state.chatMediaUrl) return;
             var msgId = 'm_' + Date.now();
-            var isGroupTarget = state.activeChatUserId === 'group_global';
             var rawText = state.chatText.trim() || (state.chatMediaType === 'video' ? '🎥 Video' : '📷 Photo');
             var mediaType = state.chatMediaType || null;
             var mediaUrl = state.chatMediaUrl || null;
@@ -1862,29 +1856,12 @@
               loadAllData();
             }
 
-            function sendGroupFkFallback() {
-              var fallbackText = '||GC_GROUP||' + (mediaUrl ? (rawText + '||GC_MEDIA||' + (mediaType || 'image') + '|' + mediaUrl) : rawText);
-              return sbFetch('gc_direct_messages', {
-                method: 'POST',
-                body: JSON.stringify({
-                  id: msgId,
-                  sender_id: state.currentUser.id,
-                  receiver_id: state.currentUser.id,
-                  text: fallbackText
-                })
-              }).then(onSendSuccess);
-            }
-
             sbFetch('gc_direct_messages', {
               method: 'POST',
               body: JSON.stringify(newMsg)
             }).then(onSendSuccess).catch(function (err) {
               var errMsg = (err && err.message) ? err.message : '';
-              if (isGroupTarget && (errMsg.indexOf('foreign key') !== -1 || errMsg.indexOf('23503') !== -1 || errMsg.indexOf('HTTP 409') !== -1 || errMsg.indexOf('HTTP 400') !== -1)) {
-                sendGroupFkFallback().catch(function (err3) {
-                  showToast('Group message error: ' + err3.message, true);
-                });
-              } else if (errMsg.indexOf('PGRST204') !== -1 || errMsg.indexOf('column') !== -1 || errMsg.indexOf('HTTP 400') !== -1) {
+              if (errMsg.indexOf('PGRST204') !== -1 || errMsg.indexOf('column') !== -1 || errMsg.indexOf('HTTP 400') !== -1) {
                 var fallbackText = mediaUrl ? (rawText + '||GC_MEDIA||' + (mediaType || 'image') + '|' + mediaUrl) : rawText;
                 var fallbackMsg = {
                   id: msgId,
@@ -1896,13 +1873,7 @@
                   method: 'POST',
                   body: JSON.stringify(fallbackMsg)
                 }).then(onSendSuccess).catch(function (err2) {
-                  if (isGroupTarget) {
-                    sendGroupFkFallback().catch(function (err4) {
-                      showToast('Group message error: ' + err4.message, true);
-                    });
-                  } else {
-                    showToast('Message error: ' + err2.message, true);
-                  }
+                  showToast('Message error: ' + err2.message, true);
                 });
               } else {
                 showToast('Message error: ' + errMsg, true);
