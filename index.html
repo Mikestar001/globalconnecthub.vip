@@ -237,30 +237,8 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_UMX6yKcEhwmocSSpWc80mg_bk67c...';
 
     const supabase = window.supabase
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-          realtime: {
-            // Avoid failing when sandboxed environments block WebSockets
-            transport: typeof window.WebSocket === 'function' ? undefined : null
-          }
-        })
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
-
-    // Safely probe whether WebSockets are allowed in the current host/iframe sandbox
-    function isWebSocketAllowed() {
-      if (typeof window === 'undefined' || typeof window.WebSocket !== 'function') {
-        return false;
-      }
-      try {
-        // Detect environments where WebSocket constructor is stubbed or disallowed in Canvas
-        const wsSrc = String(window.WebSocket);
-        if (wsSrc.includes('not allowed in Canvas') || wsSrc.includes('WebSocket not available')) {
-          return false;
-        }
-        return true;
-      } catch (_err) {
-        return false;
-      }
-    }
 
     const RTC_ICE_SERVERS = {
       iceServers: [
@@ -461,41 +439,15 @@
         loadAllData();
         if (!supabase) return;
 
-        let channel = null;
-        let pollTimer = null;
-
-        if (isWebSocketAllowed()) {
-          try {
-            channel = supabase
-              .channel('global-connect-live')
-              .on('postgres_changes', { event: '*', schema: 'public' }, () => {
-                loadAllData();
-              });
-
-            channel.subscribe((status, err) => {
-              if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || err) {
-                // Fallback to quiet polling if Realtime socket drops
-                if (!pollTimer) {
-                  pollTimer = setInterval(loadAllData, 8000);
-                }
-              }
-            });
-          } catch (_err) {
-            // Fallback to quiet polling when WebSocket is blocked in Canvas
-            pollTimer = setInterval(loadAllData, 8000);
-          }
-        } else {
-          // Canvas / restricted WebSocket sandbox fallback
-          pollTimer = setInterval(loadAllData, 8000);
-        }
+        const channel = supabase
+          .channel('global-connect-live')
+          .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+            loadAllData();
+          })
+          .subscribe();
 
         return () => {
-          if (pollTimer) clearInterval(pollTimer);
-          if (channel && supabase) {
-            try {
-              supabase.removeChannel(channel);
-            } catch (_err) {}
-          }
+          supabase.removeChannel(channel);
         };
       }, []);
 
@@ -537,14 +489,12 @@
       };
 
       const sendCallSignal = (payload) => {
-        if (callChannelRef.current && isWebSocketAllowed()) {
-          try {
-            callChannelRef.current.send({
-              type: 'broadcast',
-              event: 'call-signal',
-              payload
-            });
-          } catch (_err) {}
+        if (callChannelRef.current) {
+          callChannelRef.current.send({
+            type: 'broadcast',
+            event: 'call-signal',
+            payload
+          });
         }
       };
 
@@ -574,99 +524,83 @@
       };
 
       useEffect(() => {
-        if (!supabase || !currentUserId || !isWebSocketAllowed()) return;
+        if (!supabase || !currentUserId) return;
+        const callCh = supabase.channel('global-connect-calls');
+        callCh
+          .on('broadcast', { event: 'call-signal' }, async ({ payload }) => {
+            if (!payload || payload.to !== currentUserId) return;
 
-        let callCh = null;
-        try {
-          callCh = supabase.channel('global-connect-calls');
-          callCh
-            .on('broadcast', { event: 'call-signal' }, async ({ payload }) => {
-              if (!payload || payload.to !== currentUserId) return;
-
-              if (payload.action === 'ring') {
-                if (activeCallRef.current) {
-                  sendCallSignal({
-                    action: 'decline',
-                    callId: payload.callId,
-                    from: currentUserId,
-                    to: payload.from
-                  });
-                  return;
-                }
-                setIncomingCall({
+            if (payload.action === 'ring') {
+              if (activeCallRef.current) {
+                sendCallSignal({
+                  action: 'decline',
                   callId: payload.callId,
-                  type: payload.type,
-                  peerId: payload.from,
-                  offer: payload.offer || null
+                  from: currentUserId,
+                  to: payload.from
                 });
-              } else if (payload.action === 'accept') {
-                const curr = activeCallRef.current;
-                if (curr && curr.callId === payload.callId) {
-                  if (payload.answer && peerConnectionRef.current) {
-                    try {
-                      await peerConnectionRef.current.setRemoteDescription(
-                        new RTCSessionDescription(payload.answer)
-                      );
-                      for (const cand of pendingCandidatesRef.current) {
-                        await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(cand));
-                      }
-                      pendingCandidatesRef.current = [];
-                    } catch (err) {
-                      console.warn('Error applying remote answer:', err);
+                return;
+              }
+              setIncomingCall({
+                callId: payload.callId,
+                type: payload.type,
+                peerId: payload.from,
+                offer: payload.offer || null
+              });
+            } else if (payload.action === 'accept') {
+              const curr = activeCallRef.current;
+              if (curr && curr.callId === payload.callId) {
+                if (payload.answer && peerConnectionRef.current) {
+                  try {
+                    await peerConnectionRef.current.setRemoteDescription(
+                      new RTCSessionDescription(payload.answer)
+                    );
+                    for (const cand of pendingCandidatesRef.current) {
+                      await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(cand));
                     }
-                  }
-                  setActiveCall((prev) => (prev ? { ...prev, status: 'connected' } : null));
-                  showToast(lang === 'tl' ? 'Konektado na ang tawag!' : 'Call connected!');
-                }
-              } else if (payload.action === 'ice-candidate') {
-                const curr = activeCallRef.current;
-                if (curr && curr.callId === payload.callId && payload.candidate) {
-                  if (peerConnectionRef.current && peerConnectionRef.current.remoteDescription) {
-                    try {
-                      await peerConnectionRef.current.addIceCandidate(
-                        new RTCIceCandidate(payload.candidate)
-                      );
-                    } catch (e) {}
-                  } else {
-                    pendingCandidatesRef.current.push(payload.candidate);
+                    pendingCandidatesRef.current = [];
+                  } catch (err) {
+                    console.warn('Error applying remote answer:', err);
                   }
                 }
-              } else if (payload.action === 'end' || payload.action === 'decline') {
-                setIncomingCall((prev) => (prev && prev.callId === payload.callId ? null : prev));
-                const curr = activeCallRef.current;
-                if (curr && curr.callId === payload.callId) {
-                  cleanupRtcResources();
-                  setActiveCall(null);
-                  showToast(
-                    payload.action === 'decline'
-                      ? lang === 'tl'
-                        ? 'Hindi sinagot ang tawag'
-                        : 'Call declined'
-                      : lang === 'tl'
-                      ? 'Tapos na ang tawag'
-                      : 'Call ended'
-                  );
+                setActiveCall((prev) => (prev ? { ...prev, status: 'connected' } : null));
+                showToast(lang === 'tl' ? 'Konektado na ang tawag!' : 'Call connected!');
+              }
+            } else if (payload.action === 'ice-candidate') {
+              const curr = activeCallRef.current;
+              if (curr && curr.callId === payload.callId && payload.candidate) {
+                if (peerConnectionRef.current && peerConnectionRef.current.remoteDescription) {
+                  try {
+                    await peerConnectionRef.current.addIceCandidate(
+                      new RTCIceCandidate(payload.candidate)
+                    );
+                  } catch (e) {}
+                } else {
+                  pendingCandidatesRef.current.push(payload.candidate);
                 }
               }
-            })
-            .subscribe((_status, err) => {
-              if (err) {
-                // Ignore WebSocket restrictions inside restricted preview sandboxes
+            } else if (payload.action === 'end' || payload.action === 'decline') {
+              setIncomingCall((prev) => (prev && prev.callId === payload.callId ? null : prev));
+              const curr = activeCallRef.current;
+              if (curr && curr.callId === payload.callId) {
+                cleanupRtcResources();
+                setActiveCall(null);
+                showToast(
+                  payload.action === 'decline'
+                    ? lang === 'tl'
+                      ? 'Hindi sinagot ang tawag'
+                      : 'Call declined'
+                    : lang === 'tl'
+                    ? 'Tapos na ang tawag'
+                    : 'Call ended'
+                );
               }
-            });
+            }
+          })
+          .subscribe();
 
-          callChannelRef.current = callCh;
-        } catch (_err) {
-          callChannelRef.current = null;
-        }
-
+        callChannelRef.current = callCh;
         return () => {
-          callChannelRef.current = null;
-          if (callCh && supabase) {
-            try {
-              supabase.removeChannel(callCh);
-            } catch (_err) {}
-          }
+          supabase.removeChannel(callCh);
         };
       }, [currentUserId, lang]);
 
