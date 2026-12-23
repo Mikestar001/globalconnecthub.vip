@@ -1,1040 +1,1897 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Global Connect — Connecting People, Connecting the World.</title>
-  <meta name="description" content="Global Connect Community Hub is an independent social and marketplace platform and is not affiliated with any telecommunications provider." />
-  <meta name="theme-color" content="#1d4ed8" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Global Connect" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Global Connect — Connecting People, Connecting the World.</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230284c7'/%3E%3Cstop offset='60%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='30' fill='%23ffffff'/%3E%3Ccircle cx='60' cy='50' r='32' fill='%230ea5e9'/%3E%3Cpath d='M16 58 Q60 82 104 42' fill='none' stroke='url(%23g)' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='34' cy='76' r='7' fill='%23f59e0b'/%3E%3Ccircle cx='47' cy='73' r='8' fill='%2365a30d'/%3E%3Ccircle cx='60' cy='70' r='10' fill='%232563eb'/%3E%3Ccircle cx='73' cy='73' r='8' fill='%237e22ce'/%3E%3Ccircle cx='86' cy='76' r='7' fill='%230891b2'/%3E%3C/svg%3E" />
+<meta name="theme-color" content="#0C0924" />
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- React 18 + Babel Standalone + Supabase JS v2 -->
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
     html, body {
       max-width: 100%;
+      width: 100%;
       overflow-x: hidden;
     }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+
+    body {
+      background: #060412;
+      color: #f1f5f9;
+      min-height: 100vh;
+      transition: background 0.3s ease, color 0.3s ease;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+
+    body.day-mode {
+      background: #e8eef7;
+      color: #0f172a;
     }
+
+    .gc-shell {
+      min-height: 100vh;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      display: flex;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .gc-frame {
+      position: relative;
+      width: 100%;
+      max-width: 1180px;
+      min-height: 100vh;
+      background: #0C0924;
+      color: #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      padding-bottom: 78px;
+      transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .gc-frame > main {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: hidden;
+    }
+
+    body.day-mode .gc-frame {
+      background: #f4f7fc;
+      color: #0f172a;
+    }
+
+    @media (min-width: 768px) {
+      .gc-shell { padding: 16px 24px 0; }
+      .gc-frame {
+        min-height: calc(100vh - 16px);
+        border-radius: 26px 26px 0 0;
+        border: 1px solid rgba(34, 211, 238, 0.22);
+        border-bottom: none;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      }
+      body.day-mode .gc-frame {
+        border: 1px solid rgba(14, 116, 144, 0.22);
+        border-bottom: none;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+      }
+    }
+
+    body.day-mode header {
+      background: rgba(255, 255, 255, 0.94) !important;
+      border-bottom-color: rgba(15, 23, 42, 0.1) !important;
+    }
+    body.day-mode .gc-card-surface {
+      background: rgba(255, 255, 255, 0.94) !important;
+      border-color: rgba(15, 23, 42, 0.1) !important;
+      color: #0f172a !important;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+    body.day-mode .gc-sub-surface {
+      background: #eef2f9 !important;
+      border-color: rgba(15, 23, 42, 0.1) !important;
+      color: #1e293b !important;
+    }
+    body.day-mode input,
+    body.day-mode textarea,
+    body.day-mode select {
+      background: #ffffff !important;
+      border-color: rgba(15, 23, 42, 0.16) !important;
+      color: #0f172a !important;
+    }
+    body.day-mode nav {
+      background: rgba(255, 255, 255, 0.96) !important;
+      border-color: rgba(15, 23, 42, 0.12) !important;
+      box-shadow: 0 -6px 26px rgba(15, 23, 42, 0.12) !important;
+    }
+    body.day-mode .gc-brand-title {
+      background: linear-gradient(90deg, #0f172a, #0284c7, #db2777) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+    }
+    body.day-mode .gc-muted-text { color: #475569 !important; }
+
+    .gc-feed-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      width: 100%;
+    }
+    .gc-feed-layout > div { min-width: 0; max-width: 100%; }
+    @media (min-width: 900px) {
+      .gc-feed-layout {
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+        align-items: start;
+      }
+    }
+
+    .gc-market-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+    @media (max-width: 380px) {
+      .gc-market-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (min-width: 768px) {
+      .gc-market-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    }
+    @media (min-width: 1024px) {
+      .gc-market-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .gc-sell-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (min-width: 560px) {
+      .gc-sell-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    }
+
+    @media (max-width: 540px) {
+      .gc-header-bar { padding: 8px 10px !important; gap: 6px !important; }
+      .gc-header-subtitle { display: none !important; }
+      .gc-header-actions { gap: 4px !important; }
+      .gc-header-btn-text { padding: 6px 8px !important; font-size: 10.5px !important; }
+      .gc-composer-row { flex-wrap: wrap !important; }
+      .gc-composer-input { min-width: 0 !important; flex: 1 1 140px !important; }
+      .gc-chat-header { flex-wrap: wrap !important; padding: 10px 12px !important; }
+      .gc-chat-form { padding: 8px 10px !important; gap: 6px !important; }
+      .gc-chat-form input[type="text"] { min-width: 0 !important; padding: 9px 12px !important; }
+      .gc-chat-form button[type="submit"] { padding: 9px 13px !important; }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
   </style>
-
-  <!-- Dynamic Embedded PWA App Icon -->
-  <script>
-    (function setupPwaIcon() {
-      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-        <defs>
-          <radialGradient id="g" cx="45%" cy="38%" r="60%">
-            <stop offset="0%" stop-color="#38BDF8"/>
-            <stop offset="55%" stop-color="#0284C7"/>
-            <stop offset="100%" stop-color="#1E3A8A"/>
-          </radialGradient>
-        </defs>
-        <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
-        <circle cx="256" cy="236" r="158" fill="url(#g)"/>
-        <path d="M262 195 C276 195, 286 218, 276 238 C266 250, 252 232, 262 195 Z" fill="#E0F2FE"/>
-        <path d="M276 248 C290 248, 298 272, 284 288 C270 294, 264 270, 276 248 Z" fill="#E0F2FE"/>
-        <path d="M92 292 C32 296, 12 252, 92 196 C54 228, 68 268, 108 268 Z" fill="#0284C7"/>
-        <path d="M300 302 C442 256, 496 176, 384 136 C458 176, 404 236, 286 282 Z" fill="#F59E0B"/>
-        <g stroke="#FFFFFF" stroke-width="6">
-          <circle cx="132" cy="316" r="26" fill="#F59E0B"/>
-          <path d="M88 398 C92 356, 172 356, 176 398 Z" fill="#F59E0B"/>
-          <circle cx="192" cy="298" r="30" fill="#65A30D"/>
-          <path d="M140 394 C146 344, 238 344, 244 394 Z" fill="#65A30D"/>
-          <circle cx="320" cy="298" r="30" fill="#7E22CE"/>
-          <path d="M268 394 C274 344, 366 344, 372 394 Z" fill="#7E22CE"/>
-          <circle cx="380" cy="316" r="26" fill="#0891B2"/>
-          <path d="M336 398 C340 356, 420 356, 424 398 Z" fill="#0891B2"/>
-          <circle cx="256" cy="284" r="36" fill="#1D4ED8"/>
-          <path d="M188 394 C196 332, 316 332, 324 394 Z" fill="#1D4ED8"/>
-        </g>
-        <text x="256" y="458" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="52">
-          <tspan fill="#0F172A">Global</tspan><tspan fill="#0284C7">Connect</tspan>
-        </text>
-      </svg>`;
-      const iconDataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(iconSvg);
-
-      const appleIcon = document.createElement('link');
-      appleIcon.rel = 'apple-touch-icon';
-      appleIcon.href = iconDataUrl;
-      document.head.appendChild(appleIcon);
-
-      const favIcon = document.createElement('link');
-      favIcon.rel = 'icon';
-      favIcon.href = iconDataUrl;
-      document.head.appendChild(favIcon);
-    })();
-  </script>
 </head>
-<body class="bg-slate-100 text-slate-900 antialiased selection:bg-indigo-600 selection:text-white overflow-x-hidden">
-  <div id="root"></div>
+<body>
+  <div id="app" class="gc-shell">
+    <div style="margin:auto;color:#67e8f9;font-size:14px;font-weight:700;">🌐 Loading Global Connect...</div>
+  </div>
+  <audio id="gc-persistent-audio" autoplay playsinline style="display:none;"></audio>
+  <div id="gc-tambayan-audio-pool" style="display:none;"></div>
 
-  <script type="text/babel">
-    const { useState, useEffect } = React;
+  <script>
+    (function () {
+      var SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
+      var DEFAULT_SUPABASE_KEY = 'sb_publishable_UMX6yKcEhwmocSSpWc80mg_bk67cx8h';
+      var STORAGE_BUCKET = 'globalconnect-media';
 
-    // =========================================================================
-    // 1. SUPABASE CLOUD CONFIGURATION
-    // =========================================================================
-    const SUPABASE_URL = 'https://sekntwdiskkjpgfusfzk.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_UMX6yKcEhwmocSSpWc80mg_bk67c...';
+      var IS_PREVIEW_MODE =
+        window.location.hostname !== 'globalconnecthub.vip' &&
+        window.location.hostname !== 'www.globalconnecthub.vip';
+      var FORCE_PREVIEW = window.location.search.indexOf('preview=1') !== -1;
+      var USE_MOCK = IS_PREVIEW_MODE || FORCE_PREVIEW;
 
-    const supabase = window.supabase
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
-
-    const DISCLAIMER_TEXT =
-      'Global Connect Community Hub is an independent social and marketplace platform and is not affiliated with any telecommunications provider.';
-
-    const LOGO_DATA_URI = `data:image/svg+xml;utf8,${encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260">
-        <defs>
-          <radialGradient id="gcGlobe" cx="45%" cy="38%" r="60%">
-            <stop offset="0%" stop-color="#38BDF8"/>
-            <stop offset="55%" stop-color="#0284C7"/>
-            <stop offset="100%" stop-color="#1E3A8A"/>
-          </radialGradient>
-        </defs>
-        <rect width="420" height="260" rx="24" fill="#FFFFFF"/>
-        <path d="M138 112 C94 114, 78 96, 128 72 C104 86, 114 102, 144 102 Z" fill="#0284C7"/>
-        <circle cx="210" cy="86" r="68" fill="url(#gcGlobe)"/>
-        <path d="M214 74 C219 74, 222 82, 219 88 C216 92, 211 86, 214 74 Z" fill="#E0F2FE"/>
-        <path d="M219 91 C224 91, 227 99, 222 104 C217 106, 215 98, 219 91 Z" fill="#E0F2FE"/>
-        <path d="M228 116 C296 96, 336 62, 276 46 C316 62, 286 88, 222 107 Z" fill="#F59E0B"/>
-        <g stroke="#FFFFFF" stroke-width="2.5">
-          <circle cx="145" cy="116" r="11" fill="#F59E0B"/>
-          <path d="M126 152 C128 134, 162 134, 164 152 Z" fill="#F59E0B"/>
-          <circle cx="174" cy="109" r="12.5" fill="#65A30D"/>
-          <path d="M151 150 C154 128, 194 128, 197 150 Z" fill="#65A30D"/>
-          <circle cx="246" cy="109" r="12.5" fill="#7E22CE"/>
-          <path d="M223 150 C226 128, 266 128, 269 150 Z" fill="#7E22CE"/>
-          <circle cx="275" cy="116" r="11" fill="#0891B2"/>
-          <path d="M256 152 C258 134, 292 134, 294 152 Z" fill="#0891B2"/>
-          <circle cx="210" cy="103" r="15" fill="#1D4ED8"/>
-          <path d="M180 150 C184 123, 236 123, 240 150 Z" fill="#1D4ED8"/>
-        </g>
-        <text x="210" y="202" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="42">
-          <tspan fill="#0F172A">Global</tspan><tspan fill="#0284C7">Connect</tspan>
-        </text>
-        <text x="210" y="228" text-anchor="middle" fill="#1E293B" font-family="system-ui, sans-serif" font-style="italic" font-weight="600" font-size="14.5">
-          Connecting People, Connecting the World.
-        </text>
-      </svg>`
-    )}`;
-
-    const DEFAULT_ADMIN_SEED = {
-      id: 'u_admin_1',
-      name: 'Global Connect',
-      username: 'globalconnect_admin',
-      password: 'GlobalConnect2026!',
-      role: 'admin',
-      is_verified: true,
-      title: 'Official Community Admin',
-      avatar: LOGO_DATA_URI,
-      phone: '+63 917 880 1122',
-      email: 'admin@globalconnecthub.vip',
-      is_online: true,
-      friends: [],
-      following: []
-    };
-
-    const makeInitialsAvatar = (name = 'GC') => {
-      const initials = name.trim().slice(0, 2).toUpperCase() || 'GC';
-      return `data:image/svg+xml;utf8,${encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-          <rect width="120" height="120" rx="60" fill="#2563EB"/>
-          <text x="60" y="72" text-anchor="middle" fill="#fff" font-family="system-ui" font-weight="800" font-size="42">${initials}</text>
-        </svg>`
-      )}`;
-    };
-
-    async function uploadMediaToCloud(file, folder = 'uploads') {
-      if (!file) return '';
-      if (supabase) {
-        try {
-          const ext = file.name.split('.').pop() || 'png';
-          const filePath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
-          const { error } = await supabase.storage
-            .from('global-connect-media')
-            .upload(filePath, file, { upsert: true });
-          if (!error) {
-            const { data } = supabase.storage.from('global-connect-media').getPublicUrl(filePath);
-            if (data?.publicUrl) return data.publicUrl;
-          }
-        } catch (err) {
-          console.warn('Storage fallback:', err);
-        }
-      }
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function App() {
-      const [users, setUsers] = useState([DEFAULT_ADMIN_SEED]);
-      const [currentUserId, setCurrentUserId] = useState(() => localStorage.getItem('gc_session_uid') || '');
-      const [lang, setLang] = useState('en');
-      const [darkMode, setDarkMode] = useState(false);
-      const [activeTab, setActiveTab] = useState('feed');
-      const [toast, setToast] = useState('');
-
-      const [authMode, setAuthMode] = useState('login');
-      const [loginUser, setLoginUser] = useState('');
-      const [loginPass, setLoginPass] = useState('');
-      const [authErr, setAuthErr] = useState('');
-      const [signup, setSignup] = useState({
-        name: '', username: '', password: '', title: '', phone: '', email: '',
-        showPhonePublic: true, showEmailPublic: false, bio: '', avatar: ''
-      });
-
-      const [posts, setPosts] = useState([]);
-      const [products, setProducts] = useState([]);
-      const [albumPhotos, setAlbumPhotos] = useState([]);
-      const [directMessages, setDirectMessages] = useState([]);
-      const [monetization, setMonetization] = useState({
-        is_monetization_active: false,
-        vip_price: 199,
-        product_boost_price: 50,
-        post_pin_price: 100
-      });
-
-      const [postText, setPostText] = useState('');
-      const [postMedia, setPostMedia] = useState({ type: null, url: '' });
-      const [commentDrafts, setCommentDrafts] = useState({});
-      const [activeChatId, setActiveChatId] = useState(null);
-      const [chatMsg, setChatMsg] = useState('');
-      const [showProductForm, setShowProductForm] = useState(false);
-      const [prodForm, setProdForm] = useState({ title: '', price: '', category: 'health', location: '', description: '', imageUrl: '' });
-      const [showPwaGuide, setShowPwaGuide] = useState(false);
-
-      const showToast = (msg) => {
-        setToast(msg);
-        setTimeout(() => setToast(''), 3200);
-      };
-
-      const urlParams = new URLSearchParams(window.location.search);
-      const inviteCode = urlParams.get('invite');
-
-      const loadAllData = async () => {
-        if (!supabase) return;
-        try {
-          const [uRes, pRes, prRes, alRes, dmRes, mRes] = await Promise.all([
-            supabase.from('gc_users').select('*').order('created_at', { ascending: false }),
-            supabase.from('gc_posts').select('*').order('created_at', { ascending: false }),
-            supabase.from('gc_products').select('*').order('created_at', { ascending: false }),
-            supabase.from('gc_album_photos').select('*').order('created_at', { ascending: false }),
-            supabase.from('gc_direct_messages').select('*').order('created_at', { ascending: true }),
-            supabase.from('gc_monetization_settings').select('*').eq('id', 1).maybeSingle()
-          ]);
-
-          if (uRes.data && uRes.data.length > 0) setUsers(uRes.data);
-          if (pRes.data) setPosts(pRes.data);
-          if (prRes.data) setProducts(prRes.data);
-          if (alRes.data) setAlbumPhotos(alRes.data);
-          if (dmRes.data) setDirectMessages(dmRes.data);
-          if (mRes.data) setMonetization(mRes.data);
-        } catch (err) {
-          console.error('Supabase sync error:', err);
-        }
-      };
-
-      useEffect(() => {
-        if (inviteCode && !currentUserId) setAuthMode('signup');
-        loadAllData();
-        if (!supabase) return;
-
-        const channel = supabase
-          .channel('global-connect-live')
-          .on('postgres_changes', { event: '*', schema: 'public' }, () => {
-            loadAllData();
-          })
-          .subscribe();
-
-        return () => {
-          supabase.removeChannel(channel);
-        };
-      }, []);
-
-      const currentUser = users.find((u) => u.id === currentUserId) || null;
-      const isAdmin = currentUser?.role === 'admin';
-
-      const handleLogin = async (e) => {
-        e.preventDefault();
-        setAuthErr('');
-        const match = users.find(
-          (u) => u.username.toLowerCase() === loginUser.trim().toLowerCase() && u.password === loginPass
-        );
-        if (!match) {
-          setAuthErr('Invalid username or password.');
-          return;
-        }
-        if (supabase) {
-          await supabase.from('gc_users').update({ is_online: true, last_seen: 'Online now' }).eq('id', match.id);
-        }
-        localStorage.setItem('gc_session_uid', match.id);
-        setCurrentUserId(match.id);
-        showToast(`Welcome back, ${match.name}!`);
-      };
-
-      const handleSignup = async (e) => {
-        e.preventDefault();
-        setAuthErr('');
-        const cleanU = signup.username.trim().toLowerCase().replace(/\s+/g, '_');
-        if (!signup.name.trim() || !cleanU || !signup.password.trim()) {
-          setAuthErr('Name, Username, and Password are required.');
-          return;
-        }
-        if (users.some((u) => u.username.toLowerCase() === cleanU)) {
-          setAuthErr('Username already taken.');
-          return;
-        }
-        const inviter = inviteCode ? users.find((u) => u.username.toLowerCase() === inviteCode.toLowerCase()) : null;
-        const newId = 'u_' + Date.now();
-        const newUser = {
-          id: newId,
-          name: signup.name.trim(),
-          username: cleanU,
-          password: signup.password.trim(),
-          role: 'member',
-          is_verified: false,
-          preferred_language: lang,
-          title: signup.title.trim() || 'Global Connect Member',
-          avatar: signup.avatar || makeInitialsAvatar(signup.name.trim()),
-          phone: signup.phone.trim(),
-          email: signup.email.trim(),
-          show_birthday_public: true,
-          show_phone_public: signup.showPhonePublic,
-          show_email_public: signup.showEmailPublic,
-          bio: signup.bio.trim() || 'Connected on Global Connect!',
-          is_online: true,
-          invited_by: inviter ? inviter.id : null,
-          friends: inviter ? [inviter.id] : [],
-          following: inviter ? [inviter.id] : ['u_admin_1']
-        };
-
-        if (supabase) {
-          await supabase.from('gc_users').insert([newUser]);
-        }
-        setUsers((prev) => [newUser, ...prev]);
-        localStorage.setItem('gc_session_uid', newId);
-        setCurrentUserId(newId);
-        showToast(`Welcome to Global Connect, ${newUser.name}!`);
-      };
-
-      const handleLogout = async () => {
-        if (supabase && currentUser) {
-          await supabase.from('gc_users').update({ is_online: false, last_seen: 'Just now' }).eq('id', currentUser.id);
-        }
-        localStorage.removeItem('gc_session_uid');
-        setCurrentUserId('');
-      };
-
-      const handleCreatePost = async (e) => {
-        e.preventDefault();
-        if (!currentUser || (!postText.trim() && !postMedia.url)) return;
-        const newPost = {
-          id: 'p_' + Date.now(),
-          author_id: currentUser.id,
-          pinned: false,
-          content: postText.trim(),
-          media_type: postMedia.type,
-          media_url: postMedia.url,
-          reactions: {},
-          comments: []
-        };
-        if (supabase) {
-          await supabase.from('gc_posts').insert([newPost]);
-          if (postMedia.type === 'image' && postMedia.url) {
-            await supabase.from('gc_album_photos').insert([{
-              id: 'alb_' + Date.now(),
-              owner_id: currentUser.id,
-              title: postText.trim().slice(0, 40) || 'Feed Photo',
-              caption: postText.trim(),
-              image_url: postMedia.url,
-              source: 'post'
-            }]);
-          }
-        }
-        setPosts((prev) => [newPost, ...prev]);
-        setPostText('');
-        setPostMedia({ type: null, url: '' });
-        showToast('Posted to Global Connect!');
-      };
-
-      const handleReactPost = async (post, emojiKey) => {
-        if (!currentUser) return;
-        const nextReactions = { ...(post.reactions || {}) };
-        if (nextReactions[currentUser.id] === emojiKey) delete nextReactions[currentUser.id];
-        else nextReactions[currentUser.id] = emojiKey;
-
-        setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, reactions: nextReactions } : p)));
-        if (supabase) {
-          await supabase.from('gc_posts').update({ reactions: nextReactions }).eq('id', post.id);
-        }
-      };
-
-      const handleAddComment = async (e, post) => {
-        e.preventDefault();
-        const text = (commentDrafts[post.id] || '').trim();
-        if (!text || !currentUser) return;
-        const nextComments = [
-          ...(post.comments || []),
-          { id: 'c_' + Date.now(), authorId: currentUser.id, text, time: 'Just now' }
-        ];
-        setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, comments: nextComments } : p)));
-        setCommentDrafts((prev) => ({ ...prev, [post.id]: '' }));
-        if (supabase) {
-          await supabase.from('gc_posts').update({ comments: nextComments }).eq('id', post.id);
-        }
-      };
-
-      const handleCreateProduct = async (e) => {
-        e.preventDefault();
-        if (!currentUser || !prodForm.title.trim()) return;
-        const item = {
-          id: 'prod_' + Date.now(),
-          seller_id: currentUser.id,
-          title: prodForm.title.trim(),
-          price: Number(prodForm.price) || 0,
-          category: prodForm.category,
-          location: prodForm.location.trim() || 'Nationwide Delivery',
-          description: prodForm.description.trim(),
-          image_url: prodForm.imageUrl || LOGO_DATA_URI,
-          is_available: true,
-          is_featured: false
-        };
-        if (supabase) {
-          await supabase.from('gc_products').insert([item]);
-        }
-        setProducts((prev) => [item, ...prev]);
-        setShowProductForm(false);
-        setProdForm({ title: '', price: '', category: 'health', location: '', description: '', imageUrl: '' });
-        showToast('Product published to Marketplace!');
-      };
-
-      const handleSendDm = async (e) => {
-        e.preventDefault();
-        if (!currentUser || !activeChatId || !chatMsg.trim()) return;
-        const msg = {
-          id: 'dm_' + Date.now(),
-          sender_id: currentUser.id,
-          receiver_id: activeChatId,
-          text: chatMsg.trim(),
-          read: false
-        };
-        setDirectMessages((prev) => [...prev, msg]);
-        setChatMsg('');
-        if (supabase) {
-          await supabase.from('gc_direct_messages').insert([msg]);
-        }
-      };
-
-      if (!currentUser) {
-        return (
-          <div className="min-h-screen w-full overflow-x-hidden bg-gradient-to-br from-slate-100 via-blue-50 to-indigo-100 flex flex-col items-center justify-center p-3 sm:p-4">
-            <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
-              <div className="bg-gradient-to-r from-blue-700 via-indigo-600 to-blue-600 p-5 sm:p-6 text-white text-center">
-                <img src={LOGO_DATA_URI} alt="GlobalConnect" className="h-14 sm:h-16 mx-auto rounded-2xl bg-white p-1.5 shadow mb-3" />
-                <h1 className="text-lg sm:text-xl font-extrabold">Global Connect</h1>
-                <p className="text-xs text-blue-100">Connecting People, Connecting the World.</p>
-              </div>
-
-              <div className="grid grid-cols-2 border-b border-slate-200 text-xs font-extrabold">
-                <button
-                  onClick={() => { setAuthMode('login'); setAuthErr(''); }}
-                  className={`py-3.5 border-b-2 ${authMode === 'login' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500'}`}
-                >
-                  Member Log In
-                </button>
-                <button
-                  onClick={() => { setAuthMode('signup'); setAuthErr(''); }}
-                  className={`py-3.5 border-b-2 ${authMode === 'signup' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500'}`}
-                >
-                  Create Account
-                </button>
-              </div>
-
-              {authErr && <div className="mx-4 sm:mx-6 mt-4 p-2.5 bg-rose-50 text-rose-700 text-xs font-bold rounded-xl">{authErr}</div>}
-
-              {authMode === 'login' ? (
-                <form onSubmit={handleLogin} className="p-4 sm:p-6 space-y-4">
-                  <div>
-                    <label className="block text-xs font-bold mb-1">Username</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. globalconnect_admin"
-                      value={loginUser}
-                      onChange={(e) => setLoginUser(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 outline-none focus:border-indigo-600"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">Password</label>
-                    <input
-                      type="password"
-                      required
-                      placeholder="Enter password"
-                      value={loginPass}
-                      onChange={(e) => setLoginPass(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 outline-none focus:border-indigo-600"
-                    />
-                  </div>
-                  <button type="submit" className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold rounded-xl shadow">
-                    Log In to Global Connect
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handleSignup} className="p-4 sm:p-6 space-y-3 max-h-[70vh] overflow-y-auto">
-                  {inviteCode && (
-                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 break-words">
-                      Invited by: @{inviteCode}
-                    </div>
-                  )}
-                  <input type="text" required placeholder="Full Name *" value={signup.name} onChange={(e) => setSignup({ ...signup, name: e.target.value })} className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300" />
-                  <input type="text" required placeholder="Username (for login) *" value={signup.username} onChange={(e) => setSignup({ ...signup, username: e.target.value })} className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300" />
-                  <input type="password" required placeholder="Create Password *" value={signup.password} onChange={(e) => setSignup({ ...signup, password: e.target.value })} className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300" />
-                  <input type="text" placeholder="Role / City (e.g. Leader • Quezon City)" value={signup.title} onChange={(e) => setSignup({ ...signup, title: e.target.value })} className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300" />
-                  <input type="tel" placeholder="Mobile Number" value={signup.phone} onChange={(e) => setSignup({ ...signup, phone: e.target.value })} className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300" />
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Profile Picture (Upload Photo)</label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={async (e) => {
-                        const url = await uploadMediaToCloud(e.target.files?.[0], 'avatars');
-                        if (url) setSignup((s) => ({ ...s, avatar: url }));
-                      }}
-                      className="text-xs w-full"
-                    />
-                  </div>
-                  <button type="submit" className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold rounded-xl shadow">
-                    Register & Enter Global Connect
-                  </button>
-                </form>
-              )}
-
-              <div className="px-4 sm:px-6 py-3 bg-slate-50 border-t border-slate-200 text-center">
-                <p className="text-[11px] text-slate-500">{DISCLAIMER_TEXT}</p>
-              </div>
-            </div>
-          </div>
-        );
-      }
-
-      const shareInviteUrl = `${window.location.origin}${window.location.pathname}?invite=${currentUser.username}`;
-
-      const navTabs = [
-        { id: 'feed', icon: '🏠', shortLabel: 'Feed', fullLabel: lang === 'tl' ? '🏠 Feed' : '🏠 Group Feed' },
-        { id: 'marketplace', icon: '🛒', shortLabel: `Market (${products.length})`, fullLabel: lang === 'tl' ? `🛒 Pamilihan (${products.length})` : `🛒 Marketplace (${products.length})` },
-        { id: 'members', icon: '👥', shortLabel: `Members (${users.length})`, fullLabel: lang === 'tl' ? `👥 Miyembro (${users.length})` : `👥 Members (${users.length})` },
-        { id: 'messages', icon: '💬', shortLabel: 'Chat', fullLabel: lang === 'tl' ? '💬 Mensahe' : '💬 Messages' },
-        { id: 'album', icon: '🖼️', shortLabel: `Album (${albumPhotos.length})`, fullLabel: lang === 'tl' ? `🖼️ Album (${albumPhotos.length})` : `🖼️ Photo Album (${albumPhotos.length})` },
-        { id: 'vip', icon: '👑', shortLabel: 'VIP', fullLabel: '👑 VIP / Admin' }
+      var MOCK_USERS = [
+        { id: 'u_demo_1', name: 'Mike Demo', username: 'mikedemo', password: '123', role: 'admin', location: 'Quezon City, PH', bio: 'Testing Global Connect in safe local preview mode.' },
+        { id: 'u_demo_2', name: 'Maria Santos', username: 'mariasantos', password: '123', role: 'member', location: 'Dubai, UAE', bio: 'OFW & Online Seller · Tap my photo to DM or call!' },
+        { id: 'u_demo_3', name: 'Kenji Sato', username: 'kenjisato', password: '123', role: 'member', location: 'Tokyo, JP', bio: 'Tech enthusiast & Global Connect pioneer.' }
+      ];
+      var MOCK_POSTS = [
+        { id: 'p_demo_1', user_id: 'u_demo_2', user_name: 'Maria Santos', content: 'Hello mula sa Dubai! Subukan ninyong i-tap ang profile photo ko para ma-test ang Member Profile Modal at DM button.', created_at: new Date(Date.now() - 1800000).toISOString() },
+        { id: 'p_demo_2', user_id: 'u_demo_3', user_name: 'Kenji Sato', content: 'Testing safe Preview Mode — walang napupunta sa live Supabase database.', created_at: new Date(Date.now() - 5400000).toISOString() }
+      ];
+      var MOCK_PRODUCTS = [
+        { id: 'pr_demo_1', seller_id: 'u_demo_2', seller_name: 'Maria Santos', title: 'Sample Pasabuy Item', price: '₱1,500', location: 'Dubai -> Manila', description: 'Fresh demo item in Preview Mode.' },
+        { id: 'pr_demo_2', seller_id: 'u_demo_3', seller_name: 'Kenji Sato', title: 'Wireless Earbuds (Demo)', price: '₱2,200', location: 'Tokyo, JP', description: 'Brand new demo earbuds.' }
+      ];
+      var MOCK_MESSAGES = [
+        { id: 'm_demo_1', sender_id: 'u_demo_2', receiver_id: 'group_global', text: 'Welcome sa Global Group Chat (Preview Mode)!', created_at: new Date(Date.now() - 600000).toISOString() },
+        { id: 'm_demo_2', sender_id: 'u_demo_2', receiver_id: 'u_demo_1', text: 'Hi Mike! Gumagana ang local DM preview.', created_at: new Date(Date.now() - 300000).toISOString() }
       ];
 
-      return (
-        <div className={`min-h-screen w-full overflow-x-hidden pb-28 ${darkMode ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'}`}>
-          {toast && (
-            <div className="fixed bottom-24 right-3 left-3 sm:left-auto z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg text-center">
-              {toast}
-            </div>
-          )}
+      var urlRefParam = '';
+      try {
+        var sp = new URLSearchParams(window.location.search);
+        urlRefParam = (sp.get('ref') || '').trim();
+        if (urlRefParam) localStorage.setItem('gc_pending_ref', urlRefParam);
+        else urlRefParam = localStorage.getItem('gc_pending_ref') || '';
+      } catch (e) {}
 
-          {/* MOBILE-SAFE STICKY HEADER (STACKED ROWS ON MOBILE, SINGLE ROW ON DESKTOP) */}
-          <header className={`sticky top-0 z-30 w-full border-b ${darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'}`}>
-            <div className="max-w-4xl mx-auto px-3 sm:px-4 py-2.5 space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3">
-              {/* Row 1: Brand + Online Count + Logout on Mobile */}
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <img src={LOGO_DATA_URI} alt="GlobalConnect" className="h-9 w-auto rounded-xl bg-white p-0.5 border border-slate-200 shrink-0" />
-                  <div className="min-w-0">
-                    <h1 className="font-extrabold text-sm sm:text-base text-blue-700 leading-tight truncate">Global Connect</h1>
-                    <p className="text-[11px] text-emerald-600 font-bold leading-tight truncate">
-                      ● {users.filter((u) => u.is_online).length} Online Now
-                    </p>
-                  </div>
-                </div>
+      var state = {
+        supabaseKey: DEFAULT_SUPABASE_KEY,
+        theme: localStorage.getItem('gc_theme_mode') || 'dark',
+        tab: 'feed',
+        authMode: urlRefParam ? 'register' : 'login',
+        pendingRef: urlRefParam,
+        currentUser: null,
+        users: [],
+        posts: [],
+        products: [],
+        messages: [],
+        activeChatUserId: 'group_global',
+        activeMemberProfileId: null,
+        membersModalOpen: false,
+        membersSearch: '',
+        groupModalOpen: false,
+        groupCreatorId: localStorage.getItem('gc_group_creator_id') || 'u_demo_1',
+        groupMemberIds: (function () {
+          try {
+            var saved = JSON.parse(localStorage.getItem('gc_group_member_ids') || 'null');
+            return Array.isArray(saved) ? saved : null;
+          } catch (e) {
+            return null;
+          }
+        })(),
+        groupVideoOpen: false,
+        groupVideoMuted: false,
+        groupVideoCamOff: false,
+        groupMutedByCreator: {},
+        groupLocalStream: null,
+        soundEnabled: true,
+        lastMsgId: null,
+        handledCallIds: {},
+        toast: null,
+        callState: null,
+        ringTimer: null,
+        localStream: null,
+        remoteStream: null,
+        peerConn: null,
+        pendingIceCandidates: [],
+        isMuted: false,
+        inTambayan: false,
+        tambayanMuted: false,
+        tambayanLocalStream: null,
+        tambayanPeers: {},
+        tambayanRemoteStreams: {},
+        tambayanIceQueue: {},
+        tambayanHeartbeatTimer: null,
+        isRecordingVoice: false,
+        voiceRecordSeconds: 0,
+        voiceRecordTimer: null,
+        mediaRecorder: null,
+        voiceChunks: [],
+        voiceStream: null,
+        cancelVoiceRecording: false,
+        postText: '',
+        postMediaUrl: '',
+        postMediaType: '',
+        postMediaList: [],
+        chatText: '',
+        chatMediaUrl: '',
+        chatMediaType: '',
+        uploading: false,
+        adminSearch: '',
+        adminShowPasswords: {},
+        sellModalOpen: false,
+        sellTitle: '',
+        sellPrice: '',
+        sellStatus: 'Available',
+        sellLocation: '',
+        sellDescription: '',
+        sellImages: [],
+        marketStatusFilter: 'all',
+        activeProductModal: null,
+        activeProductPhotoIdx: 0,
+        reviewRating: 5,
+        reviewText: '',
+        lastSeenNotifAt: localStorage.getItem('gc_last_seen_notif_at') || '',
+        notifFilter: 'all',
+        commentDrafts: {},
+        replyDrafts: {},
+        activeReplyTarget: null,
+        chatSearch: '',
+        profileName: '',
+        profileUsername: '',
+        profileBio: '',
+        profileLocation: '',
+        profileAvatarUrl: '',
+        profilePassword: '',
+        friendsData: (function () {
+          try {
+            return JSON.parse(localStorage.getItem('gc_friends_data') || '{}');
+          } catch (e) {
+            return {};
+          }
+        })()
+      };
 
-                {/* Mobile-only compact Dark Mode & Logout so they never squeeze the action bar */}
-                <div className="flex sm:hidden items-center gap-1.5 shrink-0">
-                  <button
-                    onClick={() => setDarkMode(!darkMode)}
-                    className="p-1.5 rounded-full bg-slate-100 text-slate-700 text-xs"
-                    aria-label="Theme"
-                  >
-                    {darkMode ? '☀️' : '🌙'}
-                  </button>
-                  <button
-                    onClick={handleLogout}
-                    className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-[11px] font-bold border border-rose-200"
-                  >
-                    Log Out
-                  </button>
-                </div>
-              </div>
+      function showToast(msg, isError) {
+        state.toast = { msg: String(msg || ''), isError: !!isError };
+        render();
+        setTimeout(function () {
+          if (state.toast && state.toast.msg === String(msg || '')) {
+            state.toast = null;
+            render();
+          }
+        }, 3000);
+      }
 
-              {/* Row 2 on Mobile (Right side on Desktop): Action Pills Grid */}
-              <div className="grid grid-cols-3 sm:flex items-center gap-1.5 w-full sm:w-auto">
-                <button
-                  onClick={() => setLang(lang === 'en' ? 'tl' : 'en')}
-                  className="px-2 py-1.5 rounded-full bg-slate-100 text-slate-800 text-[11px] font-extrabold border border-slate-200 text-center truncate"
-                >
-                  {lang === 'en' ? '🇺🇸 EN' : '🇵🇭 TL'}
-                </button>
-                <button
-                  onClick={() => setShowPwaGuide(true)}
-                  className="px-2 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold border border-indigo-200 text-center truncate"
-                >
-                  📲 Icon
-                </button>
-                <button
-                  onClick={() => {
-                    navigator.clipboard?.writeText(shareInviteUrl);
-                    showToast('Invite link copied!');
-                  }}
-                  className="px-2 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200 text-center truncate"
-                >
-                  🔗 Invite
-                </button>
-                <button
-                  onClick={() => setDarkMode(!darkMode)}
-                  className="hidden sm:inline-flex p-1.5 rounded-full bg-slate-100 text-slate-700 text-xs shrink-0"
-                >
-                  {darkMode ? '☀️' : '🌙'}
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-[11px] font-bold border border-rose-200 shrink-0"
-                >
-                  Log Out
-                </button>
-              </div>
-            </div>
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
-            {/* Navigation Tabs: Clean 3x2 Grid on Mobile (zero horizontal overflow), Horizontal Bar on Desktop */}
-            <nav className="max-w-4xl mx-auto px-2 sm:px-4 py-1.5 sm:py-0 border-t border-slate-100">
-              <div className="grid grid-cols-3 gap-1 sm:flex sm:items-center sm:gap-4">
-                {navTabs.map((tab) => {
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`py-2 px-1.5 sm:px-1 rounded-lg sm:rounded-none text-[11px] sm:text-xs font-extrabold text-center truncate transition ${
-                        active
-                          ? 'bg-indigo-50 sm:bg-transparent text-indigo-600 sm:border-b-2 sm:border-indigo-600'
-                          : 'text-slate-600 hover:text-slate-900 sm:border-b-2 sm:border-transparent'
-                      }`}
-                    >
-                      <span className="sm:hidden">{tab.icon} {tab.shortLabel}</span>
-                      <span className="hidden sm:inline">{tab.fullLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </nav>
-          </header>
+      function formatTime(iso) {
+        if (!iso) return 'just now';
+        try {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return '';
+          var diff = Math.floor((Date.now() - d.getTime()) / 1000);
+          if (diff < 60) return 'just now';
+          if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+          if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+          return d.toLocaleDateString();
+        } catch (e) {
+          return '';
+        }
+      }
 
-          <main className="max-w-4xl mx-auto px-3 sm:px-4 pt-3.5 space-y-4">
-            {activeTab === 'feed' && (
-              <>
-                <form onSubmit={handleCreatePost} className="bg-white text-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200 space-y-3">
-                  <div className="flex items-start gap-2.5">
-                    <img src={currentUser.avatar || LOGO_DATA_URI} alt="Me" className="w-9 h-9 rounded-full object-cover border shrink-0" />
-                    <textarea
-                      rows={2}
-                      placeholder={lang === 'tl' ? `Anong nasa isip mo, ${currentUser.name}?` : `What's on your mind, ${currentUser.name}?`}
-                      value={postText}
-                      onChange={(e) => setPostText(e.target.value)}
-                      className="w-full min-w-0 text-sm bg-slate-50 rounded-2xl p-2.5 sm:p-3 border border-slate-200 outline-none"
-                    />
-                  </div>
-                  {postMedia.url && (
-                    <div className="relative rounded-xl overflow-hidden bg-slate-900">
-                      {postMedia.type === 'image' ? (
-                        <img src={postMedia.url} alt="Upload" className="max-h-64 w-full object-contain" />
-                      ) : (
-                        <video src={postMedia.url} controls className="max-h-64 w-full" />
-                      )}
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                    <div className="flex items-center gap-1.5 text-xs font-bold min-w-0">
-                      <label className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 cursor-pointer truncate">
-                        📷 Photo
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const url = await uploadMediaToCloud(e.target.files?.[0], 'posts');
-                            if (url) setPostMedia({ type: 'image', url });
-                          }}
-                        />
-                      </label>
-                      <label className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 cursor-pointer truncate">
-                        🎥 Video
-                        <input
-                          type="file"
-                          accept="video/*"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const url = await uploadMediaToCloud(e.target.files?.[0], 'videos');
-                            if (url) setPostMedia({ type: 'video', url });
-                          }}
-                        />
-                      </label>
-                    </div>
-                    <button type="submit" className="px-3.5 py-2 bg-indigo-600 text-white text-xs font-extrabold rounded-xl shrink-0">
-                      Post
-                    </button>
-                  </div>
-                </form>
+      function isSuperAdmin(u) {
+        return !!(u && (u.role === 'admin' || u.username === 'mikedemo' || u.username === 'admin'));
+      }
 
-                {posts.map((post) => {
-                  const author = users.find((u) => u.id === post.author_id) || { name: 'Member', username: 'member', avatar: LOGO_DATA_URI };
-                  const reactions = post.reactions || {};
-                  return (
-                    <article key={post.id} className="bg-white text-slate-900 rounded-2xl border border-slate-200 overflow-hidden">
-                      <div className="p-3.5 sm:p-4 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <img src={author.avatar || LOGO_DATA_URI} alt={author.name} className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover border shrink-0" />
-                          <div className="min-w-0">
-                            <p className="font-bold text-sm flex items-center gap-1 truncate">
-                              <span className="truncate">{author.name}</span>
-                              {author.is_verified && <span className="text-blue-600 shrink-0">✓</span>}
-                            </p>
-                            <p className="text-[11px] text-slate-500 truncate">@{author.username}</p>
-                          </div>
-                        </div>
-                        {post.pinned && <span className="text-[10px] font-extrabold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full shrink-0">📌 Pinned</span>}
-                      </div>
-                      <div className="px-3.5 sm:px-4 pb-3 text-sm whitespace-pre-line break-words">{post.content}</div>
-                      {post.media_type === 'image' && post.media_url && <img src={post.media_url} alt="Post" className="max-h-96 w-full object-contain bg-slate-900" />}
-                      {post.media_type === 'video' && post.media_url && <video src={post.media_url} controls className="max-h-96 w-full bg-slate-900" />}
+      function getBrandLogoSvg(size, withGlow) {
+        var s = size || 36;
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="' + s + '" height="' + s + '" style="display:block;' + (withGlow ? 'margin:0 auto;filter:drop-shadow(0 0 14px rgba(0,229,255,0.45));' : '') + '"><defs><linearGradient id="gcg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="60%" stop-color="#2563eb"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="120" height="120" rx="30" fill="#ffffff"/><circle cx="60" cy="50" r="32" fill="#0ea5e9"/><path d="M16 58 Q60 82 104 42" fill="none" stroke="url(#gcg)" stroke-width="7" stroke-linecap="round"/><circle cx="34" cy="76" r="7" fill="#f59e0b"/><circle cx="47" cy="73" r="8" fill="#65a30d"/><circle cx="60" cy="70" r="10" fill="#2563eb"/><circle cx="73" cy="73" r="8" fill="#7e22ce"/><circle cx="86" cy="76" r="7" fill="#0891b2"/></svg>';
+      }
 
-                      <div className="px-3 sm:px-4 py-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-1">
-                          {['👍', '❤️', '🙏', '🔥', '😂'].map((em) => (
-                            <button
-                              key={em}
-                              onClick={() => handleReactPost(post, em)}
-                              className={`px-2 py-1 rounded-full text-xs border ${reactions[currentUser.id] === em ? 'bg-indigo-50 border-indigo-400' : 'bg-slate-50 border-slate-200'}`}
-                            >
-                              {em}
-                            </button>
-                          ))}
-                        </div>
-                        <span className="text-[11px] text-slate-500">{Object.keys(reactions).length} Reactions</span>
-                      </div>
+      function getUserExtraMeta(u) {
+        if (!u) return { bio: '', location: '', avatar_url: '' };
+        return {
+          bio: u.bio || '',
+          location: u.location || '',
+          avatar_url: u.avatar_url || ''
+        };
+      }
 
-                      <div className="bg-slate-50 px-3 sm:px-4 py-3 border-t border-slate-100 space-y-2">
-                        {(post.comments || []).map((c) => (
-                          <div key={c.id} className="text-xs bg-white p-2 rounded-xl border border-slate-200 break-words">
-                            <strong>{users.find((u) => u.id === c.authorId)?.name || 'Member'}: </strong>
-                            {c.text}
-                          </div>
-                        ))}
-                        <form onSubmit={(e) => handleAddComment(e, post)} className="flex items-center gap-1.5">
-                          <input
-                            type="text"
-                            placeholder="Write a comment..."
-                            value={commentDrafts[post.id] || ''}
-                            onChange={(e) => setCommentDrafts((p) => ({ ...p, [post.id]: e.target.value }))}
-                            className="flex-1 min-w-0 text-xs px-3 py-2 rounded-full border border-slate-200 bg-white outline-none"
-                          />
-                          <button type="submit" className="px-3 py-2 bg-indigo-600 text-white text-xs font-bold rounded-full shrink-0">Send</button>
-                        </form>
-                      </div>
-                    </article>
-                  );
-                })}
-              </>
-            )}
+      function getUserReferralCount(u) {
+        if (!u) return 0;
+        var uname = (u.username || '').toLowerCase();
+        return state.users.filter(function (x) {
+          return x.referred_by && x.referred_by.toLowerCase() === uname;
+        }).length;
+      }
 
-            {activeTab === 'marketplace' && (
-              <div className="space-y-4">
-                <div className="bg-white text-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <h2 className="font-extrabold text-sm sm:text-base truncate">Community Marketplace</h2>
-                    <p className="text-[11px] sm:text-xs text-slate-500 truncate">Buy and sell inside Global Connect</p>
-                  </div>
-                  <button
-                    onClick={() => setShowProductForm(!showProductForm)}
-                    className="px-3 py-2 bg-amber-600 text-white text-xs font-extrabold rounded-xl shrink-0"
-                  >
-                    + Post Item
-                  </button>
-                </div>
+      function getInviteUrlForUser(u) {
+        var ref = (u && u.username) ? u.username : 'member';
+        return 'https://globalconnecthub.vip/?ref=' + encodeURIComponent(ref);
+      }
 
-                {showProductForm && (
-                  <form onSubmit={handleCreateProduct} className="bg-white text-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200 space-y-3">
-                    <input type="text" required placeholder="Product Title *" value={prodForm.title} onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })} className="w-full px-3 py-2 text-xs rounded-xl border" />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input type="number" required placeholder="Price (₱ PHP) *" value={prodForm.price} onChange={(e) => setProdForm({ ...prodForm, price: e.target.value })} className="w-full px-3 py-2 text-xs rounded-xl border" />
-                      <input type="text" placeholder="Location / Delivery" value={prodForm.location} onChange={(e) => setProdForm({ ...prodForm, location: e.target.value })} className="w-full px-3 py-2 text-xs rounded-xl border" />
-                    </div>
-                    <textarea rows={2} placeholder="Product details..." value={prodForm.description} onChange={(e) => setProdForm({ ...prodForm, description: e.target.value })} className="w-full px-3 py-2 text-xs rounded-xl border" />
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={async (e) => {
-                        const url = await uploadMediaToCloud(e.target.files?.[0], 'products');
-                        if (url) setProdForm((p) => ({ ...p, imageUrl: url }));
-                      }}
-                      className="text-xs w-full"
-                    />
-                    <button type="submit" className="w-full py-2.5 bg-amber-600 text-white text-xs font-extrabold rounded-xl">Publish Product</button>
-                  </form>
-                )}
+      function copyInviteLink(u) {
+        var url = getInviteUrlForUser(u);
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = url;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('📋 Invite link copied!');
+        } catch (e) {
+          showToast('Copy failed. Link: ' + url, true);
+        }
+      }
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {products.map((prod) => {
-                    const seller = users.find((u) => u.id === prod.seller_id) || { name: 'Seller' };
-                    return (
-                      <div key={prod.id} className="bg-white text-slate-900 rounded-2xl border border-slate-200 overflow-hidden">
-                        <img src={prod.image_url || LOGO_DATA_URI} alt={prod.title} className="h-44 w-full object-cover bg-slate-100" />
-                        <div className="p-3.5 sm:p-4 space-y-2">
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="font-extrabold text-sm break-words min-w-0">{prod.title}</span>
-                            <span className="font-extrabold text-sm text-emerald-700 shrink-0">₱{Number(prod.price).toLocaleString()}</span>
-                          </div>
-                          <p className="text-xs text-slate-600 break-words">{prod.description}</p>
-                          <p className="text-[11px] text-slate-400 truncate">📍 {prod.location} • {seller.name}</p>
-                          {prod.seller_id !== currentUser.id && (
-                            <button
-                              onClick={() => {
-                                setActiveChatId(prod.seller_id);
-                                setChatMsg(`Hi! Interested in "${prod.title}" (₱${prod.price}). Available pa po ba?`);
-                                setActiveTab('messages');
-                              }}
-                              className="w-full py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl"
-                            >
-                              💬 Message Seller
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+      function renderBadgesHtml(u, compact) {
+        if (!u) return '';
+        var pad = compact ? '1px 6px' : '2px 8px';
+        var fs = compact ? '9px' : '10px';
+        var badges = [];
+        badges.push('<span style="display:inline-flex;align-items:center;gap:2px;padding:' + pad + ';border-radius:999px;background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;font-size:' + fs + ';font-weight:800;">🛡️ Verified</span>');
+        if (isSuperAdmin(u)) {
+          badges.push('<span style="display:inline-flex;align-items:center;gap:2px;padding:' + pad + ';border-radius:999px;background:rgba(245,158,11,0.18);border:1px solid rgba(251,191,36,0.45);color:#fcd34d;font-size:' + fs + ';font-weight:800;">🌟 Pioneer</span>');
+        }
+        return '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:2px;">' + badges.join('') + '</div>';
+      }
 
-            {activeTab === 'members' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {users.map((u) => (
-                  <div key={u.id} className="bg-white text-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200 flex items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <img src={u.avatar || LOGO_DATA_URI} alt={u.name} className="w-11 h-11 rounded-full object-cover border shrink-0" />
-                      <div className="min-w-0">
-                        <p className="font-bold text-sm truncate">{u.name} {u.is_verified && '✓'}</p>
-                        <p className="text-xs text-slate-500 truncate">@{u.username}</p>
-                        {(isAdmin || u.show_phone_public) && u.phone && <p className="text-[11px] text-slate-600 truncate">📱 {u.phone}</p>}
-                      </div>
-                    </div>
-                    {u.id !== currentUser.id && (
-                      <button
-                        onClick={() => { setActiveChatId(u.id); setActiveTab('messages'); }}
-                        className="px-3 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl shrink-0"
-                      >
-                        Chat
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+      function getPostMeta(p) {
+        var raw = (p && p.content) ? String(p.content) : '';
+        var marker = '\n||GC_PMETA||';
+        var idx = raw.indexOf(marker);
+        if (idx === -1) return { cleanBody: raw, meta: { comments: [] } };
+        var body = raw.slice(0, idx);
+        var meta = { comments: [] };
+        try {
+          var parsed = JSON.parse(raw.slice(idx + marker.length));
+          if (parsed && typeof parsed === 'object') meta = parsed;
+        } catch (e) {}
+        if (!Array.isArray(meta.comments)) meta.comments = [];
+        return { cleanBody: body, meta: meta };
+      }
 
-            {activeTab === 'messages' && (
-              <div className="bg-white text-slate-900 rounded-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-12 min-h-[400px] overflow-hidden">
-                <div className="md:col-span-4 border-b md:border-b-0 md:border-r border-slate-200 divide-y max-h-48 md:max-h-none overflow-y-auto">
-                  {users.filter((u) => u.id !== currentUser.id).map((u) => (
-                    <button
-                      key={u.id}
-                      onClick={() => setActiveChatId(u.id)}
-                      className={`w-full p-3 text-left flex items-center gap-2.5 ${activeChatId === u.id ? 'bg-indigo-50' : ''}`}
-                    >
-                      <img src={u.avatar || LOGO_DATA_URI} alt={u.name} className="w-9 h-9 rounded-full object-cover shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold truncate">{u.name}</p>
-                        <p className="text-[10px] text-emerald-600">{u.is_online ? 'Online' : 'Offline'}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-                <div className="md:col-span-8 flex flex-col justify-between p-3.5 sm:p-4 min-h-[250px]">
-                  {activeChatId ? (
-                    <>
-                      <div className="space-y-2 max-h-60 overflow-y-auto">
-                        {directMessages
-                          .filter(
-                            (m) =>
-                              (m.sender_id === currentUser.id && m.receiver_id === activeChatId) ||
-                              (m.sender_id === activeChatId && m.receiver_id === currentUser.id)
-                          )
-                          .map((m) => (
-                            <div
-                              key={m.id}
-                              className={`p-2.5 rounded-2xl text-xs max-w-[82%] break-words ${
-                                m.sender_id === currentUser.id ? 'ml-auto bg-indigo-600 text-white' : 'bg-slate-100'
-                              }`}
-                            >
-                              {m.text}
-                            </div>
-                          ))}
-                      </div>
-                      <form onSubmit={handleSendDm} className="flex items-center gap-1.5 pt-3 border-t">
-                        <input
-                          type="text"
-                          placeholder="Type a message..."
-                          value={chatMsg}
-                          onChange={(e) => setChatMsg(e.target.value)}
-                          className="flex-1 min-w-0 text-xs px-3 py-2 rounded-full border outline-none"
-                        />
-                        <button type="submit" className="px-3.5 py-2 bg-indigo-600 text-white text-xs font-bold rounded-full shrink-0">Send</button>
-                      </form>
-                    </>
-                  ) : (
-                    <p className="text-xs text-slate-400 m-auto text-center">Select a member to start chatting.</p>
-                  )}
-                </div>
-              </div>
-            )}
+      function parseProductMeta(item) {
+        var raw = (item && item.description) ? String(item.description) : '';
+        var marker = '\n||GC_META||';
+        var idx = raw.indexOf(marker);
+        if (idx === -1) {
+          return {
+            desc: raw,
+            status: (item && item.status) || 'Available',
+            images: (item && item.image_url) ? [item.image_url] : [],
+            comments: []
+          };
+        }
+        var desc = raw.slice(0, idx);
+        var meta = {};
+        try { meta = JSON.parse(raw.slice(idx + marker.length)) || {}; } catch (e) {}
+        return {
+          desc: desc,
+          status: meta.status || (item && item.status) || 'Available',
+          images: Array.isArray(meta.images) ? meta.images : ((item && item.image_url) ? [item.image_url] : []),
+          comments: Array.isArray(meta.comments) ? meta.comments : []
+        };
+      }
 
-            {activeTab === 'album' && (
-              <div className="bg-white text-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200 space-y-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-extrabold text-sm sm:text-base truncate">Photo Album</h2>
-                  <label className="px-3 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl cursor-pointer shrink-0">
-                    + Upload
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        const url = await uploadMediaToCloud(file, 'albums');
-                        if (url) {
-                          const entry = {
-                            id: 'alb_' + Date.now(),
-                            owner_id: currentUser.id,
-                            title: file.name,
-                            caption: 'Uploaded to Album',
-                            image_url: url,
-                            source: 'album'
-                          };
-                          if (supabase) await supabase.from('gc_album_photos').insert([entry]);
-                          setAlbumPhotos((prev) => [entry, ...prev]);
-                          showToast('Photo saved to Album!');
-                        }
-                      }}
-                    />
-                  </label>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-                  {albumPhotos.map((ph) => (
-                    <div key={ph.id} className="rounded-xl overflow-hidden border border-slate-200">
-                      <img src={ph.image_url} alt={ph.title} className="aspect-square w-full object-cover" />
-                      <p className="p-2 text-xs font-bold truncate">{ph.title}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+      function getStatusBadgeHtml(status) {
+        var st = status || 'Available';
+        if (st === 'SOLD') {
+          return '<span style="padding:3px 9px;border-radius:999px;background:rgba(239,68,68,0.92);color:#fff;font-size:10px;font-weight:900;">🏷️ SOLD</span>';
+        }
+        if (st === 'Reserved') {
+          return '<span style="padding:3px 9px;border-radius:999px;background:rgba(245,158,11,0.92);color:#111827;font-size:10px;font-weight:900;">⏳ Reserved</span>';
+        }
+        return '<span style="padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.92);color:#fff;font-size:10px;font-weight:900;">✅ Available</span>';
+      }
 
-            {activeTab === 'vip' && (
-              <div className="bg-white text-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <div className="min-w-0">
-                    <h2 className="font-extrabold text-sm sm:text-base">VIP & Monetization</h2>
-                    <p className="text-xs text-slate-500">
-                      Status: {monetization.is_monetization_active ? 'Monetization Active' : 'Free Launch Mode (Standby)'}
-                    </p>
-                  </div>
-                  {isAdmin && (
-                    <button
-                      onClick={async () => {
-                        const nextState = !monetization.is_monetization_active;
-                        setMonetization((m) => ({ ...m, is_monetization_active: nextState }));
-                        if (supabase) {
-                          await supabase.from('gc_monetization_settings').update({ is_monetization_active: nextState }).eq('id', 1);
-                        }
-                        showToast(nextState ? 'Monetization Activated!' : 'Switched to Free Launch Standby');
-                      }}
-                      className="px-3.5 py-2 bg-amber-500 text-white text-xs font-extrabold rounded-xl shrink-0"
-                    >
-                      Toggle Paid Mode
-                    </button>
-                  )}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200">
-                    <p className="font-extrabold">VIP Verified Badge (✓)</p>
-                    <p className="text-lg font-extrabold text-blue-700 mt-1">₱{monetization.vip_price}</p>
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
-                    <p className="font-extrabold">Marketplace Product Boost</p>
-                    <p className="text-lg font-extrabold text-amber-700 mt-1">₱{monetization.product_boost_price}</p>
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
-                    <p className="font-extrabold">Pinned Feed Announcement</p>
-                    <p className="text-lg font-extrabold text-emerald-700 mt-1">₱{monetization.post_pin_price}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </main>
+      function sbGet(path) {
+        return fetch(SUPABASE_URL + '/rest/v1/' + path, {
+          headers: {
+            'apikey': state.supabaseKey,
+            'Authorization': 'Bearer ' + state.supabaseKey
+          }
+        }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        });
+      }
 
-          {showPwaGuide && (
-            <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-              <div className="bg-white text-slate-900 max-w-sm w-full rounded-3xl p-5 space-y-3">
-                <div className="flex items-center gap-3">
-                  <img src={LOGO_DATA_URI} alt="App Icon" className="w-12 h-12 rounded-2xl border p-1 shrink-0" />
-                  <div className="min-w-0">
-                    <h3 className="font-extrabold text-sm">Save Global Connect App Icon</h3>
-                    <p className="text-[11px] text-slate-500">1-Tap Login from Phone Home Screen</p>
-                  </div>
-                </div>
-                <p className="text-xs text-slate-600">
-                  <strong>Android (Chrome):</strong> Tap <strong>⋮</strong> → <strong>Add to Home screen</strong> / <strong>Install app</strong>.<br/>
-                  <strong>iPhone (Safari):</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.
-                </p>
-                <button onClick={() => setShowPwaGuide(false)} className="w-full py-2.5 bg-indigo-600 text-white text-xs font-bold rounded-xl">
-                  Close
-                </button>
-              </div>
-            </div>
-          )}
+      function sbDelete(table, query) {
+        if (USE_MOCK) return Promise.resolve(true);
+        return fetch(SUPABASE_URL + '/rest/v1/' + table + '?' + query, {
+          method: 'DELETE',
+          headers: {
+            'apikey': state.supabaseKey,
+            'Authorization': 'Bearer ' + state.supabaseKey
+          }
+        }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return true;
+        });
+      }
 
-          <footer className="max-w-4xl mx-auto px-4 pt-6 pb-4 text-center">
-            <p className="text-[11px] text-slate-500">{DISCLAIMER_TEXT}</p>
-          </footer>
-        </div>
-      );
-    }
+      function playChime() {
+        try {
+          if (!state.soundEnabled) return;
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          var ctx = new AudioCtx();
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, ctx.currentTime);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.18);
+        } catch (e) {}
+      }
 
-    const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<App />);
+      function stopRingtone() {
+        if (state.ringTimer) {
+          clearInterval(state.ringTimer);
+          state.ringTimer = null;
+        }
+      }
+
+      function cleanupCall() {
+        stopRingtone();
+        if (state.peerConn) {
+          try { state.peerConn.close(); } catch (e) {}
+          state.peerConn = null;
+        }
+        if (state.localStream) {
+          try { state.localStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+          state.localStream = null;
+        }
+        state.remoteStream = null;
+        state.callState = null;
+        state.pendingIceCandidates = [];
+        render();
+      }
+      function saveGroupRoomData() {
+        try {
+          localStorage.setItem('gc_group_creator_id', state.groupCreatorId || '');
+          localStorage.setItem('gc_group_member_ids', JSON.stringify(state.groupMemberIds || []));
+        } catch (e) {}
+      }
+
+      function ensureGroupMembersInitialized() {
+        if (!Array.isArray(state.groupMemberIds) || !state.groupMemberIds.length) {
+          state.groupMemberIds = state.users.map(function (u) { return u.id; });
+          if (state.currentUser && state.groupMemberIds.indexOf(state.currentUser.id) === -1) {
+            state.groupMemberIds.push(state.currentUser.id);
+          }
+          saveGroupRoomData();
+        }
+      }
+
+      function isGroupCreator(u) {
+        if (!u) return false;
+        return u.id === state.groupCreatorId || isSuperAdmin(u);
+      }
+
+      function addMemberToGroup(uid) {
+        if (!uid) return;
+        ensureGroupMembersInitialized();
+        if (state.groupMemberIds.indexOf(uid) === -1) {
+          state.groupMemberIds.push(uid);
+          saveGroupRoomData();
+          var target = state.users.find(function (u) { return u.id === uid; });
+          showToast('➕ Added ' + ((target && target.name) || 'member') + ' to Group Room.');
+          render();
+        }
+      }
+
+      function removeMemberFromGroup(uid) {
+        if (!isGroupCreator(state.currentUser)) {
+          showToast('Only the Group Room creator can remove members.', true);
+          return;
+        }
+        if (uid === state.groupCreatorId) {
+          showToast('The room creator cannot be removed.', true);
+          return;
+        }
+        ensureGroupMembersInitialized();
+        state.groupMemberIds = state.groupMemberIds.filter(function (id) { return id !== uid; });
+        saveGroupRoomData();
+        showToast('Member removed from Group Room.');
+        render();
+      }
+
+      function deleteGroupMessage(msgId) {
+        var msg = state.messages.find(function (m) { return m.id === msgId; });
+        if (!msg) return;
+        var canDel = isGroupCreator(state.currentUser) || (state.currentUser && msg.sender_id === state.currentUser.id);
+        if (!canDel) {
+          showToast('Only the Group Room creator can delete other members\' messages.', true);
+          return;
+        }
+        sbDelete('gc_direct_messages', 'id=eq.' + encodeURIComponent(msgId))
+          .then(function () {
+            state.messages = state.messages.filter(function (m) { return m.id !== msgId; });
+            showToast('🗑️ Message deleted.');
+            render();
+          })
+          .catch(function (err) { showToast('Delete failed: ' + err.message, true); });
+      }
+
+      function getFriendState(myId, otherId) {
+        if (!myId || !otherId || myId === otherId) return 'self';
+        var d = state.friendsData || {};
+        var my = d[myId] || { friends: [], sent: [], received: [] };
+        if ((my.friends || []).indexOf(otherId) !== -1) return 'friends';
+        if ((my.sent || []).indexOf(otherId) !== -1) return 'sent';
+        if ((my.received || []).indexOf(otherId) !== -1) return 'received';
+        return 'none';
+      }
+
+      function saveFriendsData() {
+        try {
+          localStorage.setItem('gc_friends_data', JSON.stringify(state.friendsData || {}));
+        } catch (e) {}
+      }
+
+      function ensureFriendRecord(uid) {
+        if (!state.friendsData[uid]) {
+          state.friendsData[uid] = { friends: [], sent: [], received: [] };
+        }
+        return state.friendsData[uid];
+      }
+
+      function sendFriendRequest(targetId) {
+        if (!state.currentUser || !targetId || targetId === state.currentUser.id) return;
+        var meRec = ensureFriendRecord(state.currentUser.id);
+        var targetRec = ensureFriendRecord(targetId);
+        if (meRec.friends.indexOf(targetId) !== -1) return;
+        if (meRec.sent.indexOf(targetId) === -1) meRec.sent.push(targetId);
+        if (targetRec.received.indexOf(state.currentUser.id) === -1) targetRec.received.push(state.currentUser.id);
+        saveFriendsData();
+        showToast('📩 Friend request sent!');
+        render();
+      }
+
+      function acceptFriendRequest(senderId) {
+        if (!state.currentUser || !senderId) return;
+        var meRec = ensureFriendRecord(state.currentUser.id);
+        var senderRec = ensureFriendRecord(senderId);
+        meRec.received = meRec.received.filter(function (id) { return id !== senderId; });
+        senderRec.sent = senderRec.sent.filter(function (id) { return id !== state.currentUser.id; });
+        if (meRec.friends.indexOf(senderId) === -1) meRec.friends.push(senderId);
+        if (senderRec.friends.indexOf(state.currentUser.id) === -1) senderRec.friends.push(state.currentUser.id);
+        saveFriendsData();
+        showToast('🤝 You are now friends!');
+        render();
+      }
+
+      function declineFriendRequest(senderId) {
+        if (!state.currentUser || !senderId) return;
+        var meRec = ensureFriendRecord(state.currentUser.id);
+        var senderRec = ensureFriendRecord(senderId);
+        meRec.received = meRec.received.filter(function (id) { return id !== senderId; });
+        senderRec.sent = senderRec.sent.filter(function (id) { return id !== state.currentUser.id; });
+        saveFriendsData();
+        showToast('Friend request declined.');
+        render();
+      }
+
+      function cancelFriendRequest(targetId) {
+        if (!state.currentUser || !targetId) return;
+        var meRec = ensureFriendRecord(state.currentUser.id);
+        var targetRec = ensureFriendRecord(targetId);
+        meRec.sent = meRec.sent.filter(function (id) { return id !== targetId; });
+        targetRec.received = targetRec.received.filter(function (id) { return id !== state.currentUser.id; });
+        saveFriendsData();
+        showToast('Friend request cancelled.');
+        render();
+      }
+
+      function unfriendMember(targetId) {
+        if (!state.currentUser || !targetId) return;
+        var meRec = ensureFriendRecord(state.currentUser.id);
+        var targetRec = ensureFriendRecord(targetId);
+        meRec.friends = meRec.friends.filter(function (id) { return id !== targetId; });
+        targetRec.friends = targetRec.friends.filter(function (id) { return id !== state.currentUser.id; });
+        saveFriendsData();
+        showToast('Removed from friends.');
+        render();
+      }
+
+      function setupPeerConnection(peerId, callId, isVideo) {
+        var pc = new RTCPeerConnection({
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            {
+              urls: [
+                'turn:openrelay.metered.ca:80',
+                'turn:openrelay.metered.ca:443',
+                'turn:openrelay.metered.ca:443?transport=tcp'
+              ],
+              username: 'openrelayproject',
+              credential: 'openrelayproject'
+            }
+          ],
+          iceCandidatePoolSize: 4
+        });
+        state.peerConn = pc;
+        pc.onicecandidate = function (ev) {
+          if (ev.candidate) {
+            sendChatMessage('__CALL_ICE__:' + JSON.stringify({ callId: callId, candidate: ev.candidate }), peerId).catch(function () {});
+          }
+        };
+        pc.ontrack = function (ev) {
+          state.remoteStream = (ev.streams && ev.streams[0]) || new MediaStream([ev.track]);
+          attachMediaStreams();
+        };
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          return navigator.mediaDevices.getUserMedia({ audio: true, video: !!isVideo })
+            .then(function (stream) {
+              state.localStream = stream;
+              stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
+              attachMediaStreams();
+              return pc;
+            })
+            .catch(function () {
+              showToast('Mic/Camera blocked — listening mode.', true);
+              return pc;
+            });
+        }
+        return Promise.resolve(pc);
+      }
+
+      function attachMediaStreams() {
+        setTimeout(function () {
+          var localVid = document.getElementById('gc-local-video');
+          var remoteVid = document.getElementById('gc-remote-video');
+          var remoteAud = document.getElementById('gc-persistent-audio');
+          if (localVid && state.localStream) localVid.srcObject = state.localStream;
+          if (remoteVid && state.remoteStream) { remoteVid.srcObject = state.remoteStream; remoteVid.play().catch(function () {}); }
+          if (remoteAud && state.remoteStream) { remoteAud.srcObject = state.remoteStream; remoteAud.play().catch(function () {}); }
+        }, 100);
+      }
+
+      function startOutgoingCall(isVideo, explicitPeerId) {
+        if (!state.currentUser) return;
+        var peerId = explicitPeerId || state.activeChatUserId;
+        if (!peerId || peerId === 'group_global') { showToast('Select a member first to call.', true); return; }
+        var peer = state.users.find(function (u) { return u.id === peerId; });
+        var callId = 'call_' + Date.now();
+        state.callState = {
+          callId: callId, peerId: peerId, peerName: (peer && peer.name) || 'Member',
+          isVideo: !!isVideo, direction: 'outgoing', status: 'Calling...'
+        };
+        playChime('ring');
+        state.ringTimer = setInterval(function () { playChime('ring'); }, 1800);
+        render();
+
+        setupPeerConnection(peerId, callId, isVideo)
+          .then(function (pc) {
+            return pc.createOffer().then(function (offer) {
+              return pc.setLocalDescription(offer).then(function () { return offer; });
+            });
+          })
+          .then(function (offer) {
+            return sendChatMessage('__CALL_OFFER__:' + JSON.stringify({
+              callId: callId, isVideo: !!isVideo, callerName: state.currentUser.name, sdp: offer
+            }), peerId);
+          })
+          .catch(function (err) { showToast('Call error: ' + err.message, true); cleanupCall(); });
+      }
+
+      function acceptIncomingCall() {
+        var cs = state.callState;
+        if (!cs || !cs.remoteOffer) return;
+        stopRingtone();
+        cs.status = 'Connecting...';
+        render();
+        setupPeerConnection(cs.peerId, cs.callId, cs.isVideo)
+          .then(function (pc) {
+            return pc.setRemoteDescription(new RTCSessionDescription(cs.remoteOffer))
+              .then(function () {
+                state.pendingIceCandidates.forEach(function (c) { pc.addIceCandidate(new RTCIceCandidate(c)).catch(function () {}); });
+                state.pendingIceCandidates = [];
+                return pc.createAnswer();
+              })
+              .then(function (ans) { return pc.setLocalDescription(ans).then(function () { return ans; }); });
+          })
+          .then(function (ans) {
+            cs.status = 'Connected';
+            render();
+            return sendChatMessage('__CALL_ANSWER__:' + JSON.stringify({ callId: cs.callId, sdp: ans }), cs.peerId);
+          })
+          .catch(function () { cleanupCall(); });
+      }
+
+      function endCurrentCall() {
+        if (state.callState && state.callState.peerId) {
+          sendChatMessage('__CALL_END__:' + JSON.stringify({ callId: state.callState.callId }), state.callState.peerId).catch(function () {});
+        }
+        cleanupCall();
+      }
+
+      function handleSignalingMessage(msg) {
+        if (!state.currentUser || !msg || !msg.text) return;
+        if (msg.sender_id === state.currentUser.id || msg.receiver_id !== state.currentUser.id) return;
+        if (state.handledCallIds[msg.id]) return;
+        state.handledCallIds[msg.id] = true;
+        var txt = msg.text;
+        try {
+          if (txt.indexOf('__CALL_OFFER__:') === 0) {
+            var offerData = JSON.parse(txt.slice('__CALL_OFFER__:'.length));
+            if (state.callState) return;
+            state.callState = {
+              callId: offerData.callId, peerId: msg.sender_id, peerName: offerData.callerName || 'Member',
+              isVideo: !!offerData.isVideo, direction: 'incoming',
+              status: offerData.isVideo ? 'Incoming Video Call...' : 'Incoming Voice Call...',
+              remoteOffer: offerData.sdp
+            };
+            playChime('ring');
+            state.ringTimer = setInterval(function () { playChime('ring'); }, 1800);
+            render();
+          } else if (txt.indexOf('__CALL_ANSWER__:') === 0) {
+            var ansData = JSON.parse(txt.slice('__CALL_ANSWER__:'.length));
+            if (state.callState && state.callState.callId === ansData.callId && state.peerConn) {
+              stopRingtone();
+              state.callState.status = 'Connected';
+              state.peerConn.setRemoteDescription(new RTCSessionDescription(ansData.sdp)).catch(function () {});
+              render();
+            }
+          } else if (txt.indexOf('__CALL_ICE__:') === 0) {
+            var iceData = JSON.parse(txt.slice('__CALL_ICE__:'.length));
+            if (state.callState && state.callState.callId === iceData.callId && iceData.candidate) {
+              if (state.peerConn && state.peerConn.remoteDescription) {
+                state.peerConn.addIceCandidate(new RTCIceCandidate(iceData.candidate)).catch(function () {});
+              } else {
+                state.pendingIceCandidates.push(iceData.candidate);
+              }
+            }
+          } else if (txt.indexOf('__CALL_END__:') === 0) {
+            var endData = JSON.parse(txt.slice('__CALL_END__:'.length));
+            if (state.callState && state.callState.callId === endData.callId) {
+              showToast('Call ended.');
+              cleanupCall();
+            }
+          }
+        } catch (e) {}
+      }
+
+      function loadInitialData() {
+        if (USE_MOCK) {
+          state.users = MOCK_USERS.slice();
+          state.posts = MOCK_POSTS.slice();
+          state.products = MOCK_PRODUCTS.slice();
+          state.messages = MOCK_MESSAGES.slice();
+          state.currentUser = state.users[0];
+          render();
+          return;
+        }
+        Promise.all([
+          sbGet('gc_users?select=*&order=created_at.asc').catch(function () { return []; }),
+          sbGet('gc_posts?select=*&order=created_at.desc&limit=50').catch(function () { return []; }),
+          sbGet('gc_products?select=*&order=created_at.desc&limit=50').catch(function () { return []; }),
+          sbGet('gc_direct_messages?select=*&order=created_at.asc&limit=180').catch(function () { return []; })
+        ]).then(function (results) {
+          state.users = results[0] || [];
+          state.posts = results[1] || [];
+          state.products = results[2] || [];
+          state.messages = results[3] || [];
+          var savedUserId = localStorage.getItem('gc_saved_user_id');
+          if (savedUserId && !state.currentUser) {
+            state.currentUser = state.users.find(function (u) { return u.id === savedUserId; }) || null;
+          }
+          render();
+        });
+      }
+
+      function pollUpdates() {
+        if (!state.currentUser || USE_MOCK) return;
+        sbGet('gc_direct_messages?receiver_id=eq.' + encodeURIComponent(state.currentUser.id) + '&text=like.__CALL_*&order=created_at.desc&limit=25')
+          .then(function (callRows) {
+            if (!callRows || !callRows.length) return;
+            var nowMs = Date.now();
+            callRows.slice().reverse().forEach(function (m) {
+              var msgTs = m.created_at ? new Date(m.created_at).getTime() : nowMs;
+              if (nowMs - msgTs < 60000) handleSignalingMessage(m);
+            });
+          })
+          .catch(function () {});
+
+        sbGet('gc_direct_messages?select=*&order=created_at.asc&limit=180')
+          .then(function (rows) {
+            if (!rows) return;
+            var prevLen = state.messages.length;
+            state.messages = rows;
+            if (rows.length !== prevLen) render();
+          })
+          .catch(function () {});
+      }
+
+      setInterval(pollUpdates, 1500);
+
+      function renderHeader() {
+        var me = state.currentUser;
+        return (
+          '<header class="gc-header-bar" style="position:sticky;top:0;z-index:40;width:100%;background:rgba(12,9,36,0.94);backdrop-filter:blur(12px);border-bottom:1px solid rgba(34,211,238,0.16);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+            '<div onclick="window.gcNav(\'feed\')" style="display:flex;align-items:center;gap:8px;cursor:pointer;min-width:0;flex:1;">' +
+              '<div style="border-radius:12px;overflow:hidden;box-shadow:0 4px 12px rgba(2,132,199,0.35);flex-shrink:0;">' + getBrandLogoSvg(36, false) + '</div>' +
+              '<div style="min-width:0;flex:1;">' +
+                '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+                  '<span class="gc-brand-title" style="font-size:15px;font-weight:900;background:linear-gradient(90deg,#ffffff,#67e8f9,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Global Connect</span>' +
+                  '<span style="font-size:9.5px;font-weight:800;color:#4ade80;background:rgba(34,197,94,0.14);border:1px solid rgba(34,197,94,0.35);padding:2px 6px;border-radius:999px;">● ' + state.users.length + '</span>' +
+                '</div>' +
+                '<div class="gc-muted-text gc-header-subtitle" style="font-size:10.5px;color:#94a3b8;">Connecting People, Connecting the World.</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="gc-header-actions" style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
+              '<button id="btn-open-members-modal" title="Global Members & Verified Badges" style="height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.16);color:#7dd3fc;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px;">👥 <span>' + state.users.length + '</span></button>' +
+              '<button id="btn-toggle-theme" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fde047;cursor:pointer;">' + (state.theme === 'day' ? '🌙' : '☀️') + '</button>' +
+              '<button onclick="window.gcNav(\'settings\')" style="padding:7px 10px;border-radius:999px;border:1px solid rgba(34,211,238,0.32);background:rgba(34,211,238,0.12);color:#67e8f9;font-size:11px;font-weight:800;cursor:pointer;">⚙️</button>' +
+              '<button id="btn-logout" style="padding:7px 10px;border-radius:999px;border:1px solid rgba(244,63,94,0.35);background:rgba(244,63,94,0.16);color:#fda4af;font-size:11px;font-weight:800;cursor:pointer;">Exit</button>' +
+            '</div>' +
+          '</header>'
+        );
+      }
+
+      function renderFeedTab() {
+        var me = state.currentUser;
+        var admin = isSuperAdmin(me);
+        var initials = ((me && me.name) || 'GC').slice(0, 2).toUpperCase();
+        var myRefCount = getUserReferralCount(me);
+        var myInviteUrl = getInviteUrlForUser(me);
+
+        var postsHtml = state.posts.map(function (p) {
+          var canDelete = admin || (me && p.user_id === me.id);
+          var author = state.users.find(function (u) { return u.id === p.user_id; });
+          var aMeta = getUserExtraMeta(author);
+          var postInfo = getPostMeta(p);
+          var cleanText = postInfo.cleanBody;
+          var comments = postInfo.meta.comments || [];
+          var totalCommentsAndReplies = comments.reduce(function (acc, c) {
+            return acc + 1 + (Array.isArray(c.replies) ? c.replies.length : 0);
+          }, 0);
+          var mediaItems = [];
+          var mIdx = cleanText.indexOf('\n||GC_PMEDIA||');
+          if (mIdx !== -1) {
+            try {
+              var parsedMedia = JSON.parse(cleanText.slice(mIdx + '\n||GC_PMEDIA||'.length));
+              if (Array.isArray(parsedMedia)) mediaItems = parsedMedia;
+            } catch (e) {}
+            cleanText = cleanText.slice(0, mIdx);
+          }
+          if (!mediaItems.length && p.media_url) {
+            var singleIsVideo = p.media_type === 'video' ||
+              (p.media_url.indexOf('.mp4') !== -1 || p.media_url.indexOf('.webm') !== -1 || p.media_url.indexOf('data:video/') === 0);
+            mediaItems.push({ url: p.media_url, type: singleIsVideo ? 'video' : 'image' });
+          }
+          var mediaHtml = '';
+          if (mediaItems.length === 1) {
+            var one = mediaItems[0];
+            mediaHtml = one.type === 'video'
+              ? '<div style="margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);background:#050311;"><video src="' + escapeHtml(one.url) + '" controls playsinline style="width:100%;height:auto;display:block;"></video></div>'
+              : '<div style="margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);background:#050311;"><img src="' + escapeHtml(one.url) + '" alt="Post photo" style="width:100%;height:auto;display:block;object-fit:contain;" /></div>';
+          } else if (mediaItems.length > 1) {
+            mediaHtml = '<div style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;">' +
+              mediaItems.map(function (item) {
+                return item.type === 'video'
+                  ? '<div style="border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);background:#050311;"><video src="' + escapeHtml(item.url) + '" controls playsinline style="width:100%;height:150px;object-fit:cover;display:block;"></video></div>'
+                  : '<div style="border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);background:#050311;"><img src="' + escapeHtml(item.url) + '" alt="Post photo" style="width:100%;height:150px;object-fit:cover;display:block;" /></div>';
+              }).join('') +
+              '</div>';
+          }
+
+          var commentsListHtml = comments.map(function (c) {
+            var replies = Array.isArray(c.replies) ? c.replies : [];
+            var isReplying = state.activeReplyTarget &&
+              state.activeReplyTarget.postId === p.id &&
+              state.activeReplyTarget.commentId === c.id;
+            var canDelComment = admin || (me && (p.user_id === me.id || c.user_id === me.id));
+
+            var repliesHtml = replies.map(function (r) {
+              var canDelReply = admin || (me && (p.user_id === me.id || r.user_id === me.id));
+              return (
+                '<div class="gc-sub-surface" style="margin-top:6px;margin-left:18px;padding:7px 10px;border-radius:11px;background:rgba(34,211,238,0.06);border-left:2px solid #22d3ee;">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                    '<span style="font-size:11px;font-weight:800;color:#38bdf8;">↳ ' + escapeHtml(r.user_name || 'Member') + '</span>' +
+                    '<div style="display:flex;align-items:center;gap:6px;">' +
+                      '<span class="gc-muted-text" style="font-size:9.5px;color:#94a3b8;">' + formatTime(r.created_at) + '</span>' +
+                      (canDelReply ? '<button type="button" data-del-reply-post="' + escapeHtml(p.id) + '" data-del-reply-comment="' + escapeHtml(c.id) + '" data-del-reply-id="' + escapeHtml(r.id) + '" title="Delete Reply" style="border:none;background:transparent;color:#fda4af;font-size:10.5px;cursor:pointer;padding:0;">🗑️</button>' : '') +
+                    '</div>' +
+                  '</div>' +
+                  '<div style="font-size:12px;margin-top:2px;line-height:1.4;">' + escapeHtml(r.text) + '</div>' +
+                '</div>'
+              );
+            }).join('');
+
+            var replyComposerHtml = isReplying
+              ? '<div style="display:flex;gap:6px;margin-top:7px;margin-left:18px;">' +
+                  '<input data-reply-input="' + escapeHtml(c.id) + '" data-reply-post="' + escapeHtml(p.id) + '" type="text" value="' + escapeHtml(state.replyDrafts[c.id] || '') + '" placeholder="Reply to ' + escapeHtml(c.user_name || 'Member') + '..." style="flex:1;min-width:0;padding:7px 11px;border-radius:999px;border:1px solid rgba(34,211,238,0.4);background:rgba(255,255,255,0.06);color:#fff;font-size:12px;outline:none;" />' +
+                  '<button type="button" data-reply-send="' + escapeHtml(c.id) + '" data-reply-post="' + escapeHtml(p.id) + '" style="padding:6px 12px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:800;font-size:11.5px;cursor:pointer;">Reply</button>' +
+                '</div>'
+              : '';
+
+            return (
+              '<div style="margin-top:7px;">' +
+                '<div class="gc-sub-surface" style="padding:8px 11px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                    '<span style="font-size:11.5px;font-weight:800;color:#67e8f9;">' + escapeHtml(c.user_name || 'Member') + '</span>' +
+                    '<div style="display:flex;align-items:center;gap:6px;">' +
+                      '<span class="gc-muted-text" style="font-size:9.5px;color:#94a3b8;">' + formatTime(c.created_at) + '</span>' +
+                      (canDelComment ? '<button type="button" data-del-comment-post="' + escapeHtml(p.id) + '" data-del-comment-id="' + escapeHtml(c.id) + '" title="Delete Comment" style="border:none;background:transparent;color:#fda4af;font-size:11px;cursor:pointer;padding:0;">🗑️</button>' : '') +
+                    '</div>' +
+                  '</div>' +
+                  '<div style="font-size:12.5px;margin-top:2px;line-height:1.4;">' + escapeHtml(c.text) + '</div>' +
+                  '<div style="margin-top:4px;display:flex;align-items:center;gap:10px;">' +
+                    '<button type="button" data-toggle-reply-post="' + escapeHtml(p.id) + '" data-toggle-reply-comment="' + escapeHtml(c.id) + '" style="border:none;background:transparent;color:#38bdf8;font-size:11px;font-weight:800;cursor:pointer;padding:0;">' +
+                      (isReplying ? '✕ Cancel' : '↳ Reply' + (replies.length > 0 ? ' (' + replies.length + ')' : '')) +
+                    '</button>' +
+                  '</div>' +
+                '</div>' +
+                repliesHtml +
+                replyComposerHtml +
+              '</div>'
+            );
+          }).join('');
+
+          return (
+            '<article class="gc-card-surface" style="background:rgba(19,14,48,0.9);border:1px solid rgba(255,255,255,0.09);border-radius:20px;padding:15px;margin-bottom:14px;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+                '<div data-view-profile="' + escapeHtml(p.user_id) + '" onclick="window.gcOpenProfile(\'' + escapeHtml(p.user_id) + '\')" role="button" tabindex="0" style="display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer;touch-action:manipulation;">' +
+                  (aMeta.avatar_url
+                    ? '<img src="' + escapeHtml(aMeta.avatar_url) + '" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #22d3ee;flex-shrink:0;" />'
+                    : '<div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#0284c7,#9333ea);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;flex-shrink:0;">' + escapeHtml((p.user_name || 'GC').slice(0, 2).toUpperCase()) + '</div>') +
+                  '<div style="min-width:0;">' +
+                    '<div style="font-size:13.5px;font-weight:800;">' + escapeHtml(p.user_name || 'Member') + ' <span style="color:#38bdf8;">✔</span></div>' +
+                    renderBadgesHtml(author, true) +
+                    '<div class="gc-muted-text" style="font-size:10.5px;color:#94a3b8;margin-top:2px;">' + formatTime(p.created_at) + '</div>' +
+                  '</div>' +
+                '</div>' +
+                (canDelete ? '<button data-del-post="' + escapeHtml(p.id) + '" style="padding:5px 10px;border-radius:10px;border:1px solid rgba(244,63,94,0.35);background:rgba(244,63,94,0.14);color:#fda4af;font-size:11px;font-weight:700;cursor:pointer;">🗑️</button>' : '') +
+              '</div>' +
+              (cleanText ? '<div style="margin-top:10px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;">' + escapeHtml(cleanText) + '</div>' : '') +
+              mediaHtml +
+              '<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;">' +
+                '<span class="gc-muted-text" style="font-size:11.5px;color:#94a3b8;font-weight:700;">💬 ' + totalCommentsAndReplies + ' Comments</span>' +
+              '</div>' +
+              commentsListHtml +
+              '<div style="display:flex;gap:8px;margin-top:10px;">' +
+                '<input data-comment-input="' + escapeHtml(p.id) + '" type="text" value="' + escapeHtml(state.commentDrafts[p.id] || '') + '" placeholder="Write a comment..." style="flex:1;min-width:0;padding:9px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#fff;font-size:12.5px;outline:none;" />' +
+                '<button type="button" data-comment-send="' + escapeHtml(p.id) + '" style="padding:8px 14px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:800;font-size:12px;cursor:pointer;">Post</button>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+
+        var membersStrip = state.users.slice(0, 12).map(function (u) {
+          var isMe = me && u.id === me.id;
+          var uMeta = getUserExtraMeta(u);
+          return (
+            '<div data-view-profile="' + escapeHtml(u.id) + '" onclick="window.gcOpenProfile(\'' + escapeHtml(u.id) + '\')" role="button" tabindex="0" style="min-width:74px;padding:10px 8px;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(34,211,238,0.18);text-align:center;cursor:pointer;touch-action:manipulation;">' +
+              '<div style="position:relative;width:42px;height:42px;margin:0 auto 6px;">' +
+                (uMeta.avatar_url
+                  ? '<img src="' + escapeHtml(uMeta.avatar_url) + '" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #22d3ee;" />'
+                  : '<div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#060412;">' + escapeHtml((u.name || 'U').slice(0, 2).toUpperCase()) + '</div>') +
+                '<span style="position:absolute;bottom:0;right:0;width:10px;height:10px;border-radius:50%;background:#22c55e;border:2px solid #0C0924;"></span>' +
+              '</div>' +
+              '<div style="font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(isMe ? 'You' : u.name) + '</div>' +
+              '<div style="font-size:9.5px;color:#38bdf8;margin-top:2px;">Profile</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        return (
+          '<div class="gc-feed-layout">' +
+            '<div>' +
+              '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(34,211,238,0.2);border-radius:20px;padding:14px;margin-bottom:14px;">' +
+                '<div class="gc-composer-row" style="display:flex;align-items:center;gap:8px;">' +
+                  '<div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#9333ea);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;flex-shrink:0;">' + escapeHtml(initials) + '</div>' +
+                  '<input id="inp-post-text" class="gc-composer-input" type="text" value="' + escapeHtml(state.postText) + '" placeholder="Share your world, ' + escapeHtml((me && me.name) || 'friend') + '..." style="flex:1;min-width:0;padding:11px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#fff;font-size:13.5px;outline:none;" />' +
+                  '<button id="btn-pick-post-photo" title="Upload Photos" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(34,211,238,0.3);background:rgba(34,211,238,0.14);color:#67e8f9;font-size:15px;cursor:pointer;flex-shrink:0;">📷</button>' +
+                  '<button id="btn-pick-post-video" title="Upload Video" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(236,72,153,0.3);background:rgba(236,72,153,0.14);color:#f9a8d4;font-size:15px;cursor:pointer;flex-shrink:0;">🎥</button>' +
+                  '<input id="file-post-photo" type="file" accept="image/*" multiple style="display:none;" />' +
+                  '<input id="file-post-video" type="file" accept="video/*" style="display:none;" />' +
+                '</div>' +
+                ((state.postMediaList && state.postMediaList.length > 0)
+                  ? '<div style="margin-top:10px;">' +
+                      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;">' +
+                        state.postMediaList.map(function (item, idx) {
+                          return '<div style="position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(34,211,238,0.3);background:#050311;">' +
+                            (item.type === 'video'
+                              ? '<video src="' + escapeHtml(item.url) + '" controls playsinline style="width:100%;height:92px;object-fit:cover;display:block;"></video>'
+                              : '<img src="' + escapeHtml(item.url) + '" style="width:100%;height:92px;object-fit:cover;display:block;" />') +
+                            '<button type="button" data-remove-post-media="' + idx + '" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(239,68,68,0.92);color:#fff;font-size:11px;font-weight:900;cursor:pointer;">✕</button>' +
+                          '</div>';
+                        }).join('') +
+                      '</div>' +
+                      '<div style="display:flex;justify-content:flex-end;margin-top:6px;">' +
+                        '<button type="button" id="btn-clear-post-media" style="padding:4px 10px;border-radius:999px;border:none;background:rgba(239,68,68,0.2);color:#fda4af;font-size:11px;font-weight:800;cursor:pointer;">✕ Remove All (' + state.postMediaList.length + ')</button>' +
+                      '</div>' +
+                    '</div>'
+                  : '') +
+                '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">' +
+                  '<span class="gc-muted-text" style="font-size:11.5px;color:#94a3b8;">' + (state.uploading ? '⏳ Uploading media...' : '') + '</span>' +
+                  '<button id="btn-publish-post" style="padding:8px 18px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:900;font-size:12.5px;cursor:pointer;">Publish</button>' +
+                '</div>' +
+              '</div>' +
+              (postsHtml || '<div class="gc-card-surface" style="text-align:center;padding:30px;border-radius:20px;color:#94a3b8;">No posts yet. Be the first to share!</div>') +
+            '</div>' +
+            '<div>' +
+              '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(245,158,11,0.34);border-radius:20px;padding:14px;margin-bottom:14px;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+                  '<span style="font-size:13px;font-weight:900;color:#fcd34d;">🏅 Your Badges & Invite Link</span>' +
+                  '<span style="font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,0.2);color:#4ade80;">🤝 ' + myRefCount + ' Invited</span>' +
+                '</div>' +
+                renderBadgesHtml(me, false) +
+                '<div style="display:flex;gap:6px;margin-top:10px;">' +
+                  '<input type="text" readonly value="' + escapeHtml(myInviteUrl) + '" style="flex:1;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#67e8f9;font-size:11px;" />' +
+                  '<button type="button" data-copy-invite="1" style="padding:7px 12px;border-radius:10px;border:none;background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;font-weight:900;font-size:11px;cursor:pointer;">📋 Copy</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderChatTab() {
+        var me = state.currentUser;
+        var activeId = state.activeChatUserId || 'group_global';
+        var isGroup = activeId === 'group_global';
+        if (isGroup) ensureGroupMembersInitialized();
+        var peer = isGroup ? null : state.users.find(function (u) { return u.id === activeId; });
+        var creator = isGroup ? state.users.find(function (u) { return u.id === state.groupCreatorId; }) : null;
+        var canModerateGroup = isGroup && isGroupCreator(me);
+        var groupCount = isGroup ? (state.groupMemberIds || []).length : 0;
+
+        var thread = state.messages.filter(function (m) {
+          if (!m || !m.text || m.text.indexOf('__CALL_') === 0) return false;
+          if (isGroup) return m.receiver_id === 'group_global';
+          return (m.sender_id === me.id && m.receiver_id === activeId) ||
+                 (m.sender_id === activeId && m.receiver_id === me.id);
+        });
+
+        var msgsHtml = thread.map(function (m) {
+          var mine = m.sender_id === me.id;
+          var sender = state.users.find(function (u) { return u.id === m.sender_id; });
+          var canDelMsg = mine || (isGroup && canModerateGroup);
+          return '<div style="display:flex;justify-content:' + (mine ? 'flex-end' : 'flex-start') + ';margin-bottom:8px;">' +
+            '<div style="max-width:82%;padding:9px 13px;border-radius:16px;background:' + (mine ? 'linear-gradient(135deg,#0284c7,#6d28d9)' : 'rgba(255,255,255,0.08)') + ';color:#fff;font-size:13.5px;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px;">' +
+                '<span style="font-size:10.5px;font-weight:800;color:' + (mine ? '#bae6fd' : '#67e8f9') + ';">' + escapeHtml((sender && sender.name) || (mine ? 'You' : 'Member')) + '</span>' +
+                (canDelMsg ? '<button type="button" data-del-chat-msg="' + escapeHtml(m.id) + '" title="Delete message" style="border:none;background:transparent;color:#fda4af;font-size:11px;cursor:pointer;padding:0;">🗑️</button>' : '') +
+              '</div>' +
+              '<div style="line-height:1.4;white-space:pre-wrap;">' + escapeHtml(m.text) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        return (
+          '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(34,211,238,0.22);border-radius:20px;overflow:hidden;">' +
+            '<div class="gc-chat-header" style="padding:12px 15px;border-bottom:1px solid rgba(255,255,255,0.09);display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+              '<div>' +
+                '<div style="font-size:15px;font-weight:900;">' + escapeHtml(isGroup ? '🌐 Global Group Room' : ((peer && peer.name) || 'Member')) + '</div>' +
+                (isGroup ? '<div class="gc-muted-text" style="font-size:10.5px;color:#94a3b8;">👑 Creator: ' + escapeHtml((creator && creator.name) || 'Admin') + ' · ' + groupCount + ' members</div>' : '') +
+              '</div>' +
+              (isGroup
+                ? '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                    '<button type="button" id="btn-open-group-video" style="padding:7px 12px;border-radius:999px;border:none;background:linear-gradient(90deg,#10b981,#0284c7);color:#fff;font-weight:900;font-size:11.5px;cursor:pointer;">📹 ' + (state.groupVideoOpen ? 'In Live Call' : 'Live Call') + '</button>' +
+                    '<button type="button" id="btn-open-group-members" style="padding:7px 12px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#7dd3fc;font-weight:800;font-size:11.5px;cursor:pointer;">👥 Members (' + groupCount + ')</button>' +
+                  '</div>'
+                : '<div style="display:flex;gap:6px;">' +
+                    '<button id="btn-voice-call" style="padding:7px 12px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">📞 Call</button>' +
+                    '<button id="btn-video-call" style="padding:7px 12px;border-radius:999px;border:none;background:#0284c7;color:#fff;font-weight:800;font-size:11.5px;cursor:pointer;">📹 Video</button>' +
+                  '</div>') +
+            '</div>' +
+            '<div id="gc-chat-scroll" style="height:360px;overflow-y:auto;padding:14px;">' +
+              (msgsHtml || '<div class="gc-muted-text" style="text-align:center;color:#94a3b8;font-size:12.5px;padding-top:40px;">No messages yet. Say hello!</div>') +
+            '</div>' +
+            '<form id="form-chat-send" class="gc-chat-form" style="display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(255,255,255,0.09);background:rgba(10,7,28,0.65);">' +
+              '<input id="inp-chat-text" type="text" value="' + escapeHtml(state.chatText) + '" placeholder="Write a message..." style="flex:1;min-width:0;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;outline:none;" />' +
+              '<button type="submit" style="padding:10px 18px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:900;font-size:12.5px;cursor:pointer;">Send</button>' +
+            '</form>' +
+          '</div>'
+        );
+      }
+
+      function renderGroupVideoModal() {
+        if (!state.groupVideoOpen) return '';
+        ensureGroupMembersInitialized();
+        var me = state.currentUser;
+        var canModerate = isGroupCreator(me);
+        var inGroupIds = state.groupMemberIds || [];
+        var participants = state.users.filter(function (u) { return inGroupIds.indexOf(u.id) !== -1; });
+        var isMeForcedMuted = !!(me && state.groupMutedByCreator[me.id]);
+        var myMicMuted = state.groupVideoMuted || isMeForcedMuted;
+
+        var tilesHtml = participants.map(function (u) {
+          var isMe = me && u.id === me.id;
+          var isCreator = u.id === state.groupCreatorId;
+          var mutedByHost = !!state.groupMutedByCreator[u.id];
+          var showMuted = isMe ? myMicMuted : mutedByHost;
+          var uMeta = getUserExtraMeta(u);
+          return (
+            '<div style="position:relative;border-radius:16px;overflow:hidden;background:#0b1026;border:2px solid ' + (isCreator ? '#f59e0b' : (showMuted ? 'rgba(244,63,94,0.45)' : 'rgba(34,211,238,0.45)')) + ';aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;">' +
+              (isMe && !state.groupVideoCamOff && state.groupLocalStream
+                ? '<video id="gc-group-local-video" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);"></video>'
+                : (uMeta.avatar_url
+                    ? '<img src="' + escapeHtml(uMeta.avatar_url) + '" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #22d3ee;" />'
+                    : '<div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#060412;">' + escapeHtml((u.name || 'U').slice(0, 2).toUpperCase()) + '</div>')) +
+              '<div style="position:absolute;left:8px;bottom:8px;right:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                '<span style="padding:3px 8px;border-radius:999px;background:rgba(5,3,18,0.78);color:#fff;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+                  (showMuted ? '🔇 ' : '🎙️ ') + escapeHtml(isMe ? 'You' : u.name) + (isCreator ? ' 👑' : '') +
+                '</span>' +
+                (canModerate && !isMe
+                  ? '<button type="button" data-host-toggle-mute="' + escapeHtml(u.id) + '" style="padding:3px 8px;border-radius:999px;border:none;background:' + (mutedByHost ? '#10b981' : '#ef4444') + ';color:#fff;font-size:10px;font-weight:900;cursor:pointer;">' + (mutedByHost ? 'Unmute' : 'Mute') + '</button>'
+                  : '') +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        return (
+          '<div id="gc-group-video-backdrop" style="position:fixed;inset:0;z-index:994;background:rgba(4,6,18,0.96);backdrop-filter:blur(12px);display:flex;flex-direction:column;padding:14px;color:#fff;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.12);flex-wrap:wrap;">' +
+              '<div>' +
+                '<div style="font-size:16px;font-weight:900;color:#67e8f9;">📹 Global Group Live Call (' + participants.length + ')</div>' +
+                '<div style="font-size:11px;color:#94a3b8;">Zoom-style video room · ' + (canModerate ? 'You are the Host (Creator)' : 'Member View') + (isMeForcedMuted ? ' · <span style="color:#fda4af;font-weight:800;">Muted by Creator</span>' : '') + '</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:8px;align-items:center;">' +
+                (canModerate ? '<button type="button" id="btn-group-mute-all" style="padding:7px 12px;border-radius:999px;border:1px solid rgba(244,63,94,0.5);background:rgba(244,63,94,0.2);color:#fda4af;font-size:11.5px;font-weight:800;cursor:pointer;">🔇 Mute All</button>' : '') +
+                '<button type="button" id="btn-close-group-video" style="padding:7px 14px;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;">Leave Call</button>' +
+              '</div>' +
+            '</div>' +
+            '<div style="flex:1;overflow-y:auto;padding:14px 0;">' +
+              '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">' + tilesHtml + '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:center;gap:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12);flex-wrap:wrap;">' +
+              '<button type="button" id="btn-group-toggle-mic" style="padding:10px 18px;border-radius:999px;border:none;background:' + (myMicMuted ? '#ef4444' : '#10b981') + ';color:#fff;font-weight:900;font-size:12.5px;cursor:pointer;">' + (myMicMuted ? '🔇 Unmute Mic' : '🎙️ Mute Mic') + '</button>' +
+              '<button type="button" id="btn-group-toggle-cam" style="padding:10px 18px;border-radius:999px;border:none;background:' + (state.groupVideoCamOff ? '#64748b' : '#0284c7') + ';color:#fff;font-weight:900;font-size:12.5px;cursor:pointer;">' + (state.groupVideoCamOff ? '📷 Turn On Cam' : '📹 Turn Off Cam') + '</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function attachGroupLocalVideo() {
+        var vid = document.getElementById('gc-group-local-video');
+        if (vid && state.groupLocalStream) {
+          vid.srcObject = state.groupLocalStream;
+          vid.play().catch(function () {});
+        }
+      }
+
+      function openGroupVideoRoom() {
+        state.groupVideoOpen = true;
+        render();
+        if (!state.groupLocalStream && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices.getUserMedia({ audio: true, video: true })
+            .then(function (stream) {
+              state.groupLocalStream = stream;
+              var muted = state.groupVideoMuted || !!(state.currentUser && state.groupMutedByCreator[state.currentUser.id]);
+              stream.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
+              stream.getVideoTracks().forEach(function (t) { t.enabled = !state.groupVideoCamOff; });
+              render();
+            })
+            .catch(function () {
+              showToast('Camera/Mic unavailable — joined in preview mode.');
+            });
+        }
+      }
+
+      function closeGroupVideoRoom() {
+        state.groupVideoOpen = false;
+        if (state.groupLocalStream) {
+          state.groupLocalStream.getTracks().forEach(function (t) { t.stop(); });
+          state.groupLocalStream = null;
+        }
+        render();
+      }
+
+      function renderGroupMembersModal() {
+        if (!state.groupModalOpen) return '';
+        ensureGroupMembersInitialized();
+        var me = state.currentUser;
+        var canModerate = isGroupCreator(me);
+        var inGroupIds = state.groupMemberIds || [];
+
+        var inGroupUsers = state.users.filter(function (u) { return inGroupIds.indexOf(u.id) !== -1; });
+        var notInGroupUsers = state.users.filter(function (u) { return inGroupIds.indexOf(u.id) === -1; });
+
+        var currentListHtml = inGroupUsers.map(function (u) {
+          var isCreator = u.id === state.groupCreatorId;
+          return (
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);margin-bottom:7px;">' +
+              '<div style="min-width:0;">' +
+                '<div style="font-size:13px;font-weight:800;">' + escapeHtml(u.name) + (isCreator ? ' <span style="color:#fcd34d;font-size:10px;">👑 Creator</span>' : '') + '</div>' +
+                '<div class="gc-muted-text" style="font-size:10.5px;color:#94a3b8;">@' + escapeHtml(u.username || '') + '</div>' +
+              '</div>' +
+              (canModerate && !isCreator
+                ? '<button type="button" data-remove-group-member="' + escapeHtml(u.id) + '" style="padding:5px 10px;border-radius:999px;border:1px solid rgba(244,63,94,0.45);background:rgba(244,63,94,0.16);color:#fda4af;font-size:11px;font-weight:800;cursor:pointer;">Remove</button>'
+                : '') +
+            '</div>'
+          );
+        }).join('');
+
+        var addListHtml = notInGroupUsers.map(function (u) {
+          return (
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:12px;background:rgba(14,165,233,0.08);border:1px solid rgba(56,189,248,0.22);margin-bottom:7px;">' +
+              '<div style="min-width:0;">' +
+                '<div style="font-size:13px;font-weight:800;">' + escapeHtml(u.name) + '</div>' +
+                '<div class="gc-muted-text" style="font-size:10.5px;color:#94a3b8;">@' + escapeHtml(u.username || '') + '</div>' +
+              '</div>' +
+              '<button type="button" data-add-group-member="' + escapeHtml(u.id) + '" style="padding:5px 11px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-size:11px;font-weight:900;cursor:pointer;">+ Add</button>' +
+            '</div>'
+          );
+        }).join('');
+
+        return (
+          '<div id="gc-group-modal-backdrop" style="position:fixed;inset:0;z-index:992;background:rgba(5,3,18,0.86);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:16px;">' +
+            '<div class="gc-card-surface" style="width:100%;max-width:440px;max-height:85vh;display:flex;flex-direction:column;background:#130e30;border:1px solid rgba(34,211,238,0.38);border-radius:24px;padding:18px;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.8);">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">' +
+                '<div style="font-size:15.5px;font-weight:900;color:#67e8f9;">👥 Group Room Members (' + inGroupUsers.length + ')</div>' +
+                '<button id="btn-close-group-modal" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;cursor:pointer;">✕</button>' +
+              '</div>' +
+              '<div style="overflow-y:auto;flex:1;padding-right:2px;">' +
+                '<div style="font-size:11px;font-weight:800;color:#4ade80;margin-bottom:6px;">IN THIS GROUP ROOM</div>' +
+                currentListHtml +
+                '<div style="font-size:11px;font-weight:800;color:#67e8f9;margin:12px 0 6px;">ADD MEMBERS TO GROUP ROOM</div>' +
+                (addListHtml || '<div class="gc-muted-text" style="font-size:12px;color:#94a3b8;padding:8px 0;">All members are already in this group room.</div>') +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderPeopleTab() {
+        var me = state.currentUser;
+        if (!me) return '';
+        var meRec = ensureFriendRecord(me.id);
+        var receivedUsers = state.users.filter(function (u) {
+          return u.id !== me.id && (meRec.received || []).indexOf(u.id) !== -1;
+        });
+        var friendUsers = state.users.filter(function (u) {
+          return u.id !== me.id && (meRec.friends || []).indexOf(u.id) !== -1;
+        });
+        var suggestedUsers = state.users.filter(function (u) {
+          return u.id !== me.id &&
+            (meRec.friends || []).indexOf(u.id) === -1 &&
+            (meRec.received || []).indexOf(u.id) === -1;
+        });
+
+        function renderPersonRow(u, actionHtml) {
+          var uMeta = getUserExtraMeta(u);
+          return '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+            '<div data-view-profile="' + escapeHtml(u.id) + '" onclick="window.gcOpenProfile(\'' + escapeHtml(u.id) + '\')" role="button" tabindex="0" style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer;">' +
+              (uMeta.avatar_url
+                ? '<img src="' + escapeHtml(uMeta.avatar_url) + '" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #22d3ee;flex-shrink:0;" />'
+                : '<div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#060412;flex-shrink:0;">' + escapeHtml((u.name || 'U').slice(0, 2).toUpperCase()) + '</div>') +
+              '<div style="min-width:0;">' +
+                '<div style="font-weight:800;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+                  '<span>' + escapeHtml(u.name) + '</span>' +
+                  '<span title="Verified Member" style="display:inline-flex;align-items:center;gap:2px;padding:1px 7px;border-radius:999px;background:rgba(14,165,233,0.2);border:1px solid rgba(56,189,248,0.5);color:#38bdf8;font-size:9.5px;font-weight:900;">🛡️ Verified</span>' +
+                '</div>' +
+                '<div class="gc-muted-text" style="font-size:11.5px;color:#94a3b8;">@' + escapeHtml(u.username || '') + (uMeta.location ? ' · 📍 ' + escapeHtml(uMeta.location) : '') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' + actionHtml + '</div>' +
+          '</div>';
+        }
+
+        var requestsHtml = receivedUsers.map(function (u) {
+          return renderPersonRow(
+            u,
+            '<button type="button" data-accept-friend="' + escapeHtml(u.id) + '" style="padding:7px 12px;border-radius:999px;border:none;background:#10b981;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">✅ Accept</button>' +
+            '<button type="button" data-decline-friend="' + escapeHtml(u.id) + '" style="padding:7px 11px;border-radius:999px;border:1px solid rgba(244,63,94,0.4);background:rgba(244,63,94,0.16);color:#fda4af;font-size:11px;font-weight:800;cursor:pointer;">✕</button>'
+          );
+        }).join('');
+
+        var friendsHtml = friendUsers.map(function (u) {
+          return renderPersonRow(
+            u,
+            '<button type="button" data-msg-friend="' + escapeHtml(u.id) + '" style="padding:7px 12px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-size:11px;font-weight:800;cursor:pointer;">💬 Chat</button>' +
+            '<button type="button" data-unfriend="' + escapeHtml(u.id) + '" style="padding:7px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:11px;font-weight:800;cursor:pointer;">Unfriend</button>'
+          );
+        }).join('');
+
+        var suggestedHtml = suggestedUsers.map(function (u) {
+          var isSent = (meRec.sent || []).indexOf(u.id) !== -1;
+          return renderPersonRow(
+            u,
+            isSent
+              ? '<button type="button" data-cancel-friend="' + escapeHtml(u.id) + '" style="padding:7px 12px;border-radius:999px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.16);color:#fcd34d;font-size:11px;font-weight:800;cursor:pointer;">⏳ Requested</button>'
+              : '<button type="button" data-add-friend="' + escapeHtml(u.id) + '" style="padding:7px 12px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#9D4EDD);color:#fff;font-size:11px;font-weight:800;cursor:pointer;">+ Add Friend</button>'
+          );
+        }).join('');
+
+        return '<div>' +
+          (receivedUsers.length > 0
+            ? '<div style="margin-bottom:16px;">' +
+                '<div style="font-size:15px;font-weight:900;margin-bottom:8px;color:#fcd34d;">📩 Friend Requests (' + receivedUsers.length + ')</div>' +
+                requestsHtml +
+              '</div>'
+            : '') +
+          '<div style="margin-bottom:16px;">' +
+            '<div style="font-size:15px;font-weight:900;margin-bottom:8px;color:#4ade80;">🤝 My Global Friends (' + friendUsers.length + ')</div>' +
+            (friendsHtml || '<div class="gc-card-surface gc-muted-text" style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.04);color:#94a3b8;font-size:12.5px;">Wala ka pang friends sa list. Mag-add mula sa Suggested Friends sa ibaba!</div>') +
+          '</div>' +
+          '<div>' +
+            '<div style="font-size:15px;font-weight:900;margin-bottom:8px;color:#67e8f9;">✨ Suggested Friends (' + suggestedUsers.length + ')</div>' +
+            (suggestedHtml || '<div class="gc-card-surface gc-muted-text" style="padding:14px;border-radius:14px;background:rgba(255,255,255,0.04);color:#94a3b8;font-size:12.5px;">Na-add mo na lahat ng members sa Global Connect!</div>') +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderGlobalMembersModal() {
+        if (!state.membersModalOpen) return '';
+        var q = (state.membersSearch || '').toLowerCase();
+        var filtered = state.users.filter(function (u) {
+          if (!q) return true;
+          return (u.name || '').toLowerCase().indexOf(q) !== -1 ||
+                 (u.username || '').toLowerCase().indexOf(q) !== -1;
+        });
+
+        var listHtml = filtered.map(function (u) {
+          var uMeta = getUserExtraMeta(u);
+          var isMe = state.currentUser && u.id === state.currentUser.id;
+          return (
+            '<div data-view-profile="' + escapeHtml(u.id) + '" onclick="window.gcOpenProfile(\'' + escapeHtml(u.id) + '\')" role="button" tabindex="0" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);margin-bottom:8px;cursor:pointer;">' +
+              '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                (uMeta.avatar_url
+                  ? '<img src="' + escapeHtml(uMeta.avatar_url) + '" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #22d3ee;flex-shrink:0;" />'
+                  : '<div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#060412;flex-shrink:0;">' + escapeHtml((u.name || 'U').slice(0, 2).toUpperCase()) + '</div>') +
+                '<div style="min-width:0;">' +
+                  '<div style="font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+                    '<span>' + escapeHtml(u.name) + (isMe ? ' (You)' : '') + '</span>' +
+                    '<span title="Verified Member" style="display:inline-flex;align-items:center;gap:2px;padding:1px 7px;border-radius:999px;background:rgba(14,165,233,0.2);border:1px solid rgba(56,189,248,0.5);color:#38bdf8;font-size:9.5px;font-weight:900;">🛡️ Verified</span>' +
+                  '</div>' +
+                  renderBadgesHtml(u, true) +
+                '</div>' +
+              '</div>' +
+              '<span style="color:#67e8f9;font-size:11px;font-weight:800;flex-shrink:0;">View →</span>' +
+            '</div>'
+          );
+        }).join('');
+
+        return (
+          '<div id="gc-members-modal-backdrop" style="position:fixed;inset:0;z-index:991;background:rgba(5,3,18,0.86);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:16px;">' +
+            '<div class="gc-card-surface" style="width:100%;max-width:440px;max-height:85vh;display:flex;flex-direction:column;background:#130e30;border:1px solid rgba(34,211,238,0.38);border-radius:24px;padding:18px;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.8);">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">' +
+                '<div style="font-size:16px;font-weight:900;color:#67e8f9;">👥 Global Members (' + state.users.length + ')</div>' +
+                '<button id="btn-close-members-modal" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;cursor:pointer;">✕</button>' +
+              '</div>' +
+              '<input id="inp-members-search" type="text" value="' + escapeHtml(state.membersSearch) + '" placeholder="Search member name..." style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#fff;font-size:13px;outline:none;margin-bottom:10px;" />' +
+              '<div style="overflow-y:auto;flex:1;padding-right:2px;">' +
+                (listHtml || '<div class="gc-muted-text" style="text-align:center;padding:20px;color:#94a3b8;font-size:12.5px;">No matching members found.</div>') +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderSettingsTab() {
+        var me = state.currentUser;
+        if (!me) return '';
+        var refCount = getUserReferralCount(me);
+        var inviteUrl = getInviteUrlForUser(me);
+        return (
+          '<div style="max-width:600px;margin:0 auto;">' +
+            '<div style="font-size:18px;font-weight:900;margin-bottom:12px;">⚙️ Profile, Badges &amp; Settings</div>' +
+            '<div class="gc-card-surface" style="background:rgba(19,14,48,0.94);border:1px solid rgba(34,211,238,0.25);border-radius:20px;padding:16px;margin-bottom:14px;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+                '<span style="font-size:14px;font-weight:900;color:#fcd34d;">🏅 Earned Badges</span>' +
+                '<span style="font-size:11px;font-weight:800;color:#4ade80;">🤝 ' + refCount + ' Invited</span>' +
+              '</div>' +
+              renderBadgesHtml(me, false) +
+              '<div style="display:flex;gap:8px;margin-top:12px;">' +
+                '<input type="text" readonly value="' + escapeHtml(inviteUrl) + '" style="flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.05);color:#67e8f9;font-size:12px;" />' +
+                '<button type="button" data-copy-invite="1" style="padding:9px 14px;border-radius:10px;border:none;background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;font-weight:900;font-size:12px;cursor:pointer;">📋 Copy</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="gc-card-surface" style="background:rgba(19,14,48,0.94);border:1px solid rgba(34,211,238,0.25);border-radius:20px;padding:16px;">' +
+              '<div style="font-size:15px;font-weight:900;">' + escapeHtml(me.name || 'Member') + '</div>' +
+              '<div class="gc-muted-text" style="font-size:12px;color:#94a3b8;margin-top:2px;">@' + escapeHtml(me.username || 'member') + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderMemberProfileModal() {
+        var uid = state.activeMemberProfileId;
+        if (!uid) return '';
+        var u = state.users.find(function (x) { return x.id === uid; });
+        if (!u) return '';
+        var meta = getUserExtraMeta(u);
+        var isMe = state.currentUser && u.id === state.currentUser.id;
+        var fState = state.currentUser ? getFriendState(state.currentUser.id, u.id) : 'none';
+        var friendActionHtml = '';
+        if (!isMe) {
+          if (fState === 'friends') {
+            friendActionHtml = '<button type="button" data-unfriend="' + escapeHtml(u.id) + '" style="width:100%;margin-top:10px;padding:9px 14px;border-radius:999px;border:1px solid rgba(16,185,129,0.45);background:rgba(16,185,129,0.16);color:#4ade80;font-weight:800;font-size:12px;cursor:pointer;">✅ Friends · Click to Unfriend</button>';
+          } else if (fState === 'sent') {
+            friendActionHtml = '<button type="button" data-cancel-friend="' + escapeHtml(u.id) + '" style="width:100%;margin-top:10px;padding:9px 14px;border-radius:999px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.16);color:#fcd34d;font-weight:800;font-size:12px;cursor:pointer;">⏳ Friend Request Sent (Cancel)</button>';
+          } else if (fState === 'received') {
+            friendActionHtml = '<div style="display:flex;gap:8px;margin-top:10px;">' +
+              '<button type="button" data-accept-friend="' + escapeHtml(u.id) + '" style="flex:1;padding:9px 12px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">✅ Accept Request</button>' +
+              '<button type="button" data-decline-friend="' + escapeHtml(u.id) + '" style="padding:9px 14px;border-radius:999px;border:1px solid rgba(244,63,94,0.45);background:rgba(244,63,94,0.16);color:#fda4af;font-weight:800;font-size:12px;cursor:pointer;">Decline</button>' +
+            '</div>';
+          } else {
+            friendActionHtml = '<button type="button" data-add-friend="' + escapeHtml(u.id) + '" style="width:100%;margin-top:10px;padding:9px 14px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#9D4EDD);color:#fff;font-weight:900;font-size:12.5px;cursor:pointer;">+ Add Friend</button>';
+          }
+        }
+        return (
+          '<div id="gc-member-profile-backdrop" style="position:fixed;inset:0;z-index:995;background:rgba(5,3,18,0.86);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:16px;">' +
+            '<div class="gc-card-surface" style="width:100%;max-width:400px;background:#130e30;border:1px solid rgba(34,211,238,0.38);border-radius:24px;padding:22px;color:#fff;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.8);">' +
+              '<div style="display:flex;justify-content:flex-end;">' +
+                '<button id="btn-close-member-profile" style="width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;cursor:pointer;">✕</button>' +
+              '</div>' +
+              (meta.avatar_url
+                ? '<img src="' + escapeHtml(meta.avatar_url) + '" style="width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid #22d3ee;margin:0 auto 10px;display:block;" />'
+                : '<div style="width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;color:#060412;margin:0 auto 10px;">' + escapeHtml((u.name || 'U').slice(0, 2).toUpperCase()) + '</div>') +
+              '<div style="font-size:19px;font-weight:900;">' + escapeHtml(u.name || 'Member') + (isMe ? ' (You)' : '') + '</div>' +
+              '<div class="gc-muted-text" style="font-size:12px;color:#94a3b8;margin-top:2px;">@' + escapeHtml(u.username || 'member') + (meta.location ? ' · 📍 ' + escapeHtml(meta.location) : '') + '</div>' +
+              '<div style="display:flex;justify-content:center;margin-top:6px;">' + renderBadgesHtml(u, false) + '</div>' +
+              (meta.bio ? '<div class="gc-muted-text" style="font-size:12.5px;color:#cbd5e1;margin-top:10px;line-height:1.45;">' + escapeHtml(meta.bio) + '</div>' : '') +
+              (!isMe
+                ? '<div style="display:flex;gap:8px;margin-top:18px;justify-content:center;flex-wrap:wrap;">' +
+                    '<button id="btn-prof-dm" data-uid="' + escapeHtml(u.id) + '" style="flex:1;padding:10px 14px;border-radius:999px;border:none;background:linear-gradient(90deg,#00E5FF,#3b82f6);color:#060412;font-weight:900;font-size:12.5px;cursor:pointer;">💬 Message</button>' +
+                    '<button id="btn-prof-voice" data-uid="' + escapeHtml(u.id) + '" style="padding:10px 14px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:900;font-size:12.5px;cursor:pointer;">📞 Call</button>' +
+                    '<button id="btn-prof-video" data-uid="' + escapeHtml(u.id) + '" style="padding:10px 14px;border-radius:999px;border:none;background:#0284c7;color:#fff;font-weight:900;font-size:12.5px;cursor:pointer;">📹 Video</button>' +
+                  '</div>' +
+                  friendActionHtml
+                : '') +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderCallModal() {
+        var cs = state.callState;
+        if (!cs) return '';
+        return (
+          '<div style="position:fixed;inset:0;z-index:999;background:rgba(5,3,18,0.92);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;padding:20px;">' +
+            '<div style="width:100%;max-width:400px;background:#130e30;border:1px solid rgba(34,211,238,0.35);border-radius:26px;padding:24px;text-align:center;color:#fff;box-shadow:0 24px 60px rgba(0,0,0,0.8);">' +
+              '<div style="font-size:12px;font-weight:800;color:#67e8f9;margin-bottom:8px;">' + (cs.isVideo ? '📹 VIDEO CALL' : '📞 VOICE CALL') + '</div>' +
+              '<div style="font-size:22px;font-weight:900;margin-bottom:4px;">' + escapeHtml(cs.peerName) + '</div>' +
+              '<div style="font-size:13px;color:#4ade80;font-weight:700;margin-bottom:16px;">' + escapeHtml(cs.status) + '</div>' +
+              (cs.isVideo
+                ? '<div style="position:relative;border-radius:18px;overflow:hidden;background:#000;margin-bottom:16px;aspect-ratio:4/3;">' +
+                    '<video id="gc-remote-video" autoplay playsinline style="width:100%;height:100%;object-fit:cover;"></video>' +
+                    '<video id="gc-local-video" autoplay muted playsinline style="position:absolute;bottom:10px;right:10px;width:96px;height:128px;border-radius:12px;object-fit:cover;border:2px solid #22d3ee;"></video>' +
+                  '</div>'
+                : '<div style="width:80px;height:80px;margin:0 auto 18px;border-radius:50%;background:linear-gradient(135deg,#00E5FF,#9D4EDD);display:flex;align-items:center;justify-content:center;font-size:32px;">🎙️</div>') +
+              '<div style="display:flex;align-items:center;justify-content:center;gap:10px;">' +
+                (cs.direction === 'incoming' && cs.status.indexOf('Incoming') === 0
+                  ? '<button id="btn-accept-call" style="padding:12px 22px;border-radius:999px;border:none;background:#10b981;color:#fff;font-weight:900;font-size:14px;cursor:pointer;">📞 Answer</button>'
+                  : '') +
+                '<button id="btn-end-call" style="padding:12px 22px;border-radius:999px;border:none;background:#ef4444;color:#fff;font-weight:900;font-size:14px;cursor:pointer;">📵 End Call</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderBottomNav() {
+        var t = state.tab;
+        return (
+          '<nav style="position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:1180px;height:62px;padding-bottom:env(safe-area-inset-bottom,0px);background:rgba(15,11,42,0.96);backdrop-filter:blur(16px);border-top:1px solid rgba(34,211,238,0.22);display:flex;align-items:center;justify-content:space-around;z-index:50;box-shadow:0 -8px 28px rgba(0,0,0,0.6);">' +
+            '<button onclick="window.gcNav(\'chat\')" style="background:none;border:none;color:' + (t === 'chat' && state.activeChatUserId !== 'group_global' ? '#00E5FF' : '#94a3b8') + ';display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:800;cursor:pointer;"><span style="font-size:17px;">💬</span><span>Chat/Call</span></button>' +
+            '<button onclick="window.gcNav(\'market\')" style="background:none;border:none;color:' + (t === 'market' ? '#00E5FF' : '#94a3b8') + ';display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:800;cursor:pointer;"><span style="font-size:17px;">🛍️</span><span>Market</span></button>' +
+            '<button onclick="window.gcNav(\'feed\')" style="width:48px;height:48px;border-radius:50%;border:2px solid #22d3ee;background:#ffffff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,229,255,0.45);cursor:pointer;overflow:hidden;">' + getBrandLogoSvg(36, false) + '</button>' +
+            '<button onclick="window.gcNav(\'people\')" style="background:none;border:none;color:' + (t === 'people' ? '#00E5FF' : '#94a3b8') + ';display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:800;cursor:pointer;"><span style="font-size:17px;">👥</span><span>People</span></button>' +
+            '<button onclick="window.gcNav(\'group_chat\')" style="background:none;border:none;color:' + (t === 'chat' && state.activeChatUserId === 'group_global' ? '#00E5FF' : '#94a3b8') + ';display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:800;cursor:pointer;"><span style="font-size:17px;">🎧</span><span>Group/Audio</span></button>' +
+          '</nav>'
+        );
+      }
+
+      function render() {
+        var root = document.getElementById('app');
+        if (!root) return;
+        document.body.classList.toggle('day-mode', state.theme === 'day');
+        var toastHtml = state.toast
+          ? '<div style="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:1000;padding:10px 18px;border-radius:999px;background:' + (state.toast.isError ? '#e11d48' : '#0284c7') + ';color:#fff;font-size:12.5px;font-weight:800;">' + escapeHtml(state.toast.msg) + '</div>'
+          : '';
+
+        if (!state.currentUser) {
+          root.innerHTML = toastHtml + '<div class="gc-frame" style="justify-content:center;align-items:center;padding:24px;"><div class="gc-card-surface" style="width:100%;max-width:400px;background:rgba(19,14,48,0.94);border:1px solid rgba(34,211,238,0.28);border-radius:26px;padding:26px;">' + getBrandLogoSvg(68, true) + '<input id="auth-username" placeholder="Username" style="width:100%;margin-top:16px;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#fff;" /><input id="auth-password" type="password" placeholder="Password" style="width:100%;margin-top:10px;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#fff;" /><button id="btn-auth-submit" style="width:100%;margin-top:14px;padding:12px;border-radius:14px;border:none;background:linear-gradient(90deg,#00E5FF,#9D4EDD);color:#fff;font-weight:900;cursor:pointer;">Sign In</button></div></div>';
+          bindEvents();
+          return;
+        }
+
+        var body = state.tab === 'chat' ? renderChatTab() :
+                   state.tab === 'market' ? renderMarketTab() :
+                   state.tab === 'people' ? renderPeopleTab() :
+                   state.tab === 'settings' ? renderSettingsTab() :
+                   renderFeedTab();
+
+        root.innerHTML =
+          toastHtml +
+          '<div class="gc-frame">' +
+            (USE_MOCK ? '<div style="background:#f59e0b;color:#111827;text-align:center;font-size:11px;font-weight:900;padding:5px 10px;">🧪 PREVIEW MODE (LOCAL ONLY) — Mock data active. Live users are NOT affected.</div>' : '') +
+            renderHeader() +
+            '<main style="padding:14px 16px 24px;flex:1;">' + body + '</main>' +
+            renderBottomNav() +
+          '</div>' +
+          renderGlobalMembersModal() +
+          renderGroupMembersModal() +
+          renderGroupVideoModal() +
+          renderProductDetailsModal() +
+          renderMemberProfileModal() +
+          renderCallModal();
+
+        bindEvents();
+        attachMediaStreams();
+        attachGroupLocalVideo();
+        var box = document.getElementById('gc-chat-scroll');
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+
+      function bindEvents() {
+        var btnOpenMembers = document.getElementById('btn-open-members-modal');
+        if (btnOpenMembers) {
+          btnOpenMembers.onclick = function () {
+            state.membersModalOpen = true;
+            state.membersSearch = '';
+            render();
+          };
+        }
+        var btnCloseMembers = document.getElementById('btn-close-members-modal');
+        if (btnCloseMembers) {
+          btnCloseMembers.onclick = function () {
+            state.membersModalOpen = false;
+            render();
+          };
+        }
+        var membersBackdrop = document.getElementById('gc-members-modal-backdrop');
+        if (membersBackdrop) {
+          membersBackdrop.onclick = function (e) {
+            if (e.target === membersBackdrop) {
+              state.membersModalOpen = false;
+              render();
+            }
+          };
+        }
+        var inpMembersSearch = document.getElementById('inp-members-search');
+        if (inpMembersSearch) {
+          inpMembersSearch.oninput = function (e) {
+            state.membersSearch = e.target.value;
+            render();
+            var restored = document.getElementById('inp-members-search');
+            if (restored) {
+              restored.focus();
+              try { restored.setSelectionRange(restored.value.length, restored.value.length); } catch (err) {}
+            }
+          };
+        }
+
+        var bTheme = document.getElementById('btn-toggle-theme');
+        if (bTheme) bTheme.onclick = function () { state.theme = state.theme === 'day' ? 'dark' : 'day'; localStorage.setItem('gc_theme_mode', state.theme); render(); };
+        var bOut = document.getElementById('btn-logout');
+        if (bOut) bOut.onclick = function () { localStorage.removeItem('gc_saved_user_id'); state.currentUser = null; render(); };
+
+        var btnCloseProf = document.getElementById('btn-close-member-profile');
+        if (btnCloseProf) {
+          btnCloseProf.onclick = function () {
+            state.activeMemberProfileId = null;
+            render();
+          };
+        }
+        var profBackdrop = document.getElementById('gc-member-profile-backdrop');
+        if (profBackdrop) {
+          profBackdrop.onclick = function (e) {
+            if (e.target === profBackdrop) {
+              state.activeMemberProfileId = null;
+              render();
+            }
+          };
+        }
+        var btnProfDm = document.getElementById('btn-prof-dm');
+        if (btnProfDm) {
+          btnProfDm.onclick = function () {
+            var uid = btnProfDm.getAttribute('data-uid');
+            state.activeMemberProfileId = null;
+            state.activeChatUserId = uid;
+            state.tab = 'chat';
+            render();
+          };
+        }
+        var btnProfVoice = document.getElementById('btn-prof-voice');
+        if (btnProfVoice) {
+          btnProfVoice.onclick = function () {
+            var uid = btnProfVoice.getAttribute('data-uid');
+            state.activeMemberProfileId = null;
+            startOutgoingCall(false, uid);
+          };
+        }
+        var btnProfVideo = document.getElementById('btn-prof-video');
+        if (btnProfVideo) {
+          btnProfVideo.onclick = function () {
+            var uid = btnProfVideo.getAttribute('data-uid');
+            state.activeMemberProfileId = null;
+            startOutgoingCall(true, uid);
+          };
+        }
+
+        document.querySelectorAll('[data-copy-invite]').forEach(function (btn) {
+          btn.onclick = function () { copyInviteLink(state.currentUser); };
+        });
+
+        document.querySelectorAll('[data-add-friend]').forEach(function (btn) {
+          btn.onclick = function () { sendFriendRequest(btn.getAttribute('data-add-friend')); };
+        });
+        document.querySelectorAll('[data-accept-friend]').forEach(function (btn) {
+          btn.onclick = function () { acceptFriendRequest(btn.getAttribute('data-accept-friend')); };
+        });
+        document.querySelectorAll('[data-decline-friend]').forEach(function (btn) {
+          btn.onclick = function () { declineFriendRequest(btn.getAttribute('data-decline-friend')); };
+        });
+        document.querySelectorAll('[data-cancel-friend]').forEach(function (btn) {
+          btn.onclick = function () { cancelFriendRequest(btn.getAttribute('data-cancel-friend')); };
+        });
+        document.querySelectorAll('[data-unfriend]').forEach(function (btn) {
+          btn.onclick = function () { unfriendMember(btn.getAttribute('data-unfriend')); };
+        });
+        document.querySelectorAll('[data-msg-friend]').forEach(function (btn) {
+          btn.onclick = function () {
+            state.activeChatUserId = btn.getAttribute('data-msg-friend');
+            state.tab = 'chat';
+            render();
+          };
+        });
+
+        var btnOpenGroupModal = document.getElementById('btn-open-group-members');
+        if (btnOpenGroupModal) {
+          btnOpenGroupModal.onclick = function () {
+            state.groupModalOpen = true;
+            render();
+          };
+        }
+        var btnOpenGroupVideo = document.getElementById('btn-open-group-video');
+        if (btnOpenGroupVideo) {
+          btnOpenGroupVideo.onclick = openGroupVideoRoom;
+        }
+        var btnCloseGroupVideo = document.getElementById('btn-close-group-video');
+        if (btnCloseGroupVideo) {
+          btnCloseGroupVideo.onclick = closeGroupVideoRoom;
+        }
+        var btnGroupToggleMic = document.getElementById('btn-group-toggle-mic');
+        if (btnGroupToggleMic) {
+          btnGroupToggleMic.onclick = function () {
+            if (state.currentUser && state.groupMutedByCreator[state.currentUser.id]) {
+              showToast('You are currently muted by the Group Room creator.', true);
+              return;
+            }
+            state.groupVideoMuted = !state.groupVideoMuted;
+            if (state.groupLocalStream) {
+              state.groupLocalStream.getAudioTracks().forEach(function (t) { t.enabled = !state.groupVideoMuted; });
+            }
+            render();
+          };
+        }
+        var btnGroupToggleCam = document.getElementById('btn-group-toggle-cam');
+        if (btnGroupToggleCam) {
+          btnGroupToggleCam.onclick = function () {
+            state.groupVideoCamOff = !state.groupVideoCamOff;
+            if (state.groupLocalStream) {
+              state.groupLocalStream.getVideoTracks().forEach(function (t) { t.enabled = !state.groupVideoCamOff; });
+            }
+            render();
+          };
+        }
+        var btnGroupMuteAll = document.getElementById('btn-group-mute-all');
+        if (btnGroupMuteAll) {
+          btnGroupMuteAll.onclick = function () {
+            if (!isGroupCreator(state.currentUser)) return;
+            (state.groupMemberIds || []).forEach(function (uid) {
+              if (!state.currentUser || uid !== state.currentUser.id) {
+                state.groupMutedByCreator[uid] = true;
+              }
+            });
+            showToast('🔇 All participants muted by Creator.');
+            render();
+          };
+        }
+        document.querySelectorAll('[data-host-toggle-mute]').forEach(function (btn) {
+          btn.onclick = function () {
+            if (!isGroupCreator(state.currentUser)) return;
+            var uid = btn.getAttribute('data-host-toggle-mute');
+            state.groupMutedByCreator[uid] = !state.groupMutedByCreator[uid];
+            render();
+          };
+        });
+        var btnCloseGroupModal = document.getElementById('btn-close-group-modal');
+        if (btnCloseGroupModal) {
+          btnCloseGroupModal.onclick = function () {
+            state.groupModalOpen = false;
+            render();
+          };
+        }
+        var groupBackdrop = document.getElementById('gc-group-modal-backdrop');
+        if (groupBackdrop) {
+          groupBackdrop.onclick = function (e) {
+            if (e.target === groupBackdrop) {
+              state.groupModalOpen = false;
+              render();
+            }
+          };
+        }
+        document.querySelectorAll('[data-add-group-member]').forEach(function (btn) {
+          btn.onclick = function () { addMemberToGroup(btn.getAttribute('data-add-group-member')); };
+        });
+        document.querySelectorAll('[data-remove-group-member]').forEach(function (btn) {
+          btn.onclick = function () { removeMemberFromGroup(btn.getAttribute('data-remove-group-member')); };
+        });
+        document.querySelectorAll('[data-del-chat-msg]').forEach(function (btn) {
+          btn.onclick = function () { deleteGroupMessage(btn.getAttribute('data-del-chat-msg')); };
+        });
+
+        var formChat = document.getElementById('form-chat-send');
+        if (formChat) {
+          formChat.onsubmit = function (e) {
+            e.preventDefault();
+            var inp = document.getElementById('inp-chat-text');
+            var txt = inp ? inp.value.trim() : '';
+            if (!txt) return;
+            state.chatText = '';
+            sendChatMessage(txt, state.activeChatUserId).then(function () {
+              render();
+            }).catch(function (err) { showToast('Send failed: ' + err.message, true); });
+          };
+        }
+      }
+
+      window.gcNav = function (tab) {
+        if (tab === 'group_chat') {
+          state.activeChatUserId = 'group_global';
+          state.tab = 'chat';
+        } else {
+          state.tab = tab;
+        }
+        render();
+      };
+
+      window.gcOpenProfile = function (uid) {
+        if (!uid) return;
+        state.activeMemberProfileId = uid;
+        state.membersModalOpen = false;
+        render();
+      };
+
+      function sendChatMessage(text, receiverId) {
+        var me = state.currentUser;
+        if (!me) return Promise.reject(new Error('Not signed in'));
+        var msg = {
+          id: 'm_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          sender_id: me.id,
+          receiver_id: receiverId || 'group_global',
+          text: String(text || ''),
+          created_at: new Date().toISOString()
+        };
+        if (USE_MOCK) {
+          state.messages.push(msg);
+          return Promise.resolve(msg);
+        }
+        return fetch(SUPABASE_URL + '/rest/v1/gc_direct_messages', {
+          method: 'POST',
+          headers: {
+            'apikey': state.supabaseKey,
+            'Authorization': 'Bearer ' + state.supabaseKey,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify(msg)
+        }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }).then(function (rows) {
+          var saved = (rows && rows[0]) || msg;
+          state.messages.push(saved);
+          return saved;
+        });
+      }
+
+      function renderMarketTab() {
+        var cards = state.products.map(function (item) {
+          var pm = parseProductMeta(item);
+          return (
+            '<div class="gc-card-surface" style="background:rgba(19,14,48,0.92);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:12px;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
+                '<span style="font-size:13px;font-weight:900;">' + escapeHtml(item.title || 'Product') + '</span>' +
+                getStatusBadgeHtml(pm.status) +
+              '</div>' +
+              '<div style="font-size:14px;font-weight:900;color:#4ade80;margin-bottom:4px;">' + escapeHtml(item.price || '₱0') + '</div>' +
+              '<div class="gc-muted-text" style="font-size:11.5px;color:#94a3b8;">' + escapeHtml(pm.desc || '') + '</div>' +
+            '</div>'
+          );
+        }).join('');
+        return (
+          '<div>' +
+            '<div style="font-size:17px;font-weight:900;margin-bottom:12px;">🛍️ Marketplace</div>' +
+            '<div class="gc-market-grid">' + (cards || '<div class="gc-muted-text" style="color:#94a3b8;">No products yet.</div>') + '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderProductDetailsModal() {
+        return '';
+      }
+
+      loadInitialData();
+    })();
   </script>
 </body>
 </html>
